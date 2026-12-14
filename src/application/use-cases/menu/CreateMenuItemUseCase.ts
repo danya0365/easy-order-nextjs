@@ -2,6 +2,7 @@ import type { MenuItem } from "@/src/domain/entities";
 import type { IMenuItemRepository } from "@/src/application/repositories/IMenuItemRepository";
 import type { IMenuCategoryRepository } from "@/src/application/repositories/IMenuCategoryRepository";
 import { assertHalalMenuContent } from "@/src/domain/services/halal-menu";
+import { normalizeMenuBonusInput } from "./menu-bonus-input";
 
 export interface CreateMenuItemUseCaseInput {
   shopId: string;
@@ -10,6 +11,10 @@ export interface CreateMenuItemUseCaseInput {
   description?: string | null;
   priceSatang: number;
   imageUrl?: string | null;
+  bonusPointsEnabled?: boolean;
+  bonusPoints?: number;
+  bonusStartsAt?: string | null;
+  bonusEndsAt?: string | null;
 }
 
 /** Add an item to a shop's menu, validating it and its parent category. */
@@ -33,6 +38,12 @@ export class CreateMenuItemUseCase {
       throw new Error("ไม่พบหมวดหมู่ในร้านนี้");
     }
     const existing = await this.items.listByShop(input.shopId);
+    const bonus = normalizeMenuBonusInput({
+      bonusPointsEnabled: input.bonusPointsEnabled,
+      bonusPoints: input.bonusPoints,
+      bonusStartsAt: input.bonusStartsAt,
+      bonusEndsAt: input.bonusEndsAt,
+    });
     return this.items.create({
       shopId: input.shopId,
       categoryId: input.categoryId,
@@ -40,6 +51,7 @@ export class CreateMenuItemUseCase {
       description: input.description?.trim() || null,
       priceSatang: input.priceSatang,
       imageUrl: input.imageUrl ?? null,
+      ...bonus,
       sortOrder: existing.length,
     });
   }

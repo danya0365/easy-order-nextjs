@@ -1,10 +1,16 @@
 import type { MenuCategory, MenuItem } from "@/src/domain/entities";
 import type { IMenuCategoryRepository } from "@/src/application/repositories/IMenuCategoryRepository";
 import type { IMenuItemRepository } from "@/src/application/repositories/IMenuItemRepository";
+import { activeBonusPoints } from "@/src/domain/services/menu-item-bonus";
+
+/** Menu item plus the bonus points that are live right now (0 = none). */
+export interface KioskMenuItem extends MenuItem {
+  bonusPointsActive: number;
+}
 
 export interface KioskMenuSection {
   category: MenuCategory;
-  items: MenuItem[];
+  items: KioskMenuItem[];
 }
 
 /**
@@ -23,7 +29,7 @@ export class GetKioskMenuUseCase {
    */
   async execute(
     shopId: string,
-    opts: { includeSoldOut?: boolean } = {},
+    opts: { includeSoldOut?: boolean; now?: Date } = {},
   ): Promise<KioskMenuSection[]> {
     const [categories, items] = await Promise.all([
       this.categories.listActiveByShop(shopId),
@@ -31,10 +37,11 @@ export class GetKioskMenuUseCase {
         ? this.items.listByShop(shopId)
         : this.items.listAvailableByShop(shopId),
     ]);
-    const byCategory = new Map<string, MenuItem[]>();
+    const now = opts.now ?? new Date();
+    const byCategory = new Map<string, KioskMenuItem[]>();
     for (const item of items) {
       const list = byCategory.get(item.categoryId) ?? [];
-      list.push(item);
+      list.push({ ...item, bonusPointsActive: activeBonusPoints(item, now) });
       byCategory.set(item.categoryId, list);
     }
     return categories

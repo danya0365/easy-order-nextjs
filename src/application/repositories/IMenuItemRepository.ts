@@ -7,6 +7,10 @@ export interface CreateMenuItemInput {
   description?: string | null;
   priceSatang: number;
   imageUrl?: string | null;
+  bonusPointsEnabled?: boolean;
+  bonusPoints?: number;
+  bonusStartsAt?: string | null;
+  bonusEndsAt?: string | null;
   sortOrder?: number;
 }
 
@@ -18,6 +22,10 @@ export interface UpdateMenuItemInput {
   imageUrl?: string | null;
   isAvailable?: boolean;
   isRecommended?: boolean;
+  bonusPointsEnabled?: boolean;
+  bonusPoints?: number;
+  bonusStartsAt?: string | null;
+  bonusEndsAt?: string | null;
   sortOrder?: number;
 }
 

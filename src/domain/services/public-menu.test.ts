@@ -19,7 +19,8 @@ const cat = (id: string, over: Partial<MenuCategory> = {}): MenuCategory => ({
 });
 const item = (id: string, categoryId: string, over: Partial<MenuItem> = {}): MenuItem => ({
   id, shopId: "s1", categoryId, name: id, description: null, priceSatang: 1000, imageUrl: null,
-  isAvailable: true, isRecommended: false, sortOrder: 0, createdAt: T, updatedAt: T, ...over,
+  isAvailable: true, isRecommended: false, bonusPointsEnabled: false, bonusPoints: 0,
+  bonusStartsAt: null, bonusEndsAt: null, sortOrder: 0, createdAt: T, updatedAt: T, ...over,
 });
 
 test("parseMenuView: only 'book' selects book mode", () => {

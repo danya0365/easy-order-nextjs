@@ -312,6 +312,13 @@ export interface MenuItem {
   isAvailable: boolean;
   /** Owner-marked for the public recommended section. */
   isRecommended: boolean;
+  /** Per-unit points promo is switched on for this item. */
+  bonusPointsEnabled: boolean;
+  /** Extra points per unit when the promo is active. */
+  bonusPoints: number;
+  /** Optional promo window (ISO 8601); null start/end = open-ended. */
+  bonusStartsAt: string | null;
+  bonusEndsAt: string | null;
   sortOrder: number;
   createdAt: string;
   updatedAt: string;
@@ -328,6 +335,8 @@ export interface OrderItem {
   unitPriceSatang: number;
   quantity: number;
   lineTotalSatang: number;
+  /** Per-unit loyalty bonus captured at order time (0 when no promo). */
+  bonusPointsSnapshot: number;
   /** Chosen options snapshot (empty when none). Already included in unitPriceSatang. */
   options: OrderLineOption[];
 }

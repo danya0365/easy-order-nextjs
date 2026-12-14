@@ -13,6 +13,7 @@ import { UpdateMenuItemUseCase } from "@/src/application/use-cases/menu/UpdateMe
 import { DeleteMenuItemUseCase } from "@/src/application/use-cases/menu/DeleteMenuItemUseCase";
 import { SetMenuItemImageUseCase } from "@/src/application/use-cases/menu/SetMenuItemImageUseCase";
 import { bahtToSatang } from "@/src/presentation/lib/money";
+import { bangkokLocalToIso } from "@/src/presentation/lib/bangkok-time";
 
 export interface FormState {
   error?: string;
@@ -29,6 +30,23 @@ function parsePriceSatang(raw: string): number {
   const baht = Number(raw.trim());
   if (!Number.isFinite(baht) || baht < 0) throw new Error("ราคาไม่ถูกต้อง");
   return bahtToSatang(baht);
+}
+
+/** Read the optional per-item bonus fields from the item form. */
+function readBonusForm(formData: FormData) {
+  const pointsRaw = String(formData.get("bonusPoints") ?? "").trim();
+  const startsRaw = String(formData.get("bonusStartsAt") ?? "").trim();
+  const endsRaw = String(formData.get("bonusEndsAt") ?? "").trim();
+  const bonusStartsAt = bangkokLocalToIso(startsRaw);
+  const bonusEndsAt = bangkokLocalToIso(endsRaw);
+  if (startsRaw && !bonusStartsAt) throw new Error("วันเริ่มโปรไม่ถูกต้อง");
+  if (endsRaw && !bonusEndsAt) throw new Error("วันสิ้นสุดโปรไม่ถูกต้อง");
+  return {
+    bonusPointsEnabled: formData.get("bonusEnabled") === "on",
+    bonusPoints: pointsRaw === "" ? 0 : Math.floor(Number(pointsRaw)),
+    bonusStartsAt,
+    bonusEndsAt,
+  };
 }
 
 /**
@@ -142,6 +160,7 @@ export async function createItemAction(
       name: String(formData.get("name") ?? ""),
       description: String(formData.get("description") ?? ""),
       priceSatang: parsePriceSatang(String(formData.get("priceBaht") ?? "")),
+      ...readBonusForm(formData),
     });
     await saveItemImageIfPresent(shopId, item.id, formData);
     revalidatePath("/shop/menu");
@@ -166,6 +185,7 @@ export async function updateItemAction(
       name: String(formData.get("name") ?? ""),
       description: String(formData.get("description") ?? ""),
       priceSatang: parsePriceSatang(String(formData.get("priceBaht") ?? "")),
+      ...readBonusForm(formData),
     });
     await saveItemImageIfPresent(shopId, itemId, formData);
     revalidatePath("/shop/menu");

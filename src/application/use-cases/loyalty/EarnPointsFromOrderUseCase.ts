@@ -1,4 +1,4 @@
-import type { LoyaltyPointsBalance, Order } from "@/src/domain/entities";
+import type { LoyaltyPointsBalance, OrderWithItems } from "@/src/domain/entities";
 import { isSpendPointsOn } from "@/src/domain/services/loyalty-gates";
 import type { IShopRepository } from "@/src/application/repositories/IShopRepository";
 import type { ILoyaltyPointsSettingsRepository } from "@/src/application/repositories/ILoyaltyPointsSettingsRepository";
@@ -6,8 +6,9 @@ import type { ILoyaltyPointsBalanceRepository } from "@/src/application/reposito
 import type { ILoyaltyPointsTransactionRepository } from "@/src/application/repositories/ILoyaltyPointsTransactionRepository";
 
 /**
- * Award floor(totalSatang / satangPerPoint) when an order is paid and the
- * spend-points kind is on. Idempotent per orderId. No-op when no customer.
+ * Award floor(totalSatang / satangPerPoint) plus any per-item bonus snapshotted
+ * on the order lines when the order is paid and the spend-points kind is on.
+ * Idempotent per orderId. No-op when no customer.
  */
 export class EarnPointsFromOrderUseCase {
   constructor(
@@ -17,7 +18,7 @@ export class EarnPointsFromOrderUseCase {
     private readonly transactions: ILoyaltyPointsTransactionRepository,
   ) {}
 
-  async execute(order: Order): Promise<LoyaltyPointsBalance | null> {
+  async execute(order: OrderWithItems): Promise<LoyaltyPointsBalance | null> {
     if (!order.customerId) return null;
 
     const shop = await this.shops.findById(order.shopId);
@@ -30,7 +31,13 @@ export class EarnPointsFromOrderUseCase {
     if (existing) return null;
 
     const settings = await this.settings.getOrCreate(order.shopId);
-    const points = Math.floor(order.totalSatang / settings.satangPerPoint);
+    const basePoints = Math.floor(order.totalSatang / settings.satangPerPoint);
+    // Per-item promo points were resolved and snapshotted at order time.
+    const bonusPoints = order.items.reduce((sum, item) => {
+      const perUnit = Math.max(0, Math.floor(item.bonusPointsSnapshot || 0));
+      return sum + perUnit * item.quantity;
+    }, 0);
+    const points = basePoints + bonusPoints;
     if (points < 1) return null;
 
     const balance = await this.balances.findOrCreate(
@@ -45,7 +52,10 @@ export class EarnPointsFromOrderUseCase {
       quantity: points,
       performedBy: null,
       orderId: order.id,
-      note: `รับแต้มจากออเดอร์ #${order.orderNo}`,
+      note:
+        bonusPoints > 0
+          ? `รับแต้มจากออเดอร์ #${order.orderNo} (ฐาน ${basePoints} + โปร ${bonusPoints})`
+          : `รับแต้มจากออเดอร์ #${order.orderNo}`,
     });
     return updated;
   }

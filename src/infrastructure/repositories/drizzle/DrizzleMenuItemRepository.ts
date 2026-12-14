@@ -22,6 +22,10 @@ function toItem(r: Row): MenuItem {
     imageUrl: r.imageUrl,
     isAvailable: r.isAvailable,
     isRecommended: r.isRecommended,
+    bonusPointsEnabled: r.bonusPointsEnabled,
+    bonusPoints: r.bonusPoints,
+    bonusStartsAt: r.bonusStartsAt,
+    bonusEndsAt: r.bonusEndsAt,
     sortOrder: r.sortOrder,
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
@@ -39,6 +43,10 @@ export class DrizzleMenuItemRepository implements IMenuItemRepository {
         description: input.description ?? null,
         priceSatang: input.priceSatang,
         imageUrl: input.imageUrl ?? null,
+        bonusPointsEnabled: input.bonusPointsEnabled ?? false,
+        bonusPoints: input.bonusPoints ?? 0,
+        bonusStartsAt: input.bonusStartsAt ?? null,
+        bonusEndsAt: input.bonusEndsAt ?? null,
         sortOrder: input.sortOrder ?? 0,
       })
       .returning();
@@ -97,6 +105,18 @@ export class DrizzleMenuItemRepository implements IMenuItemRepository {
           : {}),
         ...(input.isRecommended !== undefined
           ? { isRecommended: input.isRecommended }
+          : {}),
+        ...(input.bonusPointsEnabled !== undefined
+          ? { bonusPointsEnabled: input.bonusPointsEnabled }
+          : {}),
+        ...(input.bonusPoints !== undefined
+          ? { bonusPoints: input.bonusPoints }
+          : {}),
+        ...(input.bonusStartsAt !== undefined
+          ? { bonusStartsAt: input.bonusStartsAt }
+          : {}),
+        ...(input.bonusEndsAt !== undefined
+          ? { bonusEndsAt: input.bonusEndsAt }
           : {}),
         ...(input.sortOrder !== undefined
           ? { sortOrder: input.sortOrder }

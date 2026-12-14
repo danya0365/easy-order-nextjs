@@ -14,6 +14,8 @@ export interface CreateOrderItemInput {
   nameSnapshot: string;
   unitPriceSatang: number;
   quantity: number;
+  /** Per-unit loyalty bonus captured when the order is placed (default 0). */
+  bonusPointsSnapshot?: number;
   /** Chosen options snapshot (price already folded into unitPriceSatang). */
   options?: OrderLineOption[];
 }

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { Ban, Check, MapPin, Minus, Plus, ShoppingBag, X } from "lucide-react";
+import { Ban, Check, MapPin, Minus, Plus, ShoppingBag, Sparkles, X } from "lucide-react";
 import { SoldOutOverlay } from "@/src/presentation/components/public-menu/MenuItemCard";
 
 import type {
@@ -378,6 +378,12 @@ export function OnlineOrdering({
                         <span className="ml-2 text-xs font-normal text-muted">{tOpt("hasOptions")}</span>
                       )}
                     </p>
+                    {item.bonusPointsActive > 0 && (
+                      <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-semibold text-brand-700">
+                        <Sparkles className="size-3.5" aria-hidden />
+                        {t("bonusBadge", { n: item.bonusPointsActive })}
+                      </p>
+                    )}
                   </div>
                   {soldOut ? (
                     <Button fullWidth disabled variant="ghost" className="bg-muted-surface !text-red-600" data-testid="menu-item-soldout">

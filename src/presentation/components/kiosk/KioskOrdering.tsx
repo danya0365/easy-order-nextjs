@@ -9,13 +9,16 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslations } from "next-intl";
-import { Check, ChevronDown, Minus, Plus, ShoppingCart } from "lucide-react";
+import { Check, ChevronDown, Minus, Plus, ShoppingCart, Sparkles } from "lucide-react";
 
 import type { MenuItem, MenuOptionGroup, OrderPaymentMethod } from "@/src/domain/entities";
 import { formatOrderLineOptions } from "@/src/domain/services/menu-options";
 import { useMenuCart } from "@/src/presentation/hooks/useMenuCart";
 import { ItemDetailSheet } from "@/src/presentation/components/order/ItemDetailSheet";
-import type { KioskMenuSection } from "@/src/application/use-cases/menu/GetKioskMenuUseCase";
+import type {
+  KioskMenuItem,
+  KioskMenuSection,
+} from "@/src/application/use-cases/menu/GetKioskMenuUseCase";
 import {
   placeOrderAction,
   selfConfirmOrderAction,
@@ -538,7 +541,7 @@ function ItemTile({
   withOptions = false,
   onOpen,
 }: {
-  item: MenuItem;
+  item: KioskMenuItem;
   qty: number;
   onChange: (qty: number) => void;
   withOptions?: boolean;
@@ -577,6 +580,12 @@ function ItemTile({
         <p className="mt-1 text-base font-medium text-brand-700">
           {t("baht", { amount: satangToBaht(item.priceSatang) })}
         </p>
+        {item.bonusPointsActive > 0 && (
+          <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-semibold text-brand-700">
+            <Sparkles className="size-3.5" aria-hidden />
+            {t("bonusBadge", { n: item.bonusPointsActive })}
+          </p>
+        )}
       </div>
 
       {withOptions && onOpen ? (

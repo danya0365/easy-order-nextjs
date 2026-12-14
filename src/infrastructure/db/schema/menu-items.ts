@@ -20,6 +20,16 @@ export const menuItems = sqliteTable(
     imageUrl: text(),
     isAvailable: integer({ mode: "boolean" }).notNull().default(true),
     isRecommended: integer({ mode: "boolean" }).notNull().default(false),
+    /**
+     * Optional per-unit points bonus for this item (e.g. clearing near-expiry
+     * stock). Added on top of the shop's spend-based points at payment time.
+     * The active value is snapshotted onto order_items when the order is placed.
+     */
+    bonusPointsEnabled: integer({ mode: "boolean" }).notNull().default(false),
+    bonusPoints: integer().notNull().default(0),
+    /** Optional promo window (ISO 8601); null start/end = open-ended. */
+    bonusStartsAt: text(),
+    bonusEndsAt: text(),
     sortOrder: integer().notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

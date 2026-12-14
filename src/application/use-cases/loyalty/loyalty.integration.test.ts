@@ -307,6 +307,77 @@ test("earn points from paid order is idempotent", async () => {
   );
 });
 
+test("per-item bonus points are snapshotted and added on payment", async () => {
+  const { shop } = await seedShop("loy-item-bonus");
+  await enableFullLoyalty(shop.id, { stamp: false, points: true });
+  await new UpdatePointsSettingsUseCase(shops(), pointsSettings()).execute(
+    shop.id,
+    { satangPerPoint: 5000 },
+  );
+
+  const cat = await new CreateMenuCategoryUseCase(
+    container.menuCategoryRepository,
+  ).execute(shop.id, "ของใกล้หมด");
+  const item = await new CreateMenuItemUseCase(
+    container.menuItemRepository,
+    container.menuCategoryRepository,
+  ).execute({
+    shopId: shop.id,
+    categoryId: cat.id,
+    name: "ขนมปัง",
+    priceSatang: 12000, // ฿120 → base 4 pts at ฿50/pt
+    bonusPointsEnabled: true,
+    bonusPoints: 3,
+  });
+  // An expired promo still exists on the menu but must snapshot 0.
+  const expired = await new CreateMenuItemUseCase(
+    container.menuItemRepository,
+    container.menuCategoryRepository,
+  ).execute({
+    shopId: shop.id,
+    categoryId: cat.id,
+    name: "ขนมปังเก่าโปร",
+    priceSatang: 1000,
+    bonusPointsEnabled: true,
+    bonusPoints: 9,
+    bonusStartsAt: "2020-01-01T00:00:00.000Z",
+    bonusEndsAt: "2020-01-02T00:00:00.000Z",
+  });
+
+  const order = await new PlaceOrderUseCase(
+    container.orderRepository,
+    container.menuItemRepository,
+    customers(),
+    shops(),
+  ).execute({
+    shopId: shop.id,
+    paymentMethod: "cash",
+    customerPhone: "0833333333",
+    customerName: "ทดสอบโบนัส",
+    cart: [
+      { menuItemId: item.id, quantity: 2 },
+      { menuItemId: expired.id, quantity: 1 },
+    ],
+  });
+  assert.equal(order.items[0].bonusPointsSnapshot, 3);
+  assert.equal(order.items[1].bonusPointsSnapshot, 0);
+
+  const earn = new EarnPointsFromOrderUseCase(
+    shops(),
+    pointsSettings(),
+    pointsBalances(),
+    pointsTx(),
+  );
+  await new ConfirmOrderPaymentUseCase(container.orderRepository, earn).execute(
+    shop.id,
+    order.id,
+  );
+
+  const bal = await pointsBalances().findByCustomer(shop.id, order.customerId!);
+  // base floor(25000/5000)=5 ; bonus 3×2=6 → 11
+  assert.equal(bal!.currentPoints, 11);
+});
+
 test("shop can enable stamp only, points only, or both", async () => {
   const { shop } = await seedShop("loy-kinds");
   await shops().setLoyaltyAllowedByAdmin(shop.id, true);

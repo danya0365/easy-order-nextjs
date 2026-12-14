@@ -1173,7 +1173,16 @@
     "baht": "฿{amount}",
     "recommended": "แนะนำ",
     "notRecommended": "ไม่แนะนำ",
-    "halalOnlyHint": "แพลตฟอร์มนี้รับเฉพาะร้านและเมนูฮาลาล — ห้ามใส่หมู แฮม เบคอน หรือเครื่องดื่มแอลกอฮอล์"
+    "halalOnlyHint": "แพลตฟอร์มนี้รับเฉพาะร้านและเมนูฮาลาล — ห้ามใส่หมู แฮม เบคอน หรือเครื่องดื่มแอลกอฮอล์",
+    "bonusTitle": "แต้มพิเศษจากเมนูนี้",
+    "bonusEnabledLabel": "เปิดแต้มพิเศษ",
+    "bonusPointsLabel": "แต้มพิเศษต่อชิ้น",
+    "bonusPointsHint": "ซื้อ 1 ชิ้นได้แต้มเพิ่มเท่านี้ (ต้องเปิดระบบแต้มจากการใช้จ่ายของร้าน)",
+    "bonusStartsLabel": "เริ่มโปร (ไม่บังคับ)",
+    "bonusEndsLabel": "สิ้นสุดโปร (ไม่บังคับ)",
+    "bonusBadge": "+{n} แต้ม",
+    "bonusEndsOn": "ถึง {date}",
+    "bonusStartsOn": "เริ่ม {date}"
   },
   "order": {
     "queueTitle": "คิวออเดอร์",
@@ -1216,6 +1225,7 @@
     "payPromptpay": "พร้อมเพย์ (QR)",
     "payCash": "เงินสด",
     "cashOnly": "รับเงินสด",
+    "bonusBadge": "+{n} แต้ม",
     "notePlaceholder": "หมายเหตุถึงครัว (ไม่บังคับ)",
     "cartBar": "{count} รายการ · ฿{amount}",
     "placing": "กำลังเปิด…",
@@ -1338,7 +1348,8 @@
     "historyQrTitle": "สแกนเพื่อดูประวัติการสั่งของคุณ",
     "historyQrHint": "เปิดกล้องมือถือสแกน QR นี้ เปิดดูได้ว่าเคยสั่งอะไรบ้าง",
     "orderError": "สั่งไม่สำเร็จ ลองอีกครั้ง",
-    "baht": "฿{amount}"
+    "baht": "฿{amount}",
+    "bonusBadge": "+{n} แต้ม"
   },
   "leads": {
     "statusNew": "ใหม่",

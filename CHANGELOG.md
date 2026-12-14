@@ -5,6 +5,23 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-14
+
+### Added
+- **แต้มพิเศษต่อเมนู (per-item bonus points)** — ตั้งได้รายชิ้นในหน้าเมนู: เปิด/ปิด + จำนวนแต้มต่อชิ้น +
+  ช่วงเวลาโปร (ไม่บังคับ) ใช้เคลียร์ของใกล้หมดอายุ. แต้มพิเศษ**รวมเข้ากระเป๋าแต้มเดิม** (ไม่แยกกระเป๋า/ไม่มี
+  วันหมดอายุ) และได้พร้อมแต้มจากการใช้จ่ายตอนออเดอร์ถูกมาร์คจ่ายแล้ว. ลูกค้าเห็นป้าย "+N แต้ม" ที่จอ kiosk
+  และหน้าสั่งออนไลน์.
+
+### Technical
+- schema: `menu_items.bonus_points_enabled|bonus_points|bonus_starts_at|bonus_ends_at`,
+  `order_items.bonus_points_snapshot` (migration `0034`).
+- `activeBonusPoints()` (`src/domain/services/menu-item-bonus.ts`) = single source of truth ของการตัดสินใจ
+  "โปรยัง active ไหม" — `PlaceOrderUseCase` snapshot ค่าลง order line, `EarnPointsFromOrderUseCase` บวก
+  `base + Σ(bonusSnapshot × qty)` แบบ idempotent ต่อ order.
+- `GetKioskMenuUseCase` แนบ `bonusPointsActive` (คำนวณฝั่ง server — เลี่ยง hydration mismatch จาก `new Date()`
+  ใน render) ให้ kiosk + หน้าสั่งออนไลน์.
+
 ## [0.3.0] - 2026-06-29
 
 ### Added

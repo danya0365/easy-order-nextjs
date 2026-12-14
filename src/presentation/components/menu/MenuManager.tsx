@@ -24,6 +24,8 @@ import {
 } from "@/src/presentation/actions/menu-actions";
 import { satangToBaht } from "@/src/presentation/lib/money";
 import { menuImageSrc } from "@/src/presentation/lib/menu-image";
+import { isoToBangkokLocal } from "@/src/presentation/lib/bangkok-time";
+import { formatDate } from "@/src/presentation/lib/format-date";
 import { Card, CardHeader } from "@/src/presentation/components/ui/Card";
 import { Button } from "@/src/presentation/components/ui/Button";
 import { Input } from "@/src/presentation/components/ui/Input";
@@ -334,6 +336,20 @@ function ItemRow({ item }: { item: MenuItem }) {
           <p className="text-sm text-muted">
             {t("baht", { amount: satangToBaht(item.priceSatang) })}
           </p>
+          {item.bonusPointsEnabled && item.bonusPoints > 0 && (
+            <p className="mt-1 flex flex-wrap items-center gap-2">
+              <Badge tone="brand">{t("bonusBadge", { n: item.bonusPoints })}</Badge>
+              {item.bonusEndsAt ? (
+                <span className="text-xs text-muted">
+                  {t("bonusEndsOn", { date: formatDate(item.bonusEndsAt) })}
+                </span>
+              ) : item.bonusStartsAt ? (
+                <span className="text-xs text-muted">
+                  {t("bonusStartsOn", { date: formatDate(item.bonusStartsAt) })}
+                </span>
+              ) : null}
+            </p>
+          )}
         </div>
       </div>
       <span className="flex shrink-0 items-center gap-1">
@@ -481,6 +497,7 @@ function EditItemModal({
             defaultValue={item.description ?? ""}
           />
         </FormField>
+        <BonusFields idPrefix="edit" item={item} />
         <FormField label={t("itemImageLabel")} htmlFor="editImage">
           {imageSrc && (
             <div className="mb-2 flex items-center gap-3">
@@ -518,6 +535,72 @@ function EditItemModal({
         </div>
       </form>
     </Modal>
+  );
+}
+
+/** Optional per-item loyalty bonus (extra points per unit, with a promo window). */
+function BonusFields({
+  idPrefix,
+  item,
+}: {
+  idPrefix: string;
+  item?: MenuItem;
+}) {
+  const t = useTranslations("menu");
+  return (
+    <fieldset className="space-y-2 rounded-lg border border-border p-3">
+      <legend className="px-1 text-sm font-medium text-foreground">
+        {t("bonusTitle")}
+      </legend>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          name="bonusEnabled"
+          defaultChecked={item?.bonusPointsEnabled ?? false}
+          className="size-4 accent-brand-500"
+        />
+        {t("bonusEnabledLabel")}
+      </label>
+      <FormField
+        label={t("bonusPointsLabel")}
+        htmlFor={`${idPrefix}BonusPoints`}
+      >
+        <Input
+          id={`${idPrefix}BonusPoints`}
+          name="bonusPoints"
+          type="number"
+          min={0}
+          max={1000}
+          step={1}
+          defaultValue={item?.bonusPoints ?? 0}
+        />
+        <p className="mt-1 text-xs text-muted">{t("bonusPointsHint")}</p>
+      </FormField>
+      <div className="grid grid-cols-2 gap-2">
+        <FormField
+          label={t("bonusStartsLabel")}
+          htmlFor={`${idPrefix}BonusStarts`}
+        >
+          <Input
+            id={`${idPrefix}BonusStarts`}
+            name="bonusStartsAt"
+            type="datetime-local"
+            defaultValue={isoToBangkokLocal(item?.bonusStartsAt ?? null)}
+          />
+        </FormField>
+        <FormField
+          label={t("bonusEndsLabel")}
+          htmlFor={`${idPrefix}BonusEnds`}
+        >
+          <Input
+            id={`${idPrefix}BonusEnds`}
+            name="bonusEndsAt"
+            type="datetime-local"
+            defaultValue={isoToBangkokLocal(item?.bonusEndsAt ?? null)}
+          />
+        </FormField>
+      </div>
+    </fieldset>
   );
 }
 
@@ -574,6 +657,7 @@ function AddItemForm({ categories }: { categories: MenuCategory[] }) {
             placeholder={t("itemDescPlaceholder")}
           />
         </FormField>
+        <BonusFields idPrefix="new" />
         <FormField label={t("itemImageLabel")} htmlFor="newImage">
           <ImageCropField name="image" aspect={1} label={t("addImage")} />
         </FormField>

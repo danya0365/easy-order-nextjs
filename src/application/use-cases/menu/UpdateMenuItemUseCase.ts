@@ -5,6 +5,7 @@ import type {
 } from "@/src/application/repositories/IMenuItemRepository";
 import type { IMenuCategoryRepository } from "@/src/application/repositories/IMenuCategoryRepository";
 import { assertHalalMenuContent } from "@/src/domain/services/halal-menu";
+import { normalizeMenuBonusInput } from "./menu-bonus-input";
 
 /** Edit / toggle availability of a menu item — scoped to the owning shop. */
 export class UpdateMenuItemUseCase {
@@ -47,6 +48,25 @@ export class UpdateMenuItemUseCase {
     if (input.categoryId !== undefined) {
       const cat = await this.categories.findById(input.categoryId);
       if (!cat || cat.shopId !== shopId) throw new Error("ไม่พบหมวดหมู่ในร้านนี้");
+    }
+    const hasBonusInput =
+      input.bonusPointsEnabled !== undefined ||
+      input.bonusPoints !== undefined ||
+      input.bonusStartsAt !== undefined ||
+      input.bonusEndsAt !== undefined;
+    if (hasBonusInput) {
+      Object.assign(
+        patch,
+        normalizeMenuBonusInput(
+          {
+            bonusPointsEnabled: input.bonusPointsEnabled,
+            bonusPoints: input.bonusPoints,
+            bonusStartsAt: input.bonusStartsAt,
+            bonusEndsAt: input.bonusEndsAt,
+          },
+          item,
+        ),
+      );
     }
     return this.items.update(itemId, patch);
   }

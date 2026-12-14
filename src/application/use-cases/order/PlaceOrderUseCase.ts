@@ -22,6 +22,7 @@ import {
 import type { IMenuOptionRepository } from "@/src/application/repositories/IMenuOptionRepository";
 import type { IPlatformSettingsRepository } from "@/src/application/repositories/IPlatformSettingsRepository";
 import type { MenuOptionGroup, OrderLineOption } from "@/src/domain/entities";
+import { activeBonusPoints } from "@/src/domain/services/menu-item-bonus";
 
 export interface CartLine {
   menuItemId: string;
@@ -109,8 +110,11 @@ export class PlaceOrderUseCase {
       nameSnapshot: string;
       unitPriceSatang: number;
       quantity: number;
+      bonusPointsSnapshot: number;
       options: OrderLineOption[];
     }[] = [];
+    // Resolve the bonus window once so every line uses the same instant.
+    const now = new Date();
     for (const line of cart) {
       if (!Number.isInteger(line.quantity) || line.quantity < 1) {
         throw new Error("จำนวนไม่ถูกต้อง");
@@ -138,6 +142,7 @@ export class PlaceOrderUseCase {
         nameSnapshot: item.name,
         unitPriceSatang: item.priceSatang + resolved.deltaSatang,
         quantity: line.quantity,
+        bonusPointsSnapshot: activeBonusPoints(item, now),
         options: resolved.options,
       });
     }

@@ -35,6 +35,7 @@ function toItem(r: ItemRow): OrderItem {
     unitPriceSatang: r.unitPriceSatang,
     quantity: r.quantity,
     lineTotalSatang: r.lineTotalSatang,
+    bonusPointsSnapshot: r.bonusPointsSnapshot,
     options: parseOrderLineOptions(r.optionsJson),
   };
 }
@@ -172,6 +173,7 @@ export class DrizzleOrderRepository implements IOrderRepository {
           unitPriceSatang: l.unitPriceSatang,
           quantity: l.quantity,
           lineTotalSatang: l.lineTotalSatang,
+          bonusPointsSnapshot: l.bonusPointsSnapshot ?? 0,
           optionsJson: l.options?.length ? JSON.stringify(l.options) : null,
         })),
       )

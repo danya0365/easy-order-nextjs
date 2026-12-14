@@ -24,6 +24,8 @@ export const orderItems = sqliteTable(
     unitPriceSatang: integer().notNull(),
     quantity: integer().notNull(),
     lineTotalSatang: integer().notNull(),
+    /** Per-unit loyalty bonus captured from the menu item at order time. */
+    bonusPointsSnapshot: integer().notNull().default(0),
     // JSON snapshot of chosen options: [{group, choice, priceDeltaSatang}] (null = none).
     optionsJson: text(),
   },
