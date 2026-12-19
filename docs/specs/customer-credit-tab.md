@@ -1,0 +1,226 @@
+# Spec: บัญชีเงินเชื่อลูกค้า (Customer credit / "ลงบัญชี") — 2026-12-14
+
+> สถานะ: **P1 + P2 เสร็จ** · เจ้าของงาน: agent session 2026-12-14 · เอกสารนี้คือ source of truth
+> ของฟีเจอร์ — อัปเดต checkbox ทุกครั้งที่ทำขั้นนั้นเสร็จ (ใช้ดู progress)
+
+## โจทย์
+
+ร้านขายของเจอลูกค้าประจำที่ "ขอเซ็น / ขอติดไว้ก่อน" (สั่งก่อน จ่ายทีหลัง) แล้วบางคนไม่มาจ่าย
+ระบบต้องทำให้ **ร้านกลายเป็นเจ้าหนี้ที่ตามเก็บได้จริง** ไม่ใช่สมุดจดหนี้ที่หายไปกับคน
+
+## หลักคิดที่ใช้ตัดสินทุกดีไซน์
+
+1. **ตัวตนก่อนเชื่อ** — เปิดบัญชีได้เฉพาะลูกค้าที่มีชื่อ+เบอร์ในระบบ และ **ร้านเป็นคนอนุมัติ**
+2. **มีเพดาน + วันครบกำหนด** — ไม่มีเพดาน = หาย
+3. **หยุดเชื่อทันทีเมื่อค้าง** — เลยกำหนด/เกินวงเงิน → ลงบัญชีใหม่ไม่ได้ (ซื้อสดยังได้)
+4. **จ่ายง่ายกว่าหนี** — เห็นยอดชัด, จ่ายบางส่วนได้, QR พร้อมเพย์เดิม, ทวงด้วยข้อความสำเร็จรูป,
+   จ่ายตรงเวลาได้แต้ม + วงเงินขึ้น
+5. **ไม่คิดดอกเบี้ย/ค่าปรับ** — เลี่ยงประเด็นกฎหมายสินเชื่อ; ใช้ "ตัดสิทธิ์เชื่อ" แทน
+6. **ไม่โชว์ยอดหนี้บนจอ kiosk รวม** — เป็นจอสาธารณะ (privacy)
+
+## Decisions ที่ล็อกแล้ว (2026-12-14)
+
+| หัวข้อ | ข้อสรุป |
+|---|---|
+| ใครเปิดบัญชี | **ร้านเปิดเองเท่านั้น** (เจ้าของ/พนักงานที่ได้รับสิทธิ์) — กำหนดวงเงิน + dueDays |
+| ช่องทางลงบัญชี | **counter** (พนักงานกด) + **kiosk** เฉพาะเครื่องที่มี member cookie ของลูกค้าคนนั้น |
+| การทวง | **in-app + `/me` + ปุ่มโทร/SMS สำเร็จรูป** (ไม่มี SMS provider ใน MVP) |
+| overdue | **บล็อกเฉพาะลงบัญชีใหม่** — ซื้อสดยังทำได้ |
+| กระเป๋าแต้ม | แต้มออกเมื่อ **จ่ายจริง** (เหมือนเดิม) — ออเดอร์ลงบัญชีได้แต้มตอนเคลียร์ |
+
+## Non-goals (ห้ามทำใน MVP)
+
+- ดอกเบี้ย / ค่าปรับ / ดอกเบี้ยทบต้น
+- payment gateway / ตัดบัตร / ตัวกลางรับประกันหนี้
+- ให้ลูกค้าตั้งวงเงินเอง หรืออนุมัติตัวเอง
+- credit scoring จากบุคคลที่สาม / KYC ระดับธนาคาร
+- ลงบัญชีผ่านช่องทาง online (ต้องมี KYC ก่อน — เก็บเป็น P3)
+- ลบแถว ledger ทุกกรณี (แก้ผิด = void/writeoff เท่านั้น)
+
+## กฎการคำนวณ (domain)
+
+```
+allowed  ⟺ account.status === "active"
+          ∧ outstandingSatang + orderTotalSatang <= creditLimitSatang
+          ∧ ไม่มีบิลค้างที่เลย dueAt
+
+reason code: "ok" | "no-account" | "suspended" | "over-limit" | "overdue"
+```
+
+- `dueAt` ของออเดอร์ = วันที่วางบิล + `dueDays` โดยนับด้วย **Bangkok day boundary**
+  (reuse logic เดียวกับ `src/domain/services/credit.ts` — ห้ามคำนวณ timezone ใหม่)
+- ยอดค้าง (`outstandingSatang`) = ผลรวม ledger แบบ denormalised, อัปเดต atomic คู่กับ ledger row
+- รับเงินตัด **FIFO** (บิลเก่าสุดก่อน) → เมื่อยอดจัดสรรของบิลครบ → `orders.payment_status = 'paid'`
+- แต้ม: เรียก `EarnPointsFromOrderUseCase` ตอนบิลถูกจ่ายครบ (idempotent per orderId อยู่แล้ว)
+
+## Data model
+
+### ตารางใหม่
+
+```
+customer_credit_accounts          -- 1 บัญชี : 1 (shop, customer)
+  id
+  shop_id            → shops.id (cascade)
+  customer_id        → customers.id (cascade)   unique(shop_id, customer_id)
+  status             text  active | suspended | closed   default 'active'
+  credit_limit_satang integer not null default 0
+  due_days           integer not null default 7
+  outstanding_satang integer not null default 0     -- denormalised
+  note               text
+  opened_by          → users.id
+  opened_at          text
+  suspended_at       text
+  suspended_reason   text
+  created_at / updated_at
+
+tab_payments                      -- หัวใบรับเงิน (1 ครั้งรับเงิน = 1 row)
+  id
+  shop_id, customer_id
+  amount_satang      integer not null
+  method             text  cash | promptpay_qr | transfer
+  receipt_no         text
+  note               text
+  performed_by       → users.id not null
+  voided_at / voided_by / void_reason
+  created_at
+
+customer_credit_ledger            -- immutable, signed
+  id
+  shop_id, customer_id
+  type               text  charge | payment | adjust | writeoff
+  amount_satang      integer not null      -- charge +, payment/writeoff −
+  balance_after_satang integer not null
+  order_id           → orders.id (set null)
+  payment_id         → tab_payments.id (set null)
+  idempotency_key    text unique           -- charge:<orderId> / pay:<paymentId>:<orderId> / writeoff:<orderId>
+  note               text
+  actor_user_id      → users.id
+  created_at
+```
+
+### คอลัมน์เพิ่มบน `orders`
+
+- `due_at` text null — เฉพาะออเดอร์ที่ลงบัญชี (ISO instant)
+- `ORDER_PAYMENT_METHODS` เพิ่ม `"tab"` → ต้องไล่แก้ **28 จุด** ที่ switch/label เรื่องวิธีจ่าย
+  (ครัว, ใบเสร็จ, รายงาน, staff UI, kiosk) ไม่งั้น label เพี้ยน
+
+## Flow
+
+### 1) เปิดบัญชี (ร้านทำ)
+`/shop/customers/[id]` → section "บัญชีเงินเชื่อ" → วงเงิน (บาท) + dueDays → เปิด
+- write ผ่าน `requireShopWrite()` + audit + `sensitiveActionGuard`
+- เปิดซ้ำไม่ได้ (unique) — แก้วงเงิน/ระงับได้ภายหลัง
+
+### 2) ลงบัญชี
+- **counter** (`/shop/new-order`, `/staff`): ตัวเลือกวิธีจ่าย "ลงบัญชี" แสดงเฉพาะเมื่อลูกค้าที่เลือกมีบัญชี active
+- **kiosk**: ปุ่ม "จ่ายทีหลัง" แสดงเฉพาะเมื่อเครื่องมี `eo_member_<slug>` ของลูกค้าที่มีบัญชี active
+  และไม่ติด overdue — ข้อความสั้น ๆ "ยอดนี้จะลงบัญชี · ครบกำหนด <วันที่>" (ไม่โชว์ยอดค้างเดิม)
+- `PlaceOrderUseCase` ตรวจ policy จาก DB เท่านั้น (ไม่เชื่อ client) แล้ว:
+  1. insert order (`payment_method='tab'`, `payment_status='unpaid'`, `due_at`)
+  2. insert ledger `charge` + bump `outstanding_satang` (atomic)
+  3. order เข้าครัวตามปกติ (ไม่ block การทำอาหาร)
+
+### 3) เห็นยอด
+- ร้าน: `/shop/tabs` — รายชื่อลูกหนี้ (ยอดค้าง, บิลเก่าสุด, due, สถานะ) + aging buckets 0–7 / 8–30 / 30+
+  + ปุ่มรับเงิน / โทร (`tel:`) / ส่ง SMS (`sms:` พร้อมข้อความสำเร็จรูป)
+- ลูกค้า: `/s/[slug]/member` + `/me` — ยอดค้าง + กำหนดชำระ + ปุ่มจ่าย (โชว์ QR พร้อมเพย์ของร้าน)
+- หน้า `/shop/customers/[id]`: ledger ย้อนหลัง + ประวัติรับเงิน
+
+### 4) รับเงิน (เต็ม/บางส่วน)
+`/shop/tabs/[customerId]/settle` → ระบุจำนวน + วิธี → allocate FIFO → void ได้ถ้ากดผิด
+- บิลที่ครบ → `paid` (+ แต้ม) · บิลที่ยังไม่ครบ → ค้างต่อ
+
+### 5) overdue (cron)
+`CRON_TABS` (เพิ่มใน `app/api/cron/jobs.ts`, default on) รายวัน:
+- บิลเลย `due_at` + ยัง unpaid → ถือว่า overdue
+- ระงับบัญชีอัตโนมัติ (`status='suspended'`, `suspended_reason='overdue'`) + แจ้งเตือนร้าน (in-app/LINE)
+- ร้านกด "ผ่อนผัน/เปิดต่อ" ได้ (audit)
+
+## Routes / UI
+
+| Path | บทบาท |
+|---|---|
+| `/shop/tabs` | ทะเบียนลูกหนี้ + aging + ทางลัดทวง |
+| `/shop/tabs/[customerId]` | ledger + รับเงิน + ตั้งค่า/ระงับ |
+| `/shop/customers/[id]` | section เปิด/แก้วงเงินบัญชีเงินเชื่อ |
+| `/shop/new-order`, `/staff` | เลือกวิธีจ่าย "ลงบัญชี" |
+| `/kiosk` | ปุ่มจ่ายทีหลัง (gate ด้วย member cookie) |
+| `/s/[slug]/member`, `/me` | ยอดค้างของลูกค้า |
+
+## Security / tenancy / PDPA
+
+- ทุก query scope `shopId`; repo + secret service มี `import "server-only"`
+- write: `requireShopWrite()` + audit (`actor.id`) + `sensitiveActionGuard` สำหรับเปิดบัญชี/รับเงิน
+- kiosk: `requireKioskShop()` + ตรวจบัญชีจาก DB; ไม่รับ `customerId` ดิบจาก client โดยไม่ตรวจ cookie
+- action รับเงินต้อง idempotent (double-submit ไม่ทำให้ยอดติดลบ)
+- PDPA: เก็บเท่าที่จำเป็น (ชื่อ/เบอร์/ยอด); ไม่ลบ customer ที่มียอดค้าง (soft) ; ระบุใน privacy ว่ามีข้อมูลหนี้
+
+## i18n
+
+namespace ใหม่ **`tabs`** ใน `messages/th.json` + เติม `src/i18n/client-namespaces.ts` (shop/staff/kiosk ตามที่ใช้จริง)
+
+## Progress
+
+### P1 — MVP (ใช้งานได้จริง) — เสร็จ
+- [x] 1. schema 3 ตาราง + `orders.due_at` + enum `tab` (+ migration `0035`) + entity types
+- [x] 2. `src/domain/services/credit-tab.ts` (policy: decision / dueDate / overdue / aging) + unit test
+- [x] 3. repository interfaces + Drizzle impl + register container
+- [x] 4. use cases: Open/Update/Suspend account, Settle tab payment (FIFO, void), WriteOff, ListDebtors
+- [x] 5. `PlaceOrderUseCase` รองรับ `tab` (policy จาก DB + charge ledger atomic + dueAt)
+- [x] 6. actions + permission/rate-limit/audit (open/update/suspend/settle/writeoff)
+- [x] 7. UI `/shop/tabs` + `/shop/tabs/[customerId]` + section ใน `/shop/customers/[id]`
+- [x] 8. counter/staff: เลือกวิธีจ่าย "ลงบัญชี"
+- [x] 9. kiosk: ปุ่มจ่ายทีหลัง (member cookie gate, server-computed flag)
+- [x] 10. `/s/[slug]/orders` (member) + `/me`: ยอดค้างลูกค้า
+- [x] 11. cron `CRON_TABS` (overdue → suspend + notify) + i18n `tabs`
+- [x] 12. integration tests + gate เขียว (`tsc`, `lint:all`, `npm test`, `next build`)
+  - `tsc` / `npm test` (435 passed) / `next build` / `depcruise` เขียว; eslint ไฟล์ใหม่สะอาด (repo-wide `lint:all` ยังมี error เดิม ~100 รายการนอกขอบเขตฟีเจอร์)
+
+### P2 — เก็บเงินเก่งขึ้น — เสร็จ
+- [x] aging report export (CSV) + สรุปยอดค้างรายวันใน analytics
+  - `agingSummary()` (buckets current/1–7/8–30/30+) → การ์ดใน `/shop/analytics` + `/shop/tabs`; CSV ต่อบิลที่ `/api/shop/tabs/export` (owner-only, เบอร์ถูก mask สำหรับ admin impersonate, audit `tabs_exported`)
+- [x] ข้อความทวงสำเร็จรูปหลายแบบ (ก่อนครบกำหนด/เลยกำหนด/ขอบคุณ) + คัดลอก/แชร์ผ่าน LINE
+  - `TabReminderBox` ในหน้า `/shop/tabs/[customerId]` มีปุ่มคัดลอก, SMS, แชร์ LINE (`line.me/R/msg/text/`) และโทร
+- [x] มัดจำก่อน (จ่าย 30% แล้วลงบัญชีส่วนที่เหลือ)
+  - `orders.deposit_satang` (migration `0036`), เฉพาะออเดอร์เคาน์เตอร์ (`channel: counter`) + paymentMethod `tab`; ตรวจวงเงินจากยอดคงเหลือหลังหักมัดจำ; ledger charge = total − deposit; ปุ่ม "มัดจำ 30%" ใน `/shop/new-order`
+- [x] ปรับวงเงินอัตโนมัติเมื่อจ่ายตรงเวลาติดกัน N ครั้ง
+  - opt-in ต่อบัญชี (`auto_increase_enabled`, `on_time_streak`); ครบ 3 บิลที่ปิดตรงเวลา → +10% ปัดขึ้นขั้นละ ฿100 (ไม่เกิน ฿1,000,000); บิลที่ปิดสายรีเซ็ต streak เป็น 0
+- [x] ใบเสร็จ/statement ต่อลูกค้า (print/PDF)
+  - หน้า `/shop/tabs/[customerId]/statement` พิมพ์/บันทึก PDF ผ่าน browser print (ใบแจ้งยอด + บิลค้าง + ประวัติรับชำระ)
+
+### P3 — ทางเลือก
+- [ ] SMS/LINE หาลูกค้าโดยตรง (ต้องมี provider + consent)
+- [ ] ลงบัญชีผ่าน online ordering (ต้องมี KYC)
+- [ ] QR settle ที่เคาน์เตอร์ (สแกน QR ลูกค้า → เปิดหน้าบิล)
+
+## Test plan / Acceptance
+
+- policy: ไม่เกินวงเงิน → allowed · เกิน → `over-limit` · overdue → `overdue` · ระงับ → `suspended`
+- dueAt: วางบิล 23:30 Bangkok + 7 วัน → วันที่ถูกต้อง (ไม่เพี้ยนข้ามวัน/timezone)
+- settle: จ่ายบางส่วน 2 ครั้ง → บิลครบ → `paid` + แต้มออกครั้งเดียว
+- idempotency: กดรับเงินซ้ำ (network retry) → ยอดไม่ติดลบ, ledger ไม่ซ้ำ
+- void: ยกเลิกการรับเงิน → ยอดคืน + สถานะบิลกลับเป็น unpaid
+- tenancy: ร้าน A รับเงิน/เห็นยอดของร้าน B ไม่ได้
+- kiosk: ไม่มี cookie / cookie ของคนอื่น → ลงบัญชีไม่ได้
+- overdue cron: ระงับเฉพาะบัญชีที่มีบิลเลยกำหนด, ไม่แตะบัญชีที่ปกติ
+
+## ไฟล์หลักที่ต้องแตะ
+
+- schema: `src/infrastructure/db/schema/customer-credit.ts` (ใหม่), `orders.ts`, `index.ts`
+- domain: `src/domain/services/credit-tab.ts` (ใหม่)
+- repos: `ICustomerCreditRepository` (ใหม่), `DrizzleCustomerCreditRepository` (ใหม่), `IOrderRepository`/`DrizzleOrderRepository` (dueAt)
+- use cases: `src/application/use-cases/credit-tab/*`
+- order: `PlaceOrderUseCase`, `ConfirmOrderPaymentUseCase` (ห้ามให้ confirm เงินสดทับบิล tab)
+- presentation: `src/presentation/actions/credit-tab-actions.ts`, components `src/presentation/components/tabs/*`
+- cron: `app/api/cron/jobs.ts`
+- i18n: `messages/th.json`, `src/i18n/client-namespaces.ts`
+
+## บันทึกการตัดสินใจ (log)
+
+- 2026-12-14: ล็อก 4 ข้อ (ร้านเปิดเอง, counter+kiosk cookie, in-app+tel/sms, บล็อกเฉพาะลงบัญชีใหม่)
+- 2026-12-14: ไม่คิดดอกเบี้ย; เก็บ ledger เป็น immutable + void/writeoff; แต้มออกตอนจ่ายจริง
+- 2026-12-15: `listOpenBills` คิด settled จาก `payment|writeoff|adjust` และ **ไม่กรอง `paymentStatus`** — จำเป็นเพื่อให้ void แล้วบิลที่เคย `paid` กลับมาแสดง/เปิด unpaid ได้ (กรองด้วย `outstanding > 0` แทน)
+- 2026-12-15: หน้าลูกค้าดูยอดค้างที่ `/s/[slug]/orders` (member) + `/me`; kiosk ไม่โชว์ยอดค้างเดิมเด็ดขาด
+- 2026-12-16: P2 — aging summary/export, reminder templates, statement print, deposit, auto limit increase
+- 2026-12-16: มัดจำรองรับเฉพาะออเดอร์เคาน์เตอร์ (`channel=counter`) และเก็บใน `orders.deposit_satang`; ledger ลงเฉพาะส่วนที่เหลือ และยกเลิกออเดอร์ที่ยังไม่จ่ายจะ reverse เฉพาะส่วนเครดิต (มัดจำคืน/จัดการแยกโดยร้าน)
+- 2026-12-16: auto limit increase เป็น opt-in ต่อบัญชี (3 บิลตรงเวลา → +10% ปัดขึ้น ฿100, cap ฿1,000,000); บิลที่ปิดหลังเลยกำหนดรีเซ็ต streak; ทำงานตอน settle เท่านั้น

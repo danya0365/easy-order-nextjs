@@ -55,6 +55,7 @@ Deliberate (approved) deviations from the base init SKILL: **Turso instead of Su
 | [docs/FORKING.md](docs/FORKING.md) | Step-by-step clone runbook (this app was made with it) |
 | [docs/TESTING.md](docs/TESTING.md) | Test runner, in-memory DB, helpers, e2e |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Vercel / Turso / R2 / LINE setup + env + cron |
+| [docs/specs/customer-credit-tab.md](docs/specs/customer-credit-tab.md) | Spec + progress: บัญชีเงินเชื่อลูกค้า ("ลงบัญชี") |
 | [VERSIONING.md](VERSIONING.md) | SemVer + release flow |
 
 ## Getting started

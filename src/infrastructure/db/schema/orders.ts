@@ -14,7 +14,7 @@ export const ORDER_STATUSES = [
   "completed",
   "cancelled",
 ] as const;
-export const ORDER_PAYMENT_METHODS = ["promptpay_qr", "cash"] as const;
+export const ORDER_PAYMENT_METHODS = ["promptpay_qr", "cash", "tab"] as const;
 export const ORDER_PAYMENT_STATUSES = ["unpaid", "paid"] as const;
 /** Where the order originated: kiosk self-serve, counter staff, or online web. */
 export const ORDER_CHANNELS = ["kiosk", "counter", "online"] as const;
@@ -52,6 +52,8 @@ export const orders = sqliteTable(
     deliveryLandmark: text(),
     subtotalSatang: integer().notNull(),
     totalSatang: integer().notNull(),
+    /** Credit ("tab") orders only: prepaid deposit collected at the counter. */
+    depositSatang: integer().notNull().default(0),
     note: text(),
     /**
      * Optional customer who placed the order (walk-ins stay null). Set-null on
@@ -77,6 +79,8 @@ export const orders = sqliteTable(
     /** Rider commission snapshot (satang) taken at assign time. */
     riderCommissionSatang: integer(),
     paidAt: text(),
+    /** Credit ("tab") orders only: ISO instant the bill is due. */
+    dueAt: text(),
     readyAt: text(),
     completedAt: text(),
     createdAt: createdAt(),

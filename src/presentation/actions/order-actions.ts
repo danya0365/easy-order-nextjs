@@ -55,6 +55,10 @@ export interface PlaceOrderResult {
   paymentMethod?: OrderPaymentMethod;
   /** PromptPay QR PNG data URL when paymentMethod === "promptpay_qr". */
   qrDataUrl?: string;
+  /** Credit ("tab") orders: ISO instant the bill is due. */
+  tabDueAt?: string;
+  /** Credit ("tab") orders: prepaid deposit collected at the counter. */
+  depositSatang?: number;
   /** Bind QR — present when the customer gave a phone; scan to view order history. */
   bindQrDataUrl?: string;
 }
@@ -77,6 +81,8 @@ export interface PlaceOrderActionInput {
   /** Optional walk-in identity entered at checkout. */
   customerName?: string | null;
   customerPhone?: string | null;
+  /** Counter-only: prepaid deposit (satang) for a credit ("tab") order. */
+  depositSatang?: number;
 }
 
 /**
@@ -119,6 +125,31 @@ export async function placeOrderAction(
       return { error: (e as Error).message };
     }
 
+    // "ลงบัญชี" is only for a device that already belongs to a member of THIS
+    // shop (bind-code cookie). The identity then comes from the cookie, never
+    // from the typed phone — otherwise anyone could bill someone else's tab.
+    let identity = {
+      name: input.customerName ?? null,
+      phone: input.customerPhone ?? null,
+    };
+    if (input.paymentMethod === "tab") {
+      const shop = await container.shopRepository.findById(shopId);
+      const token = shop ? await getMemberToken(shop.slug) : null;
+      const bound = token
+        ? await container.customerDeviceRepository.findByToken(token)
+        : null;
+      if (!shop || !bound || bound.customer.shopId !== shopId) {
+        return {
+          error:
+            "ลงบัญชีได้เฉพาะเครื่องที่ผูกบัญชีสมาชิกของร้านนี้แล้ว — สแกน QR สมาชิกก่อน แล้วลองใหม่",
+        };
+      }
+      identity = {
+        name: bound.customer.displayName ?? identity.name,
+        phone: bound.customer.phone,
+      };
+    }
+
     const order = await new PlaceOrderUseCase(
       container.orderRepository,
       container.menuItemRepository,
@@ -126,12 +157,13 @@ export async function placeOrderAction(
       container.shopRepository,
       container.menuOptionRepository,
       container.platformSettingsRepository,
+      container.customerCreditRepository,
     ).execute({
       shopId,
       paymentMethod: input.paymentMethod,
       note: input.note ?? null,
-      customerName: input.customerName ?? null,
-      customerPhone: input.customerPhone ?? null,
+      customerName: identity.name,
+      customerPhone: identity.phone,
       channel: "kiosk",
       cart: sanitizeCart(input.cart),
     });
@@ -193,6 +225,8 @@ async function buildOrderResult(
     totalSatang: order.totalSatang,
     paymentMethod: order.paymentMethod,
     qrDataUrl,
+    tabDueAt: order.dueAt ?? undefined,
+    depositSatang: order.depositSatang > 0 ? order.depositSatang : undefined,
     bindQrDataUrl,
   };
 }
@@ -413,6 +447,7 @@ export async function placeOrderForCustomerAction(
       container.shopRepository,
       container.menuOptionRepository,
       container.platformSettingsRepository,
+      container.customerCreditRepository,
     ).execute({
       shopId,
       paymentMethod: input.paymentMethod,
@@ -421,6 +456,11 @@ export async function placeOrderForCustomerAction(
       customerPhone: input.customerPhone ?? null,
       performedBy: actor.id,
       channel: "counter",
+      depositSatang:
+        typeof input.depositSatang === "number" &&
+        Number.isInteger(input.depositSatang)
+          ? input.depositSatang
+          : undefined,
       cart: sanitizeCart(input.cart),
     });
 
@@ -466,11 +506,10 @@ export async function advanceOrderStatusAction(
   try {
     const { actor, shopId } = await requireShopWrite();
     const why = typeof reason === "string" ? reason.trim().slice(0, 200) : "";
-    await new AdvanceOrderStatusUseCase(container.orderRepository).execute(
-      shopId,
-      orderId,
-      to,
-    );
+    await new AdvanceOrderStatusUseCase(
+      container.orderRepository,
+      container.customerCreditRepository,
+    ).execute(shopId, orderId, to);
     await container.auditLogger.record({
       actorUserId: actor.id,
       actorRole: actor.role,

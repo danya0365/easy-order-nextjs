@@ -28,6 +28,8 @@ export interface UpdateShopSettingsInput {
   spendPointsEnabled?: boolean;
   /** Promotions module (mirrors loyalty gates). */
   promotionsEnabled?: boolean;
+  /** Document printing service shop toggle (effective = admin allowed && this). */
+  printEnabled?: boolean;
   /** Shop toggle for OTP verification on static member registration. Default false. */
   memberOtpEnabled?: boolean;
   /** Pause new static-QR member signups. */
@@ -52,6 +54,8 @@ export interface IShopRepository {
   setLoyaltyAllowedByAdmin(id: string, on: boolean): Promise<Shop>;
   /** Platform admin allow/deny the promotions module for a shop. */
   setPromotionsAllowedByAdmin(id: string, on: boolean): Promise<Shop>;
+  /** Platform admin allow/deny the document printing service for a shop. */
+  setPrintAllowedByAdmin(id: string, on: boolean): Promise<Shop>;
   /** Returns the stored kiosk PIN hash (or null) — infra-only, for verification. */
   getKioskPinHash(id: string): Promise<string | null>;
   /** Static-QR join secret (lazily generated if missing). Infra-only, never public. */

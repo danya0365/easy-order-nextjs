@@ -15,6 +15,7 @@ import { ContactAdminButton } from "@/src/presentation/components/shop/ContactAd
 import { OrderAccessQrCard } from "@/src/presentation/components/shop/OrderAccessQrCard";
 import { LoyaltyModuleForm } from "@/src/presentation/components/loyalty/LoyaltyModuleForm";
 import { PromotionsModuleForm } from "@/src/presentation/components/promotions/PromotionsModuleForm";
+import { PrintModuleForm } from "@/src/presentation/components/print-jobs/PrintModuleForm";
 import { SettingsTabs } from "@/src/presentation/components/settings/SettingsTabs";
 import { buildOrderAccessQr } from "@/src/infrastructure/request/order-qr";
 
@@ -25,6 +26,7 @@ export default async function ShopSettingsPage() {
   const t = await getTranslations("shopPages");
   const tLoyalty = await getTranslations("loyalty");
   const tPromo = await getTranslations("promotions");
+  const tPrint = await getTranslations("print");
   const shop = await container.shopRepository.findById(shopId);
   if (!shop) return null;
   const [
@@ -142,6 +144,16 @@ export default async function ShopSettingsPage() {
                 subtitle={tPromo("settingsSubtitle")}
               />
               <PromotionsModuleForm promotionsEnabled={shop.promotionsEnabled} />
+            </Card>
+          )}
+
+          {shop.printAllowedByAdmin && (
+            <Card>
+              <CardHeader
+                title={tPrint("moduleTitle")}
+                subtitle={tPrint("moduleSubtitle")}
+              />
+              <PrintModuleForm printEnabled={shop.printEnabled} />
             </Card>
           )}
 

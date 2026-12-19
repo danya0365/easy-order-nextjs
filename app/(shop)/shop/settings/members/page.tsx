@@ -8,6 +8,7 @@ import { container } from "@/src/infrastructure/di/container";
 import { renderQrDataUrl } from "@/src/infrastructure/services/qr";
 import { getBaseUrl } from "@/src/presentation/lib/base-url";
 import { Card, CardHeader } from "@/src/presentation/components/ui/Card";
+import { isPrintEffective } from "@/src/domain/services/print-gates";
 import { StaticJoinQrCard } from "@/src/presentation/components/shop/StaticJoinQrCard";
 import { StaticJoinControls } from "@/src/presentation/components/shop/StaticJoinControls";
 import { MemberSettingsForm } from "@/src/presentation/components/shop/MemberSettingsForm";
@@ -26,7 +27,7 @@ export default async function ShopMemberSettingsPage() {
   if (!shop) notFound();
 
   const staticJoin = await (async () => {
-    if (!shop.onlineOrderingEnabled) return null;
+    if (!shop.onlineOrderingEnabled && !isPrintEffective(shop)) return null;
     const k = await container.shopRepository.getStaticJoinToken(shop.id);
     if (!k) return null;
     const url = `${await getBaseUrl()}/s/${shop.slug}/join?k=${encodeURIComponent(k)}`;

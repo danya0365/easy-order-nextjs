@@ -11,6 +11,7 @@ import {
   type PlaceOrderResult,
 } from "@/src/presentation/actions/order-actions";
 import { satangToBaht } from "@/src/presentation/lib/money";
+import { formatDate } from "@/src/presentation/lib/format-date";
 import { Button } from "@/src/presentation/components/ui/Button";
 import { Input } from "@/src/presentation/components/ui/Input";
 import { Textarea } from "@/src/presentation/components/ui/Textarea";
@@ -31,15 +32,18 @@ export function StaffOrderEntry({
   sections,
   hasPromptpay,
   customers,
+  tabEligibleCustomerIds = [],
 }: {
   sections: KioskMenuSection[];
   hasPromptpay: boolean;
   customers: CustomerOption[];
+  tabEligibleCustomerIds?: string[];
 }) {
   const t = useTranslations("order");
   const toast = useToast();
   const [cart, setCart] = useState<Cart>({});
   const [note, setNote] = useState("");
+  const [depositBaht, setDepositBaht] = useState("");
   const [method, setMethod] = useState<OrderPaymentMethod>(
     hasPromptpay ? "promptpay_qr" : "cash",
   );
@@ -74,6 +78,9 @@ export function StaffOrderEntry({
   const exactMatch = digits.length > 0 && customers.some((c) => c.phone === digits);
   const canCreate = digits.length >= 9 && !exactMatch;
   const hasCustomer = phone !== "";
+  const selectedCustomerId = customers.find((c) => c.phone === phone)?.id ?? null;
+  const tabEligible =
+    !!selectedCustomerId && tabEligibleCustomerIds.includes(selectedCustomerId);
 
   const count = Object.values(cart).reduce((a, b) => a + b, 0);
   const totalSatang = Object.entries(cart).reduce((sum, [id, qty]) => {
@@ -113,7 +120,26 @@ export function StaffOrderEntry({
     setQuery("");
   }
 
+  const depositSatang =
+    method === "tab" && depositBaht.trim() !== ""
+      ? Math.round(Number(depositBaht) * 100)
+      : 0;
+
   function placeOrder() {
+    if (method === "tab" && !tabEligible) {
+      toast.error(t("tabNeedsCustomer"));
+      return;
+    }
+    if (
+      method === "tab" &&
+      depositBaht.trim() !== "" &&
+      (!Number.isFinite(depositSatang) ||
+        depositSatang <= 0 ||
+        depositSatang >= totalSatang)
+    ) {
+      toast.error(t("depositHint"));
+      return;
+    }
     start(async () => {
       const res = await placeOrderForCustomerAction({
         cart: Object.entries(cart).map(([menuItemId, quantity]) => ({
@@ -124,6 +150,7 @@ export function StaffOrderEntry({
         note: note.trim() || null,
         customerName: name.trim() || null,
         customerPhone: phone.trim() || null,
+        ...(depositSatang > 0 ? { depositSatang } : {}),
       });
       if (res.ok) setResult(res);
       else toast.error(res.error || t("orderError"));
@@ -133,6 +160,7 @@ export function StaffOrderEntry({
   function reset() {
     setCart({});
     setNote("");
+    setDepositBaht("");
     setMethod(hasPromptpay ? "promptpay_qr" : "cash");
     setResult(null);
     clearCustomer();
@@ -158,6 +186,23 @@ export function StaffOrderEntry({
               className="size-56 rounded-xl border border-border bg-card p-2"
             />
           </div>
+        )}
+
+        {result.paymentMethod === "tab" && (
+          <p className="text-sm text-muted">
+            {result.depositSatang
+              ? t("resultDeposit", {
+                  amount: satangToBaht(result.depositSatang),
+                  remaining: satangToBaht(
+                    (result.totalSatang ?? 0) - result.depositSatang,
+                  ),
+                })
+              : null}
+            {result.depositSatang ? " · " : ""}
+            {result.tabDueAt
+              ? t("resultTab", { date: formatDate(result.tabDueAt) })
+              : t("payTab")}
+          </p>
         )}
 
         {result.bindQrDataUrl && (
@@ -329,21 +374,85 @@ export function StaffOrderEntry({
       {/* Payment + note */}
       <Card>
         <CardHeader title={t("paymentTitle")} />
-        {hasPromptpay ? (
-          <div className="grid grid-cols-2 gap-2">
+        <div
+          className={cn(
+            "grid gap-2",
+            hasPromptpay && tabEligible
+              ? "grid-cols-3"
+              : hasPromptpay || tabEligible
+                ? "grid-cols-2"
+                : "grid-cols-1",
+          )}
+        >
+          {hasPromptpay && (
             <PayChoice
               active={method === "promptpay_qr"}
               label={t("payPromptpay")}
               onClick={() => setMethod("promptpay_qr")}
             />
+          )}
+          <PayChoice
+            active={method === "cash"}
+            label={t("payCash")}
+            onClick={() => setMethod("cash")}
+          />
+          {tabEligible && (
             <PayChoice
-              active={method === "cash"}
-              label={t("payCash")}
-              onClick={() => setMethod("cash")}
+              active={method === "tab"}
+              label={t("payTab")}
+              onClick={() => setMethod("tab")}
             />
+          )}
+        </div>
+        {!hasPromptpay && (
+          <p className="mt-2 text-sm text-muted">{t("cashOnly")}</p>
+        )}
+        {tabEligible && (
+          <p className="mt-2 text-xs text-muted">{t("tabHint")}</p>
+        )}
+        {method === "tab" && tabEligible && (
+          <div className="mt-3 rounded-xl border border-border p-3">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="tab-deposit-baht"
+                className="text-sm font-medium text-foreground"
+              >
+                {t("depositLabel")}
+              </label>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={totalSatang <= 0}
+                onClick={() =>
+                  setDepositBaht(
+                    (Math.floor(totalSatang * 0.3) / 100).toFixed(2),
+                  )
+                }
+              >
+                {t("deposit30")}
+              </Button>
+            </div>
+            <Input
+              id="tab-deposit-baht"
+              type="number"
+              min="0"
+              step="0.01"
+              inputMode="decimal"
+              placeholder="0.00"
+              value={depositBaht}
+              onChange={(e) => setDepositBaht(e.target.value)}
+              className="mt-2"
+            />
+            <p className="mt-1 text-xs text-muted">{t("depositHint")}</p>
+            {depositSatang > 0 && depositSatang < totalSatang && (
+              <p className="mt-1 text-xs text-foreground">
+                {t("depositRemaining", {
+                  amount: satangToBaht(totalSatang - depositSatang),
+                })}
+              </p>
+            )}
           </div>
-        ) : (
-          <p className="text-sm text-muted">{t("cashOnly")}</p>
         )}
         <div className="mt-3">
           <Textarea

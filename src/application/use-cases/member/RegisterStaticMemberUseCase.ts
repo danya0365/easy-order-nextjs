@@ -16,6 +16,7 @@ import {
   isValidThaiMobile,
   staticJoinTokenMatches,
 } from "@/src/domain/services/static-join-guard";
+import { isPrintEffective } from "@/src/domain/services/print-gates";
 
 export interface RegisterStaticMemberResult {
   token: string;
@@ -73,7 +74,7 @@ export class RegisterStaticMemberUseCase {
     const now = ctx.now ?? new Date();
     const shop = await this.shops.findBySlug(slug);
     if (!shop) throw new Error("ไม่พบร้านค้า");
-    if (!shop.onlineOrderingEnabled) {
+    if (!shop.onlineOrderingEnabled && !isPrintEffective(shop)) {
       throw new Error("ร้านยังไม่เปิดรับสั่งออนไลน์");
     }
 

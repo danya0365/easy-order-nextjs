@@ -9,6 +9,7 @@ import { Card, CardHeader } from "@/src/presentation/components/ui/Card";
 import { AdminShopContactForm } from "@/src/presentation/components/admin/AdminShopContactForm";
 import { AdminDemoDataTools } from "@/src/presentation/components/admin/AdminDemoDataTools";
 import { ShopMenuOptionsToggle } from "@/src/presentation/components/admin/ShopMenuOptionsToggle";
+import { ShopPrintToggle } from "@/src/presentation/components/admin/ShopPrintToggle";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +57,9 @@ export default async function AdminShopConfigPage({ params }: { params: Promise<
           allowed={shop.menuOptionsAllowedByAdmin}
           platformEnabled={settings.menuOptionsEnabled}
         />
+        <div className="mt-4 border-t border-border pt-4">
+          <ShopPrintToggle shopId={shop.id} allowed={shop.printAllowedByAdmin} />
+        </div>
       </Card>
       <Card>
         <CardHeader title={t("demoTitle")} />

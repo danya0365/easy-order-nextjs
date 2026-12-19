@@ -50,6 +50,7 @@ function toOrder(r: OrderRow, items: OrderItem[]): OrderWithItems {
     paymentStatus: r.paymentStatus,
     subtotalSatang: r.subtotalSatang,
     totalSatang: r.totalSatang,
+    depositSatang: r.depositSatang,
     channel: r.channel,
     fulfillmentType: r.fulfillmentType,
     deliveryAddress: r.deliveryAddress,
@@ -69,6 +70,7 @@ function toOrder(r: OrderRow, items: OrderItem[]): OrderWithItems {
     codCollected: !!r.codCollected,
     riderCommissionSatang: r.riderCommissionSatang ?? null,
     paidAt: r.paidAt,
+    dueAt: r.dueAt ?? null,
     readyAt: r.readyAt,
     completedAt: r.completedAt,
     createdAt: r.createdAt,
@@ -148,6 +150,7 @@ export class DrizzleOrderRepository implements IOrderRepository {
         paymentMethod: input.paymentMethod,
         subtotalSatang,
         totalSatang,
+        depositSatang: input.depositSatang ?? 0,
         note: input.note ?? null,
         customerId: input.customerId ?? null,
         customerName: input.customerName ?? null,
@@ -155,6 +158,7 @@ export class DrizzleOrderRepository implements IOrderRepository {
         performedBy: input.performedBy ?? null,
         channel: input.channel ?? "kiosk",
         fulfillmentType: input.fulfillmentType ?? "pickup",
+        dueAt: input.dueAt ?? null,
         deliveryAddress: input.deliveryAddress ?? null,
         deliveryLat: input.deliveryLat ?? null,
         deliveryLng: input.deliveryLng ?? null,
@@ -288,6 +292,21 @@ export class DrizzleOrderRepository implements IOrderRepository {
     const [r] = await db
       .update(schema.orders)
       .set({ paymentStatus: "paid", paidAt: new Date().toISOString() })
+      .where(and(eq(schema.orders.shopId, shopId), eq(schema.orders.id, id)))
+      .returning();
+    if (!r) throw new Error("ไม่พบออเดอร์ในร้านนี้");
+    const items = await loadItems([r.id]);
+    return toOrder(r, items.get(r.id) ?? []);
+  }
+
+  /**
+   * Reopen a bill (used when a tab payment is voided). Loyalty points already
+   * awarded are intentionally NOT clawed back.
+   */
+  async markUnpaid(shopId: string, id: string): Promise<OrderWithItems> {
+    const [r] = await db
+      .update(schema.orders)
+      .set({ paymentStatus: "unpaid", paidAt: null })
       .where(and(eq(schema.orders.shopId, shopId), eq(schema.orders.id, id)))
       .returning();
     if (!r) throw new Error("ไม่พบออเดอร์ในร้านนี้");

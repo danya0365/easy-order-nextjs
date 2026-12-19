@@ -72,6 +72,16 @@ export const AUDIT_ACTIONS = {
   demoDataCleared: "demo_data_cleared",
   menuBulkUpdated: "menu_bulk_updated",
   menuBulkUndone: "menu_bulk_undone",
+  creditAccountOpened: "credit_account_opened",
+  creditAccountUpdated: "credit_account_updated",
+  creditAccountSuspended: "credit_account_suspended",
+  creditAccountResumed: "credit_account_resumed",
+  creditPaymentReceived: "credit_payment_received",
+  creditPaymentVoided: "credit_payment_voided",
+  creditBillWrittenOff: "credit_bill_written_off",
+  tabsExported: "tabs_exported",
+  printModuleUpdated: "print_module_updated",
+  printJobStatusChanged: "print_job_status_changed",
 } as const;
 
 /**

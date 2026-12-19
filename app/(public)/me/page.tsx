@@ -23,6 +23,18 @@ export default async function MyShopsPage() {
     container.shopRepository,
     container.customerDeviceRepository,
   ).execute(tokens);
+  const tTabs = await getTranslations("tabs");
+  const creditByCustomer = new Map(
+    await Promise.all(
+      shops.map(async (s) => {
+        const account = await container.customerCreditRepository.findAccount(
+          s.shopId,
+          s.customerId,
+        );
+        return [s.customerId, account] as const;
+      }),
+    ),
+  );
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 py-8">
@@ -45,9 +57,23 @@ export default async function MyShopsPage() {
                   className="flex items-center justify-between gap-3 py-3 text-foreground transition hover:text-brand-700"
                 >
                   <span className="font-medium">{s.shopName}</span>
-                  <span className="flex items-center gap-1 text-sm text-muted">
-                    {t("viewOrders")}
-                    <ChevronRight className="size-4" />
+                  <span className="flex flex-col items-end gap-0.5 text-sm text-muted">
+                    {(() => {
+                      const account = creditByCustomer.get(s.customerId);
+                      if (!account || account.outstandingSatang <= 0) {
+                        return null;
+                      }
+                      return (
+                        <span className="font-semibold text-error">
+                          {tTabs("outstanding")} ฿
+                          {(account.outstandingSatang / 100).toFixed(2)}
+                        </span>
+                      );
+                    })()}
+                    <span className="flex items-center gap-1">
+                      {t("viewOrders")}
+                      <ChevronRight className="size-4" />
+                    </span>
                   </span>
                 </Link>
               </li>

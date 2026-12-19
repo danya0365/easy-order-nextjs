@@ -8,6 +8,7 @@ import {
   History,
   Megaphone,
   MoreHorizontal,
+  Printer,
   ShoppingBag,
   Store,
   type LucideIcon,
@@ -20,6 +21,7 @@ type NavLabelKey =
   | "navShopHome"
   | "navShopOrder"
   | "navShopOrders"
+  | "navPrint"
   | "navLoyalty"
   | "navPromotions";
 
@@ -45,10 +47,12 @@ const TAB_CLASS =
  */
 export function ShopTabBar({
   slug,
+  showPrint = false,
   showLoyalty = false,
   showPromotions = false,
 }: {
   slug: string;
+  showPrint?: boolean;
   showLoyalty?: boolean;
   showPromotions?: boolean;
 }) {
@@ -79,6 +83,16 @@ export function ShopTabBar({
       active: (p) => p === `${base}/orders` || p.startsWith(`${base}/orders/`),
     },
   ];
+
+  if (showPrint) {
+    tabs.push({
+      href: `${base}/print`,
+      label: "navPrint",
+      icon: Printer,
+      active: (p) =>
+        p === `${base}/print` || p.startsWith(`${base}/print/`),
+    });
+  }
 
   // Priority: loyalty first, then promotions.
   if (showLoyalty) {

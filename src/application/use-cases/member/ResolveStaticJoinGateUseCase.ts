@@ -9,6 +9,7 @@ import {
   isPendingExpired,
   staticJoinTokenMatches,
 } from "@/src/domain/services/static-join-guard";
+import { isPrintEffective } from "@/src/domain/services/print-gates";
 
 export type StaticJoinGateKind =
   | "approved"
@@ -46,7 +47,8 @@ export class ResolveStaticJoinGateUseCase {
     if (!shop) {
       return { kind: "not_found", message: "ไม่พบร้านค้า" };
     }
-    if (!shop.onlineOrderingEnabled) {
+    // A print-only shop still accepts members via the same static QR.
+    if (!shop.onlineOrderingEnabled && !isPrintEffective(shop)) {
       return {
         kind: "ordering_off",
         message: "ร้านยังไม่เปิดรับสั่งออนไลน์",

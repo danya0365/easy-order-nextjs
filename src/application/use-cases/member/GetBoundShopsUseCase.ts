@@ -4,6 +4,8 @@ import type { ICustomerDeviceRepository } from "@/src/application/repositories/I
 export interface BoundShop {
   shopName: string;
   slug: string;
+  /** Shop id (for per-shop lookups like the customer's credit balance). */
+  shopId: string;
   /** When this device was bound (for "last visited"-style ordering, optional). */
   customerId: string;
 }
@@ -28,7 +30,7 @@ export class GetBoundShopsUseCase {
       const shop = await this.shops.findById(customer.shopId);
       if (!shop) continue;
       seenShops.add(customer.shopId);
-      out.push({ shopName: shop.name, slug: shop.slug, customerId: customer.id });
+      out.push({ shopName: shop.name, slug: shop.slug, shopId: shop.id, customerId: customer.id });
     }
     return out;
   }

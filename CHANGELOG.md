@@ -5,6 +5,28 @@
 
 ## [Unreleased]
 
+### Added
+- **บริการพิมพ์เอกสารต่อร้าน** — ร้านเปิด/ปิดเองได้ในหน้าตั้งค่า (ต้องได้รับอนุญาตจากแอดมินก่อน; ค่าเริ่มต้น
+  admin อนุญาต, ร้านปิดไว้) ลูกค้าที่ผูกเครื่องเป็นสมาชิกของร้านแล้วอัปโหลดไฟล์ (PDF/รูปภาพ/Office,
+  ≤20 ไฟล์ ไฟล์ละ ≤50 MB) เลือกสเปก (จำนวนชุด/สี/กระดาษ/หน้าเดียว-สองหน้า) ผ่าน `/s/[slug]/print`
+  แล้วติดตามสถานะงานได้ที่ `/s/[slug]/print/jobs`; ร้านจัดการคิวที่ `/shop/print`
+  (`received → printing → ready → completed` หรือ `cancelled`). ไม่คิดราคา/ไม่เก็บเงินในระบบ.
+
+### Technical
+- schema: `shops.print_allowed_by_admin|print_enabled` (migration `0037`), `print_jobs` + `print_files`
+  (migration `0038`); `Shop` entity + `isPrintEffective()` gate; `print-job` state machine + `print-media`
+  validation; `IPrintJobRepository`/`IPrintFileRepository` + Drizzle impls.
+- use-cases `application/use-cases/print/*` (upload targets, create job, my jobs, lookup by code, shop
+  queue, status update, file access) + server actions `print-actions.ts` (rate-limited customer actions,
+  `requireShopWrite` shop actions + audit).
+- storage: optional `ISlipStorage.createUploadUrl()` (R2 presigned PUT) with auth-gated fallback
+  `/api/print-upload/[...key]`; auth-gated download `/api/print-files/[fileId]` (admin / owning shop /
+  owning member).
+- print-only shop support: static join gate no longer requires `onlineOrderingEnabled` when print is
+  effective; approved members redirect to `/s/[slug]/print`.
+- i18n `print` namespace (client allowlisted), shop/admin UI integration, QR hub card, orphan cleanup
+  scans `print/` keys, integration tests.
+
 ## [0.4.0] - 2026-12-14
 
 ### Added

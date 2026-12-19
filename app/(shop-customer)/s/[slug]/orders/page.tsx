@@ -67,6 +67,7 @@ export default async function ShopCustomerOrdersPage({
   const t = await getTranslations("publicPages");
   const tOrder = await getTranslations("order");
   const tRider = await getTranslations("rider");
+  const tTabs = await getTranslations("tabs");
 
   const shop = await shopBySlug(slug);
   if (!shop) notFound();
@@ -83,6 +84,15 @@ export default async function ShopCustomerOrdersPage({
         container.loyaltyPointsBalanceRepository,
       ).execute(shop, history.customer)
     : null;
+
+  // The customer's own outstanding tab (pay-later bills), if the shop gave them
+  // a credit line and something is still owed.
+  const [credit, creditBills] = history
+    ? await Promise.all([
+        container.customerCreditRepository.findAccount(shop.id, history.customer.id),
+        container.customerCreditRepository.listOpenBills(shop.id, history.customer.id),
+      ])
+    : [null, []];
 
   // Rider phase 1: show the assigned rider (first name + call) while en route.
   const riderIds = [
@@ -115,6 +125,40 @@ export default async function ShopCustomerOrdersPage({
       {history && card ? (
         <>
           <MemberCard slug={slug} card={card} />
+          {credit && credit.outstandingSatang > 0 && (
+            <Card className="flex flex-col gap-2">
+              <CardHeader title={tTabs("title")} />
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-sm text-muted">{tTabs("outstanding")}</span>
+                <span className="text-lg font-bold text-foreground">
+                  ฿{satangToBaht(credit.outstandingSatang)}
+                </span>
+              </div>
+              {creditBills.length > 0 && (
+                <ul className="flex flex-col divide-y divide-border">
+                  {creditBills.map((b) => (
+                    <li
+                      key={b.orderId}
+                      className="flex items-center justify-between gap-2 py-2 text-sm"
+                    >
+                      <span className="text-foreground">#{b.orderNo}</span>
+                      <span className="text-right">
+                        <span className="font-medium text-foreground">
+                          ฿{satangToBaht(b.outstandingSatang)}
+                        </span>
+                        <span className="block text-xs text-muted">
+                          {tTabs("billDue")}:{" "}
+                          {b.dueAt ? formatDateTime(b.dueAt) : tTabs("noDue")}
+                          {b.overdue ? ` · ${tTabs("overdueBadge")}` : ""}
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="text-xs text-muted">{tTabs("reminderDesc")}</p>
+            </Card>
+          )}
           <Card>
             <CardHeader title={shop.name} />
             {history.orders.items.length === 0 ? (

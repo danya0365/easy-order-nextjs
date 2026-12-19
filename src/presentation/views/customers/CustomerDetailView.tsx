@@ -14,6 +14,7 @@ import { Card } from "@/src/presentation/components/ui/Card";
 import { StatCard } from "@/src/presentation/components/ui/StatCard";
 import { CustomerDetailActions } from "@/src/presentation/components/shop/CustomerDetailActions";
 import { PendingMemberActions } from "@/src/presentation/components/shop/PendingMemberActions";
+import { OpenTabAccountForm } from "@/src/presentation/components/tabs/OpenTabAccountForm";
 import { maskPhone, signupChannel } from "@/src/domain/services/customer-crm";
 import { satangToBaht } from "@/src/presentation/lib/money";
 import { formatDate, formatDateTime } from "@/src/presentation/lib/format-date";
@@ -57,9 +58,10 @@ export async function CustomerDetailView({
   const shownPhone = access.fullPhone || role === "owner" ? customer.phone : maskPhone(customer.phone);
 
   const t = await getTranslations("customerDetail");
+  const tabsT = await getTranslations("tabs");
   const page = Math.max(1, Math.floor(Number(sp.page)) || 1);
   const crm = container.customerCrmRepository;
-  const [stats, orders, addresses, ledger, timeline, balance, rewards, qr, reviewer] = await Promise.all([
+  const [stats, orders, addresses, ledger, timeline, balance, rewards, qr, reviewer, creditAccount] = await Promise.all([
     crm.detailStats(shopId, customer.id),
     crm.pageOrders(shopId, customer.id, page, PAGE_SIZE),
     crm.deliveryAddresses(shopId, customer.id),
@@ -69,6 +71,7 @@ export async function CustomerDetailView({
     container.loyaltyPointsRewardRepository.listByShop(shopId, { activeOnly: true }),
     customerQrDataUrl(shopId, customer.publicCode),
     customer.onlineOrderReviewedBy ? container.userRepository.findById(customer.onlineOrderReviewedBy) : null,
+    container.customerCreditRepository.findAccount(shopId, customer.id),
   ]);
   const actorIds = [...new Set(timeline.map((e) => e.actorUserId).filter((x): x is string => !!x))].slice(0, 20);
   const actors = new Map(
@@ -151,6 +154,46 @@ export async function CustomerDetailView({
         <StatCard label={t("avgTicket")} value={satangToBaht(stats.avgTicketSatang)} />
         <StatCard label={t("points")} value={balance?.currentPoints ?? 0} />
       </div>
+
+      <Card className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">{tabsT("title")}</h2>
+            {creditAccount ? (
+              <p className="text-sm text-muted">
+                {tabsT("balanceSummary", {
+                  outstanding: satangToBaht(creditAccount.outstandingSatang),
+                  limit: satangToBaht(creditAccount.creditLimitSatang),
+                })}
+              </p>
+            ) : (
+              <p className="text-sm text-muted">{tabsT("openDesc")}</p>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {creditAccount && (
+              <Badge tone={creditAccount.status === "active" ? "success" : "warning"}>
+                {creditAccount.status === "active"
+                  ? tabsT("statusActive")
+                  : creditAccount.status === "suspended"
+                    ? tabsT("statusSuspended")
+                    : tabsT("statusClosed")}
+              </Badge>
+            )}
+            {role === "owner" && (
+              <Link
+                href={`${base}/tabs/${customer.id}`}
+                className="text-sm text-brand-600 underline"
+              >
+                {tabsT("viewDetail")}
+              </Link>
+            )}
+          </div>
+        </div>
+        {role === "owner" && !creditAccount && (
+          <OpenTabAccountForm customerId={customer.id} />
+        )}
+      </Card>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
         <div className="flex min-w-0 flex-col gap-4">

@@ -18,10 +18,11 @@ export const GROUP_NAMESPACES = {
   rider: ["rider"],
   shop: [
     "admin", "analytics", "auth", "billing", "channels", "credit", "customerDetail", "customersCrm", "kiosk", "loyalty", "map",
-    "menu", "menuBulk", "menuOptions", "order", "promote", "promotions", "publicMenu", "qrHub", "reviews", "rider", "shop", "shopPages",
+    "menu", "menuBulk", "menuOptions", "order", "print", "promote", "promotions", "publicMenu", "qrHub", "reviews", "rider", "shop", "shopPages",
+    "tabs",
   ],
-  shopCustomer: ["loyalty", "map", "menuOptions", "order", "publicMenu", "reviews", "shop", "shopPages"],
-  staff: ["auth", "channels", "customerDetail", "customersCrm", "loyalty", "order", "shop", "shopPages"],
+  shopCustomer: ["loyalty", "map", "menuOptions", "order", "print", "publicMenu", "reviews", "shop", "shopPages"],
+  staff: ["auth", "channels", "customerDetail", "customersCrm", "loyalty", "order", "shop", "shopPages", "tabs"],
 } as const;
 
 export type ClientGroup = keyof typeof GROUP_NAMESPACES;

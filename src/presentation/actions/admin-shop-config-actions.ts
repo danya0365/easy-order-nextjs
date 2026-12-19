@@ -117,6 +117,32 @@ export async function setShopMenuOptionsAllowedAction(
   }
 }
 
+/** Admin per-shop switch: allow the document printing service for this shop. */
+export async function setShopPrintAllowedAction(
+  shopId: string,
+  allowed: boolean,
+): Promise<AdminConfigState> {
+  try {
+    const admin = await requireRole("platform_admin");
+    await container.shopRepository.setPrintAllowedByAdmin(shopId, allowed);
+    await container.auditLogger.record({
+      actorUserId: admin.id,
+      actorRole: admin.role,
+      action: AUDIT_ACTIONS.shopFeatureToggledByAdmin,
+      targetType: "shop",
+      targetId: shopId,
+      shopId,
+      ip: await getClientIp(),
+      metadata: { feature: "print", allowed },
+    });
+    revalidatePath(`/admin/shops/${shopId}`);
+    revalidatePath("/shop/settings");
+    return { success: "saved" };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}
+
 function demoUseCase() {
   return new DemoDataUseCase(
     container.demoDataRepository,

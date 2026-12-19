@@ -55,7 +55,12 @@ export async function GET(
   switch (gate.kind) {
     case "approved": {
       if (shop) await setOrderAccessCookie(slug, shop.id);
-      return NextResponse.redirect(new URL(`/s/${slug}/order`, request.url));
+      // A print-only shop (online ordering off) sends approved members to print.
+      const target =
+        shop && !shop.onlineOrderingEnabled
+          ? `/s/${slug}/print`
+          : `/s/${slug}/order`;
+      return NextResponse.redirect(new URL(target, request.url));
     }
     case "pending":
       return NextResponse.redirect(

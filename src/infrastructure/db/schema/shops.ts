@@ -52,6 +52,10 @@ export const shops = sqliteTable(
     // Promotions module gates (mirror loyalty). Effective = allowed && enabled.
     promotionsAllowedByAdmin: integer({ mode: "boolean" }).notNull().default(false),
     promotionsEnabled: integer({ mode: "boolean" }).notNull().default(false),
+    // Document printing service gates. Effective = allowed && enabled.
+    // Admin allows by default so shops can toggle directly; admin can still deny.
+    printAllowedByAdmin: integer({ mode: "boolean" }).notNull().default(true),
+    printEnabled: integer({ mode: "boolean" }).notNull().default(false),
     // Per-kind toggles (only meaningful when the module is effective).
     stampCardEnabled: integer({ mode: "boolean" }).notNull().default(false),
     spendPointsEnabled: integer({ mode: "boolean" }).notNull().default(false),

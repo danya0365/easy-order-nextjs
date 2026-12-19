@@ -88,7 +88,8 @@ export type RiderJobAction = "picked_up" | "delivered" | "cod" | "cod_delivered"
 /** Facts about an order a rider action is checked against (pure). */
 export interface RiderJobFacts {
   status: "pending" | "preparing" | "ready" | "completed" | "cancelled";
-  paymentMethod: "promptpay_qr" | "cash";
+  /** `tab` never reaches riders (in-store only) but shares the order type. */
+  paymentMethod: "promptpay_qr" | "cash" | "tab";
   paymentStatus: "unpaid" | "paid";
   deliveryStatus: DeliveryStatus | null;
   codCollected: boolean;

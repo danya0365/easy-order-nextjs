@@ -246,6 +246,34 @@
       "when": 1797900000000,
       "tag": "0034_menu_item_bonus_points",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "6",
+      "when": 1798000000000,
+      "tag": "0035_customer_credit_tab",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1797403645527,
+      "tag": "0036_credit_tab_p2_features",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "6",
+      "when": 1797665261297,
+      "tag": "0037_print_service_gates",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "6",
+      "when": 1797665323095,
+      "tag": "0038_print_jobs",
+      "breakpoints": true
     }
   ]
 }

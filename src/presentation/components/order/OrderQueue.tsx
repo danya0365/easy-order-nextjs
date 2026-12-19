@@ -240,7 +240,9 @@ export function OrderCard({
             {paid ? t("paid") : t("unpaid")} ·{" "}
             {order.paymentMethod === "promptpay_qr"
               ? t("methodPromptpay")
-              : t("methodCash")}
+              : order.paymentMethod === "tab"
+                ? t("methodTab")
+                : t("methodCash")}
           </Badge>
         </span>
       </div>
@@ -391,7 +393,7 @@ export function OrderCard({
             {t(NEXT_LABEL_KEY[order.status])}
           </Button>
         )}
-        {!paid && (
+        {!paid && order.paymentMethod !== "tab" && (
           <Button
             variant="outline"
             onClick={confirmPayment}

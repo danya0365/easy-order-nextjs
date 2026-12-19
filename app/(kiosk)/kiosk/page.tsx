@@ -9,6 +9,10 @@ import { loadOrderingExtras } from "@/src/application/use-cases/menu/MenuOptionU
 import { Button } from "@/src/presentation/components/ui/Button";
 import { EmptyState } from "@/src/presentation/components/ui/EmptyState";
 import { KioskOrdering } from "@/src/presentation/components/kiosk/KioskOrdering";
+import { getMemberToken } from "@/src/infrastructure/auth/member";
+import { loadTabAvailability } from "@/src/application/use-cases/credit-tab/CreditAccountUseCases";
+import { tabDueAt } from "@/src/domain/services/credit-tab";
+import { formatDate } from "@/src/presentation/lib/format-date";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +63,11 @@ export default async function KioskPage() {
       )
     : { optionGroups: null, itemDetailEnabled: false };
 
+  // "ลงบัญชี" only for a device already bound to a member of THIS shop whose
+  // credit line is active and not overdue. Computed here (server) so the kiosk
+  // never reveals whether an arbitrary phone has a tab.
+  const tabOption = shop ? await loadKioskTabOption(shop.slug, shopId) : null;
+
   return (
     <KioskOrdering
       optionGroups={extras.optionGroups}
@@ -67,6 +76,30 @@ export default async function KioskPage() {
       hasPromptpay={!!shop?.promptpayTarget}
       shopName={shop?.name ?? ""}
       selfService={!!shop?.selfService}
+      tabOption={tabOption}
     />
   );
+}
+
+/** Kiosk credit gate: member cookie → account → policy (no PII leaves here). */
+async function loadKioskTabOption(
+  slug: string,
+  shopId: string,
+): Promise<{ dueLabel: string } | null> {
+  try {
+    const token = await getMemberToken(slug);
+    if (!token) return null;
+    const bound = await container.customerDeviceRepository.findByToken(token);
+    if (!bound || bound.customer.shopId !== shopId) return null;
+    const { account, hasOverdueBill, availableSatang } = await loadTabAvailability(
+      container.customerCreditRepository,
+      shopId,
+      bound.customer.id,
+    );
+    if (!account || account.status !== "active" || hasOverdueBill) return null;
+    if (availableSatang <= 0) return null;
+    return { dueLabel: formatDate(tabDueAt(new Date(), account.dueDays)) };
+  } catch {
+    return null;
+  }
 }

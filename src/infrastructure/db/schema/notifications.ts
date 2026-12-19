@@ -11,6 +11,7 @@ export const NOTIFICATION_TYPES = [
   "new_order",
   "shop_received_review",
   "lead_follow_up_due",
+  "credit_tab_overdue",
   "security_alert",
 ] as const;
 

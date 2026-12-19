@@ -32,6 +32,10 @@ export interface CreateOrderInput {
   performedBy?: string | null;
   /** Origin of the order (defaults to kiosk). */
   channel?: OrderChannel;
+  /** Credit ("tab") orders only: ISO instant the bill is due. */
+  dueAt?: string | null;
+  /** Credit ("tab") orders only: prepaid deposit collected at the counter. */
+  depositSatang?: number;
   /** How it reaches the customer (defaults to pickup). */
   fulfillmentType?: FulfillmentType;
   /** Drop-off address for delivery orders; null otherwise. */
@@ -72,6 +76,8 @@ export interface IOrderRepository {
   ): Promise<OrderWithItems>;
   /** Mark the order paid (stamps paidAt). */
   markPaid(shopId: string, id: string): Promise<OrderWithItems>;
+  /** Reopen a bill after a voided tab payment (points are not clawed back). */
+  markUnpaid(shopId: string, id: string): Promise<OrderWithItems>;
   /** Billable (non-cancelled) orders created in [fromISO, toISO). */
   countBillableBetween(shopId: string, fromISO: string, toISO: string): Promise<number>;
   /** Total orders ever placed at the shop (all statuses) — for billing thresholds. */

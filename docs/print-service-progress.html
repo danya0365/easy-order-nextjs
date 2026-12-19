@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Print Service — Progress Plan (Easy Order)</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #111827; --muted: #6b7280;
+    --border: #e5e7eb; --accent: #0d9488; --accent-soft: #ccfbf1;
+    --done: #15803d; --done-bg: #dcfce7;
+    --wip: #b45309; --wip-bg: #fef3c7;
+    --todo: #475569; --todo-bg: #e2e8f0;
+    --blocked: #b91c1c; --blocked-bg: #fee2e2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.55;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 32px 20px 64px; }
+  header.hero {
+    background: linear-gradient(135deg, #0f766e, #0d9488);
+    color: #fff; border-radius: 16px; padding: 28px 28px 24px; margin-bottom: 24px;
+    box-shadow: 0 10px 30px rgba(15,118,110,.22);
+  }
+  header.hero h1 { margin: 0 0 6px; font-size: 26px; }
+  header.hero p { margin: 0; opacity: .92; font-size: 14px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; font-size: 13px; }
+  .meta span { background: rgba(255,255,255,.16); padding: 4px 10px; border-radius: 999px; }
+  .progress-shell { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; margin-bottom: 22px; }
+  .progress-top { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .bar { height: 12px; background: #e5e7eb; border-radius: 999px; overflow: hidden; }
+  .bar > div { height: 100%; width: 0; background: linear-gradient(90deg, #0d9488, #14b8a6); border-radius: 999px; transition: width .3s ease; }
+  section.card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 20px; }
+  h2 { font-size: 18px; margin: 0 0 12px; }
+  h3 { font-size: 15px; margin: 18px 0 8px; }
+  p, li { font-size: 14px; }
+  .muted { color: var(--muted); }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; vertical-align: middle; }
+  .b-done { color: var(--done); background: var(--done-bg); }
+  .b-wip { color: var(--wip); background: var(--wip-bg); }
+  .b-todo { color: var(--todo); background: var(--todo-bg); }
+  .b-blocked { color: var(--blocked); background: var(--blocked-bg); }
+  .task { border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+  .task-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .task-title { font-weight: 700; font-size: 15px; }
+  .task-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--muted); }
+  .task ul { margin: 8px 0 0; padding-left: 20px; }
+  .task li { margin: 4px 0; }
+  .task.done { border-color: #86efac; background: #f0fdf4; }
+  .task.wip { border-color: #fcd34d; background: #fffbeb; }
+  .task.blocked { border-color: #fca5a5; background: #fef2f2; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; background: #f1f5f9; padding: 1px 5px; border-radius: 5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .assumption { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--border); }
+  .assumption:last-child { border-bottom: 0; }
+  .assumption .n { font-weight: 700; color: var(--accent); min-width: 22px; }
+  .gate-list li { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  .updated { font-size: 12px; color: var(--muted); text-align: right; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <h1>🖨️ Print Service — Progress Plan</h1>
+    <p>ฟีเจอร์บริการพิมพ์เอกสารต่อร้าน (พอร์ต print-queue vertical จาก easy-print-queue) ผูกกับระบบสมาชิกร้าน + QR เดิมของ Easy Order</p>
+    <div class="meta">
+      <span>Repo: easy-order-nextjs</span>
+      <span>Branch: local working tree</span>
+      <span id="updated-at">อัปเดตล่าสุด: 19 ธ.ค. 2026 — เสร็จครบทุก task ✅</span>
+    </div>
+  </header>
+
+  <div class="progress-shell">
+    <div class="progress-top">
+      <strong>ความคืบหน้ารวม</strong>
+      <span id="progress-label">8 / 8 tasks (100%)</span>
+    </div>
+    <div class="bar"><div id="progress-bar" style="width:100%"></div></div>
+  </div>
+
+  <section class="card">
+    <h2>🎯 ขอบเขต &amp; ข้อตกลง (Assumptions)</h2>
+    <div class="assumption"><span class="n">1</span><div><strong>สิทธิ์ลูกค้า:</strong> เฉพาะ <em>member ของร้านนั้นที่ผูกเครื่องแล้ว</em> (cookie <code>eo_member_&lt;slug&gt;</code> → customer ที่ไม่ถูก block) เท่านั้นที่สั่งพิมพ์ได้ — ลูกค้าขาจรยังต้องสแกน QR ร้าน/ลงทะเบียนสมาชิกตาม flow เดิมก่อน</div></div>
+    <div class="assumption"><span class="n">2</span><div><strong>ร้านที่เปิดแค่พิมพ์ (ไม่เปิดสั่งออนไลน์):</strong> แยก gate การสมัครสมาชิก (static join) ออกจาก <code>onlineOrderingEnabled</code> — ถ้า print effective ให้สมัคร/ approvals ผ่านได้ และ redirect ผู้ที่ approved ไปหน้าพิมพ์แทนหน้า order</div></div>
+    <div class="assumption"><span class="n">3</span><div><strong>ค่าเริ่มต้น admin allow:</strong> <code>printAllowedByAdmin = true</code>, <code>printEnabled = false</code> — ร้านเปิด/ปิดเองได้ทันทีผ่านการตั้งค่า (admin ยังปิดได้)</div></div>
+    <div class="assumption"><span class="n">4</span><div><strong>ราคา/การชำระเงิน:</strong> ไม่คิดราคา/ไม่เก็บเงินในระบบ — ร้านคิดเงินและชำระกันหน้าร้าน (catalog ราคาไว้ phase ถัดไป)</div></div>
+  </section>
+
+  <section class="card">
+    <h2>📋 Task Board</h2>
+    <div id="task-list">
+
+      <div class="task done" data-status="done" id="t1">
+        <div class="task-head">
+          <div><span class="task-id">T1</span> <span class="task-title">Feature gate + migration</span></div>
+          <span class="badge b-done">DONE</span>
+        </div>
+        <ul>
+          <li>เพิ่มคอลัมน์ <code>shops.print_allowed_by_admin</code> (default true) + <code>shops.print_enabled</code> (default false) ใน schema + migration</li>
+          <li><code>Shop</code> entity, <code>IShopRepository</code>/<code>DrizzleShopRepository</code>, <code>UpdatePrintModuleSettingsUseCase</code>, admin action <code>setPrintAllowedByAdmin</code> + audit</li>
+          <li><code>src/domain/services/print-gates.ts</code> <code>isPrintEffective(shop)</code> + unit test</li>
+        </ul>
+      </div>
+
+      <div class="task done" data-status="done" id="t2">
+        <div class="task-head">
+          <div><span class="task-id">T2</span> <span class="task-title">Schema / domain / repositories ของงานพิมพ์</span></div>
+          <span class="badge b-done">DONE</span>
+        </div>
+        <ul>
+          <li><code>print_jobs</code> (มี <code>customerId</code> FK + snapshot ชื่อ/เบอร์, code, specs, status) และ <code>print_files</code> (shopId scope)</li>
+          <li>entities + <code>domain/services/print-job.ts</code> (state machine, genTrackCode, clampCopies) + test</li>
+          <li><code>IPrintJobRepository</code>/<code>IPrintFileRepository</code> + Drizzle impl + register container</li>
+        </ul>
+      </div>
+
+      <div class="task done" data-status="done" id="t3">
+        <div class="task-head">
+          <div><span class="task-id">T3</span> <span class="task-title">Storage: presigned upload + download</span></div>
+          <span class="badge b-done">DONE</span>
+        </div>
+        <ul>
+          <li>ต่อยอด <code>ISlipStorage</code> ด้วย <code>createUploadUrl</code>/<code>createDownloadUrl</code> (R2 S3 presign + checksum config, binding/local fallback)</li>
+          <li>route fallback อัปโหลด <code>/api/print-upload/[...key]</code> (validate prefix <code>print/</code>,签名/SKU) และ download route <code>/api/print-files/[fileId]</code> (auth + shop scope)</li>
+          <li>helper <code>printFileKey</code> + ตรวจชนิด/ขนาดไฟล์ (PDF/image/office, 50MB/ไฟล์, ≤20 ไฟล์)</li>
+        </ul>
+      </div>
+
+      <div class="task done" data-status="done" id="t4">
+        <div class="task-head">
+          <div><span class="task-id">T4</span> <span class="task-title">Use cases + server actions</span></div>
+          <span class="badge b-done">DONE</span>
+        </div>
+        <ul>
+          <li><code>RequestPrintUploadUrls</code>, <code>CreatePrintJob</code> (slug→shop, print effective, member cookie, block check, verify storage keys ใน prefix ร้าน, rate-limit)</li>
+          <li><code>ListMyPrintJobs</code>, <code>GetPrintJobByCode</code>, <code>ListShopPrintJobs</code>, <code>UpdatePrintJobStatus</code>, <code>GetPrintFileForDownload</code></li>
+          <li>server actions ฝั่งลูกค้า + ฝั่งร้าน (requireShopWrite + revalidate)</li>
+        </ul>
+      </div>
+
+      <div class="task done" data-status="done" id="t5">
+        <div class="task-head">
+          <div><span class="task-id">T5</span> <span class="task-title">Customer UI + static join decouple</span></div>
+          <span class="badge b-done">DONE</span>
+        </div>
+        <ul>
+          <li>หน้า <code>/s/[slug]/print</code> (อัปโหลด + ตั้งค่าสเปก) และประวัติ/ติดตามงาน <code>/s/[slug]/print/jobs</code></li>
+          <li>CTA หน้าแรก + tab ใน <code>ShopTabBar</code> (เฉพาะ print effective) + gate ไม่-member/ถูก block</li>
+          <li>แยก static join gate ให้ผ่านเมื่อ print effective (ไม่ผูก <code>onlineOrderingEnabled</code>) + redirect ปลายทาง</li>
+          <li>i18n <code>messages/th.json</code> + client namespaces</li>
+        </ul>
+      </div>
+
+      <div class="task done" data-status="done" id="t6">
+        <div class="task-head">
+          <div><span class="task-id">T6</span> <span class="task-title">Shop UI + settings + admin</span></div>
+          <span class="badge b-done">DONE</span>
+        </div>
+        <ul>
+          <li>หน้า <code>/shop/print</code> คิวงานพิมพ์ (เปลี่ยนสถานะ, ดาวน์โหลดไฟล์)</li>
+          <li>nav ใน <code>AppTabBar</code> (เฉพาะเมื่อ effective) + การ์ดตั้งค่าเปิด/ปิดโมดูลในหน้า Settings</li>
+          <li>สวิตช์ admin allow ในหน้า admin shop config + QR hub card (static join / print URL)</li>
+        </ul>
+      </div>
+
+      <div class="task done" data-status="done" id="t7">
+        <div class="task-head">
+          <div><span class="task-id">T7</span> <span class="task-title">Tests, cron cleanup, docs</span></div>
+          <span class="badge b-done">DONE</span>
+        </div>
+        <ul>
+          <li>Integration tests: create job, member gate, tenant isolation, status transitions, upload key validation</li>
+          <li>เพิ่ม <code>print/</code> prefix ใน orphan cleanup cron + doc/CHANGELOG</li>
+          <li>อัปเดต plan HTML นี้</li>
+        </ul>
+      </div>
+
+      <div class="task done" data-status="done" id="t8">
+        <div class="task-head">
+          <div><span class="task-id">T8</span> <span class="task-title">Verification gate</span></div>
+          <span class="badge b-done">DONE</span>
+        </div>
+        <ul class="gate-list">
+          <li>npx tsc --noEmit</li>
+          <li>npm run lint:all</li>
+          <li>npm test</li>
+          <li>npx next build</li>
+        </ul>
+        <p class="muted" style="margin-top:8px">ผลรัน: tsc ✅ · depcruise ✅ · stylelint ✅ · tests 451/451 ✅ · next build ✅ · ESLint ของไฟล์ที่เพิ่ม/แก้ ✅ (repo มี error เดิมในไฟล์อื่นที่ไม่เกี่ยวข้อง เช่น guides/admin/menu)</p>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>🧭 สถาปัตยกรรมที่วางไว้</h2>
+    <table>
+      <tr><th>ชั้น</th><th>ไฟล์/ส่วนที่เพิ่ม</th></tr>
+      <tr><td>Domain</td><td><code>domain/services/print-gates.ts</code>, <code>print-job.ts</code>; entities <code>PrintJob</code>, <code>PrintFile</code>, <code>JobStatus</code>, <code>ColorMode</code>, <code>PaperSize</code>, <code>Sided</code></td></tr>
+      <tr><td>Application</td><td>use-cases <code>print/*</code>, repositories <code>IPrintJobRepository</code>, <code>IPrintFileRepository</code>, service <code>print-media.ts</code></td></tr>
+      <tr><td>Infrastructure</td><td>schema <code>print-jobs.ts</code>, <code>print-files.ts</code>; Drizzle repos; storage adapter; DI container</td></tr>
+      <tr><td>Presentation</td><td><code>components/print-jobs/*</code> (ไม่ชนกับ <code>components/print/</code> ที่เป็น QR card), actions, routes, pages</td></tr>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>🔒 กติกาความปลอดภัย</h2>
+    <ul>
+      <li>ทุก query/use case ฝั่งร้าน scope ด้วย <code>shopId</code> จาก session (<code>requireShopAccess/Write</code>)</li>
+      <li>ฝั่งลูกค้า resolve shop จาก slug + member cookie เท่านั้น ไม่เชื่อ <code>shopId</code> จาก client</li>
+      <li>ไฟล์อยู่ใต้ prefix <code>print/&lt;shopId&gt;/...</code>, ตรวจ key ตอนสร้างงานว่าเป็นของร้าน+member คนนั้นจริง</li>
+      <li>Download ต้องผ่าน route ที่ตรวจสิทธิ์ (shop staff หรือเจ้าของงาน) ไม่เปิด bucket public</li>
+      <li>rate-limit การขอ upload URL / สร้างงาน ผ่าน <code>sensitiveActionGuard</code>/<code>rateLimitRepository</code></li>
+      <li>ห้าม hardcode สี — ใช้ semantic tokens, ข้อความใช้ i18n <code>th</code></li>
+    </ul>
+  </section>
+
+  <p class="updated">ไฟล์นี้จะถูกอัปเดตทุกครั้งที่ทำ task เสร็จ</p>
+</div>
+</body>
+</html>

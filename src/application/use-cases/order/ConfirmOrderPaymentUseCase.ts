@@ -23,6 +23,11 @@ export class ConfirmOrderPaymentUseCase {
     if (order.status === "cancelled") {
       throw new Error("ออเดอร์ถูกยกเลิกแล้ว");
     }
+    if (order.paymentMethod === "tab") {
+      throw new Error(
+        "ออเดอร์นี้ลงบัญชี — รับเงินได้ที่หน้าบัญชีค้างชำระ (/shop/tabs) เท่านั้น",
+      );
+    }
     const paid = await this.orders.markPaid(shopId, orderId);
     await this.tryEarn(paid);
     return paid;

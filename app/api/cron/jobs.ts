@@ -1,6 +1,7 @@
 import { container } from "@/src/infrastructure/di/container";
 import { CleanOrphanedFilesUseCase } from "@/src/application/use-cases/maintenance/CleanOrphanedFilesUseCase";
 import { ListDueFollowUpsUseCase } from "@/src/application/use-cases/lead/ListDueFollowUpsUseCase";
+import { SuspendOverdueCreditAccountsUseCase } from "@/src/application/use-cases/credit-tab/SuspendOverdueCreditAccountsUseCase";
 
 /**
  * A scheduled job. The registry below is run by the single `/api/cron`
@@ -33,14 +34,21 @@ async function runOrphanedFiles(): Promise<{
   // the cleanup scans, so their keys must be supplied as referenced — otherwise
   // every such photo would be treated as orphaned and deleted after the grace
   // window.
-  const [menuImageKeys, shopImageKeys] = await Promise.all([
+  const [menuImageKeys, shopImageKeys, printFileKeys] = await Promise.all([
     container.menuItemRepository.allImageKeys(),
     container.shopImageRepository.allStorageKeys(),
+    container.printFileRepository.listAllStorageKeys(),
   ]);
   return new CleanOrphanedFilesUseCase(
     container.paymentRepository,
     container.slipStorage,
-  ).execute({ extraReferencedKeys: [...menuImageKeys, ...shopImageKeys] });
+  ).execute({
+    extraReferencedKeys: [
+      ...menuImageKeys,
+      ...shopImageKeys,
+      ...printFileKeys,
+    ],
+  });
 }
 
 /**
@@ -69,6 +77,35 @@ async function runLeadFollowUps(): Promise<{ processed: number }> {
   return { processed: due.length };
 }
 
+/**
+ * Credit ("tab") bills past their due date: suspend the account (stop new
+ * credit) and tell the shop. Idempotent because only `active` accounts are
+ * picked up — a suspended account is announced once.
+ */
+async function runCreditTabOverdue(): Promise<{
+  suspended: number;
+  shops: number;
+}> {
+  const result = await new SuspendOverdueCreditAccountsUseCase(
+    container.customerCreditRepository,
+  ).execute(new Date());
+
+  for (const shop of result.shops) {
+    const users = await container.userRepository.listByShop(shop.shopId);
+    for (const user of users) {
+      if (user.role !== "shop_owner") continue;
+      await container.notificationService.notify(user.id, {
+        type: "credit_tab_overdue",
+        title: "บัญชีเงินเชื่อเลยกำหนดชำระ",
+        body: `มี ${shop.customerCount} บัญชีที่เลยกำหนดชำระ — ระงับการลงบัญชีใหม่แล้ว เปิดดูเพื่อทวงเงิน`,
+        linkUrl: "/shop/tabs",
+      });
+    }
+  }
+
+  return { suspended: result.suspended, shops: result.shops.length };
+}
+
 /** Housekeeping: purge expired sessions so the table doesn't grow unbounded. */
 async function runCleanup(): Promise<{ deletedSessions: number }> {
   const deletedSessions = await container.sessionRepository.deleteExpired(
@@ -92,6 +129,12 @@ export const CRON_JOBS: CronJob[] = [
     envKey: "CRON_CREDIT_DAILY",
     defaultOn: true,
     run: runCreditDailySettle,
+  },
+  {
+    id: "credit-tab-overdue",
+    envKey: "CRON_TABS",
+    defaultOn: true,
+    run: runCreditTabOverdue,
   },
   {
     id: "lead-follow-ups",

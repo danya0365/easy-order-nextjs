@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { isLoyaltyEffective } from "@/src/domain/services/loyalty-gates";
 import { isPromotionsEffective } from "@/src/domain/services/promotions-gates";
+import { isPrintEffective } from "@/src/domain/services/print-gates";
 import { AppVersion } from "@/src/presentation/components/layout/AppVersion";
 import { ShopShellHeader } from "@/src/presentation/components/layout/ShopShellHeader";
 import { ShopNavPending } from "@/src/presentation/components/layout/ShopNavPending";
@@ -41,6 +42,7 @@ export default async function ShopCustomerLayout({
       <AppVersion />
       <ShopTabBar
         slug={slug}
+        showPrint={isPrintEffective(shop)}
         showLoyalty={isLoyaltyEffective(shop)}
         showPromotions={isPromotionsEffective(shop)}
       />

@@ -1,5 +1,7 @@
 import type { DeliveryStatus, RiderCommissionType } from "@/src/domain/services/rider";
 import type { MemberPolicyOverrides } from "@/src/domain/services/member-policy";
+import type { AgingBucket } from "@/src/domain/services/credit-tab";
+import type { CreditAccountStatus } from "@/src/domain/services/credit-tab";
 import type { Role } from "../types/roles";
 
 export type ShopStatus = "active" | "suspended_by_admin";
@@ -19,6 +21,7 @@ export type NotificationType =
   | "new_order"
   | "shop_received_review"
   | "lead_follow_up_due"
+  | "credit_tab_overdue"
   | "security_alert";
 export type ContactRequestStatus = "open" | "resolved";
 
@@ -215,6 +218,10 @@ export interface Shop {
   promotionsAllowedByAdmin: boolean;
   /** Shop toggle for promotions. Effective = allowed && enabled. */
   promotionsEnabled: boolean;
+  /** Platform admin allow-list for the document printing service. */
+  printAllowedByAdmin: boolean;
+  /** Shop toggle for the document printing service. Effective = allowed && enabled. */
+  printEnabled: boolean;
   /** Stamp-card kind toggle (requires effective module). */
   stampCardEnabled: boolean;
   /** Spend-points kind toggle (requires effective module). */
@@ -229,6 +236,50 @@ export interface Shop {
   memberPolicyOverrides: MemberPolicyOverrides;
   createdAt: string;
   updatedAt: string;
+}
+
+// --- Document printing service ---
+
+export type PrintJobStatus =
+  | "received"
+  | "printing"
+  | "ready"
+  | "completed"
+  | "cancelled";
+export type PrintColorMode = "color" | "bw";
+export type PrintPaperSize = "A4" | "A3" | "A5" | "letter";
+export type PrintSided = "single" | "double";
+
+export interface PrintJob {
+  id: string;
+  shopId: string;
+  customerId: string | null;
+  code: string;
+  customerName: string;
+  customerPhone: string | null;
+  copies: number;
+  colorMode: PrintColorMode;
+  paperSize: PrintPaperSize;
+  sided: PrintSided;
+  note: string | null;
+  status: PrintJobStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PrintFile {
+  id: string;
+  jobId: string;
+  shopId: string;
+  storageKey: string;
+  fileName: string;
+  sizeBytes: number;
+  contentType: string;
+  createdAt: string;
+}
+
+export interface PrintJobWithFiles extends PrintJob {
+  files: PrintFile[];
 }
 
 export interface Branch {
@@ -283,7 +334,7 @@ export type OrderStatus =
   | "ready"
   | "completed"
   | "cancelled";
-export type OrderPaymentMethod = "promptpay_qr" | "cash";
+export type OrderPaymentMethod = "promptpay_qr" | "cash" | "tab";
 export type OrderPaymentStatus = "unpaid" | "paid";
 /** Where the order originated: kiosk self-serve, counter staff, or online web. */
 export type OrderChannel = "kiosk" | "counter" | "online";
@@ -380,6 +431,8 @@ export interface Order {
   paymentStatus: OrderPaymentStatus;
   subtotalSatang: number;
   totalSatang: number;
+  /** Credit ("tab") orders only: prepaid deposit collected at the counter. */
+  depositSatang: number;
   /** Origin of the order (kiosk/counter/online). */
   channel: OrderChannel;
   fulfillmentType: FulfillmentType;
@@ -407,6 +460,8 @@ export interface Order {
   /** Commission snapshot (satang) at assign time. */
   riderCommissionSatang: number | null;
   paidAt: string | null;
+  /** Credit ("tab") orders only: ISO instant the bill is due. */
+  dueAt: string | null;
   readyAt: string | null;
   completedAt: string | null;
   createdAt: string;
@@ -757,6 +812,7 @@ export interface CustomerPointsView {
 }
 
 export type { DeliveryStatus, RiderCommissionType };
+export type { AgingBucket, CreditAccountStatus };
 
 /** A shop-owned delivery rider (per shop). */
 export interface Rider {
@@ -820,4 +876,115 @@ export const CUSTOMER_LINK_MODES = ["auto", "confirm", "off"] as const;
 export type CustomerLinkMode = (typeof CUSTOMER_LINK_MODES)[number];
 export function toCustomerLinkMode(v: unknown): CustomerLinkMode {
   return (CUSTOMER_LINK_MODES as readonly unknown[]).includes(v) ? (v as CustomerLinkMode) : "auto";
+}
+
+// --- Customer credit ("tab" / ลงบัญชี) ---
+
+/** Shop-issued credit line for one customer (unique per shop + customer). */
+export interface CustomerCreditAccount {
+  id: string;
+  shopId: string;
+  customerId: string;
+  status: CreditAccountStatus;
+  creditLimitSatang: number;
+  dueDays: number;
+  /** Denormalised Σ ledger; always written together with its ledger row. */
+  outstandingSatang: number;
+  /** Opt-in: raise the limit after consecutive on-time settled bills. */
+  autoIncreaseEnabled: boolean;
+  /** Consecutive bills fully settled before/at their due instant. */
+  onTimeStreak: number;
+  note: string | null;
+  openedBy: string | null;
+  openedAt: string;
+  suspendedAt: string | null;
+  suspendedReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type TabPaymentMethod = "cash" | "promptpay_qr" | "transfer";
+
+/** One money-received event against a credit account (voided, never deleted). */
+export interface TabPayment {
+  id: string;
+  shopId: string;
+  customerId: string;
+  amountSatang: number;
+  method: TabPaymentMethod;
+  receiptNo: string | null;
+  note: string | null;
+  performedBy: string;
+  voidedAt: string | null;
+  voidedBy: string | null;
+  voidReason: string | null;
+  createdAt: string;
+}
+
+export type CreditLedgerKind = "charge" | "payment" | "adjust" | "writeoff";
+
+/** Immutable credit ledger row (charge positive, payment/writeoff negative). */
+export interface CreditLedgerEntry {
+  id: string;
+  shopId: string;
+  customerId: string;
+  kind: CreditLedgerKind;
+  amountSatang: number;
+  balanceAfterSatang: number;
+  orderId: string | null;
+  paymentId: string | null;
+  idempotencyKey: string;
+  note: string | null;
+  actorUserId: string | null;
+  createdAt: string;
+}
+
+/** An unpaid tab order plus how much of it is still owed. */
+export interface CreditBill {
+  orderId: string;
+  orderNo: number;
+  createdAt: string;
+  dueAt: string | null;
+  totalSatang: number;
+  paidSatang: number;
+  outstandingSatang: number;
+  overdue: boolean;
+  aging: AgingBucket;
+}
+
+/** One row of the shop's debtor list. */
+export interface CreditDebtor {
+  customer: Customer;
+  account: CustomerCreditAccount;
+  billCount: number;
+  oldestDueAt: string | null;
+  overdue: boolean;
+}
+
+/** One aging bucket of the shop-wide outstanding report. */
+export interface CreditAgingBucketTotal {
+  bucket: AgingBucket;
+  billCount: number;
+  customerCount: number;
+  outstandingSatang: number;
+}
+
+/** Shop-wide outstanding totals, split by how late each bill is. */
+export interface CreditAgingSummary {
+  totalOutstandingSatang: number;
+  totalBills: number;
+  totalCustomers: number;
+  overdueOutstandingSatang: number;
+  overdueBills: number;
+  overdueCustomers: number;
+  buckets: CreditAgingBucketTotal[];
+}
+
+/** Everything the account detail screen needs, in one read model. */
+export interface CreditAccountDetail {
+  customer: Customer;
+  account: CustomerCreditAccount;
+  bills: CreditBill[];
+  ledger: CreditLedgerEntry[];
+  payments: TabPayment[];
 }

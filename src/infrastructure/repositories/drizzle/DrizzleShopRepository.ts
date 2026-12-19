@@ -36,6 +36,8 @@ function toShop(r: Row): Shop {
     loyaltyEnabled: r.loyaltyEnabled,
     promotionsAllowedByAdmin: r.promotionsAllowedByAdmin,
     promotionsEnabled: r.promotionsEnabled,
+    printAllowedByAdmin: r.printAllowedByAdmin,
+    printEnabled: r.printEnabled,
     stampCardEnabled: r.stampCardEnabled,
     spendPointsEnabled: r.spendPointsEnabled,
     memberOtpEnabled: r.memberOtpEnabled,
@@ -130,6 +132,9 @@ export class DrizzleShopRepository implements IShopRepository {
         ...(input.promotionsEnabled !== undefined
           ? { promotionsEnabled: input.promotionsEnabled }
           : {}),
+        ...(input.printEnabled !== undefined
+          ? { printEnabled: input.printEnabled }
+          : {}),
         ...(input.stampCardEnabled !== undefined
           ? { stampCardEnabled: input.stampCardEnabled }
           : {}),
@@ -204,6 +209,16 @@ export class DrizzleShopRepository implements IShopRepository {
       .set({ promotionsAllowedByAdmin: on })
       .where(eq(schema.shops.id, id))
       .returning();
+    return toShop(r);
+  }
+
+  async setPrintAllowedByAdmin(id: string, on: boolean): Promise<Shop> {
+    const [r] = await db
+      .update(schema.shops)
+      .set({ printAllowedByAdmin: on })
+      .where(eq(schema.shops.id, id))
+      .returning();
+    if (!r) throw new Error("ไม่พบร้านค้า");
     return toShop(r);
   }
 

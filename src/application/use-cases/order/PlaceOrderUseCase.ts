@@ -23,6 +23,8 @@ import type { IMenuOptionRepository } from "@/src/application/repositories/IMenu
 import type { IPlatformSettingsRepository } from "@/src/application/repositories/IPlatformSettingsRepository";
 import type { MenuOptionGroup, OrderLineOption } from "@/src/domain/entities";
 import { activeBonusPoints } from "@/src/domain/services/menu-item-bonus";
+import type { ICustomerCreditRepository } from "@/src/application/repositories/ICustomerCreditRepository";
+import { tabDecision, tabDueAt } from "@/src/domain/services/credit-tab";
 
 export interface CartLine {
   menuItemId: string;
@@ -40,6 +42,11 @@ export interface PlaceOrderInput {
   customerPhone?: string | null;
   /** Operator (owner/staff) placing it from the counter UI; null for kiosk. */
   performedBy?: string | null;
+  /**
+   * Credit ("tab") orders only: deposit paid at the counter now. The rest (total
+   * − deposit) is charged to the credit ledger and must fit the credit limit.
+   */
+  depositSatang?: number;
   /** Origin of the order (defaults to kiosk). */
   channel?: OrderChannel;
   /** How it reaches the customer (defaults to pickup). */
@@ -77,6 +84,8 @@ export class PlaceOrderUseCase {
     /** Optional: menu options support (omitted = options ignored, legacy behaviour). */
     private readonly menuOptions?: IMenuOptionRepository,
     private readonly platformSettings?: IPlatformSettingsRepository,
+    /** Optional: customer credit ("ลงบัญชี") support. */
+    private readonly credit?: ICustomerCreditRepository,
   ) {}
 
   async execute(input: PlaceOrderInput): Promise<OrderWithItems> {
@@ -264,7 +273,59 @@ export class PlaceOrderUseCase {
       });
     }
 
-    return this.orders.create({
+    // Optional counter deposit (credit orders only). Validated against the
+    // real order total further down; reject stray values on other methods.
+    let depositSatang = 0;
+    if (input.depositSatang !== undefined && input.depositSatang !== null) {
+      const rawDeposit = Number(input.depositSatang);
+      if (!Number.isInteger(rawDeposit) || rawDeposit < 0) {
+        throw new Error("มัดจำไม่ถูกต้อง");
+      }
+      if (rawDeposit > 0 && input.paymentMethod !== "tab") {
+        throw new Error("มัดจำใช้ได้เฉพาะออเดอร์ที่ลงบัญชีเท่านั้น");
+      }
+      depositSatang = rawDeposit;
+    }
+
+    // Credit ("ลงบัญชี"): the shop's policy decides — never the client. The
+    // charge is written after the order exists so its id can key the ledger.
+    let dueAt: string | null = null;
+    if (input.paymentMethod === "tab") {
+      if (!this.credit) throw new Error("ร้านยังไม่เปิดระบบลงบัญชี");
+      if (channel === "online") {
+        throw new Error("ยังไม่รองรับการลงบัญชีผ่านช่องทางออนไลน์");
+      }
+      if (!customerId) {
+        throw new Error("ลงบัญชีได้เฉพาะลูกค้าที่มีบัญชีเงินเชื่อกับร้าน");
+      }
+      const orderTotal =
+        lines.reduce((s, l) => s + l.unitPriceSatang * l.quantity, 0) +
+        deliveryFeeSatang;
+      if (depositSatang > 0) {
+        if (channel !== "counter") {
+          throw new Error("มัดจำได้เฉพาะออเดอร์ที่สั่งที่เคาน์เตอร์");
+        }
+        if (depositSatang >= orderTotal) {
+          throw new Error("มัดจำต้องน้อยกว่ายอดออเดอร์");
+        }
+      }
+      const account = await this.credit.findAccount(input.shopId, customerId);
+      const bills = account
+        ? await this.credit.listOpenBills(input.shopId, customerId, now)
+        : [];
+      // Only the credit portion (after deposit) consumes the credit line.
+      const decision = tabDecision({
+        account,
+        orderTotalSatang: orderTotal - depositSatang,
+        hasOverdueBill: bills.some((b) => b.overdue),
+      });
+      if (!decision.allowed || !account) {
+        throw new Error(TAB_DENIED_MESSAGE(decision.code, decision.availableSatang));
+      }
+      dueAt = tabDueAt(now, account.dueDays);
+    }
+
+    const order = await this.orders.create({
       shopId: input.shopId,
       paymentMethod: input.paymentMethod,
       note,
@@ -280,7 +341,52 @@ export class PlaceOrderUseCase {
       deliveryLng: deliveryPin?.lng ?? null,
       deliveryLandmark,
       deliveryFeeSatang,
+      dueAt,
+      depositSatang,
       items: lines,
     });
+
+    if (input.paymentMethod === "tab" && this.credit && order.customerId) {
+      const creditAmount = order.totalSatang - order.depositSatang;
+      if (creditAmount > 0) {
+        // Idempotent: a retried submit reuses the order id as the ledger key.
+        await this.credit.appendEntry({
+          shopId: input.shopId,
+          customerId: order.customerId,
+          kind: "charge",
+          amountSatang: creditAmount,
+          orderId: order.id,
+          idempotencyKey: `charge:${order.id}`,
+          note:
+            order.depositSatang > 0
+              ? `ลงบัญชีออเดอร์ #${order.orderNo} (หักมัดจำ ฿${(order.depositSatang / 100).toFixed(2)})`
+              : `ลงบัญชีออเดอร์ #${order.orderNo}`,
+          actorUserId: input.performedBy ?? null,
+        });
+      }
+    }
+
+    return order;
+  }
+}
+
+/** Thai message per denial reason (kept next to the policy call site). */
+function TAB_DENIED_MESSAGE(
+  code: ReturnType<typeof tabDecision>["code"],
+  availableSatang: number,
+): string {
+  switch (code) {
+    case "no-account":
+      return "ลูกค้ายังไม่มีบัญชีเงินเชื่อ — ให้พนักงานเปิดบัญชีที่หน้าร้านก่อน";
+    case "closed":
+      return "บัญชีเงินเชื่อนี้ปิดแล้ว กรุณาจ่ายเงินสด";
+    case "suspended":
+      return "บัญชีเงินเชื่อถูกระงับ — กรุณาจ่ายบิลที่ค้างหรือติดต่อพนักงาน";
+    case "overdue":
+      return "มีบิลค้างเลยกำหนดชำระ กรุณาจ่ายก่อนใช้บริการลงบัญชี";
+    case "over-limit":
+      return `ยอดนี้เกินวงเงินเชื่อที่เหลือ (ใช้ได้อีก ${(availableSatang / 100).toFixed(2)} บาท)`;
+    default:
+      return "ลงบัญชีไม่ได้ในขณะนี้";
   }
 }

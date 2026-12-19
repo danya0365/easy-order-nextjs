@@ -12,6 +12,7 @@ import { ImpersonationBanner } from "@/src/presentation/components/admin/Imperso
 import { PausedBanner } from "@/src/presentation/components/billing/PausedBanner";
 import { GroupIntlProvider } from "@/src/i18n/GroupIntlProvider";
 import { CreditHeaderBadge, CreditLowBanner } from "@/src/presentation/components/credit/CreditBalanceAlert";
+import { isPrintEffective } from "@/src/domain/services/print-gates";
 
 export default async function ShopLayout({
   children,
@@ -28,7 +29,7 @@ export default async function ShopLayout({
         getBillingState(shopId),
         // Impersonating admins have no shop-owner notifications of their own.
         impersonating ? Promise.resolve(0) : container.notificationRepository.countUnread(user.id),
-        impersonating ? container.shopRepository.findById(shopId) : Promise.resolve(null),
+        container.shopRepository.findById(shopId),
         shopCreditStatus(shopId),
       ]);
       return { user, shopId, impersonating, t, status, unread, shop, credit };
@@ -52,7 +53,11 @@ export default async function ShopLayout({
         {children}
         <AppVersion />
       </main>
-      <AppTabBar nav="shop" hideCreditNav={!credit.enabled} />
+      <AppTabBar
+        nav="shop"
+        hideCreditNav={!credit.enabled}
+        showPrint={shop ? isPrintEffective(shop) : false}
+      />
     </div>
     </GroupIntlProvider>
   );

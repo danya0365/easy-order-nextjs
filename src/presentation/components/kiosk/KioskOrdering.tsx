@@ -13,6 +13,7 @@ import { Check, ChevronDown, Minus, Plus, ShoppingCart, Sparkles } from "lucide-
 
 import type { MenuItem, MenuOptionGroup, OrderPaymentMethod } from "@/src/domain/entities";
 import { formatOrderLineOptions } from "@/src/domain/services/menu-options";
+import { formatDate } from "@/src/presentation/lib/format-date";
 import { useMenuCart } from "@/src/presentation/hooks/useMenuCart";
 import { ItemDetailSheet } from "@/src/presentation/components/order/ItemDetailSheet";
 import type {
@@ -53,6 +54,7 @@ export function KioskOrdering({
   selfService = false,
   optionGroups = null,
   itemDetailEnabled = false,
+  tabOption = null,
 }: {
   optionGroups?: MenuOptionGroup[] | null;
   itemDetailEnabled?: boolean;
@@ -60,6 +62,8 @@ export function KioskOrdering({
   hasPromptpay: boolean;
   shopName?: string;
   selfService?: boolean;
+  /** Credit ("ลงบัญชี") availability for THIS device's member — null = hide. */
+  tabOption?: { dueLabel: string } | null;
 }) {
   const t = useTranslations("kiosk");
   const toast = useToast();
@@ -294,6 +298,12 @@ export function KioskOrdering({
             />
             <p className="text-base text-muted">{t("resultPromptpay")}</p>
           </div>
+        ) : result.paymentMethod === "tab" ? (
+          <p className="text-base text-muted">
+            {result.tabDueAt
+              ? t("resultTab", { date: formatDate(result.tabDueAt) })
+              : t("payTab")}
+          </p>
         ) : (
           <p className="text-base text-muted">{t("resultCash")}</p>
         )}
@@ -504,6 +514,26 @@ export function KioskOrdering({
               </div>
             ) : (
               <p className="text-sm text-muted">{t("cashOnly")}</p>
+            )}
+            {tabOption && (
+              <button
+                type="button"
+                onClick={() => setMethod("tab")}
+                aria-pressed={method === "tab"}
+                className={`mt-2 flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition ${
+                  method === "tab"
+                    ? "border-brand-500 bg-brand-50 text-foreground"
+                    : "border-border bg-card text-foreground hover:bg-muted-surface"
+                }`}
+              >
+                <span className="flex flex-col">
+                  <span className="font-medium">{t("payTab")}</span>
+                  <span className="text-xs text-muted">
+                    {t("payTabHint", { date: tabOption.dueLabel })}
+                  </span>
+                </span>
+                {method === "tab" && <Check className="size-5 text-brand-600" />}
+              </button>
             )}
           </div>
 

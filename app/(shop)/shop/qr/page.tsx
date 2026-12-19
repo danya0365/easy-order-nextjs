@@ -14,6 +14,7 @@ import { getTranslations } from "next-intl/server";
 
 import { requireShopAccess } from "@/src/infrastructure/auth/session";
 import { container } from "@/src/infrastructure/di/container";
+import { isPrintEffective } from "@/src/domain/services/print-gates";
 import { Card } from "@/src/presentation/components/ui/Card";
 import { OrderQrExpiryBadge } from "@/src/presentation/components/shop/OrderQrExpiryBadge";
 
@@ -51,6 +52,19 @@ export default async function ShopQrHubPage() {
     { id: "menu", icon: QrCode, title: t("menuTitle"), desc: t("menuDesc"), href: "/shop/qr/menu", cta: t("menuCta"), primary: true },
     { id: "sheet", icon: FileText, title: t("sheetTitle"), desc: t("sheetDesc"), href: `/s/${shop.slug}/menu/print`, cta: t("sheetCta"), external: true, primary: true },
     { id: "join", icon: UserPlus, title: t("joinTitle"), desc: t("joinDesc"), href: "/shop/settings/members", cta: t("joinCta") },
+    ...(isPrintEffective(shop)
+      ? [
+          {
+            id: "print",
+            icon: Printer,
+            title: t("printTitle"),
+            desc: t("printDesc"),
+            href: `/s/${shop.slug}/print`,
+            cta: t("printCta"),
+            external: true,
+          },
+        ]
+      : []),
     { id: "poster", icon: Megaphone, title: t("posterTitle"), desc: t("posterDesc"), href: "/shop/promote", cta: t("posterCta") },
   ];
 

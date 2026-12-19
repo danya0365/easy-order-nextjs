@@ -15,6 +15,14 @@ import { BreakdownList } from "@/src/presentation/components/analytics/Breakdown
 import { satangToBaht } from "@/src/presentation/lib/money";
 import { cn } from "@/src/presentation/components/ui/cn";
 import type { OrderStatus } from "@/src/domain/entities";
+import type { AgingBucket } from "@/src/domain/services/credit-tab";
+
+const AGING_KEY = {
+  current: "aging0",
+  "1-7": "aging1",
+  "8-30": "aging2",
+  "30+": "aging3",
+} as const satisfies Record<AgingBucket, string>;
 
 export const dynamic = "force-dynamic";
 
@@ -35,11 +43,16 @@ export default async function ShopAnalyticsPage({
   const { shopId } = await requireShopAccess();
   const t = await getTranslations("analytics");
   const tOrder = await getTranslations("order");
+  const tTabs = await getTranslations("tabs");
 
   const range = normalizeRange(days);
-  const data = await new GetShopAnalyticsUseCase(
-    container.analyticsRepository,
-  ).execute(shopId, range);
+  const [data, aging] = await Promise.all([
+    new GetShopAnalyticsUseCase(container.analyticsRepository).execute(
+      shopId,
+      range,
+    ),
+    container.customerCreditRepository.agingSummary(shopId),
+  ]);
 
   const statusRows = data.byStatus.map((r) => ({
     ...r,
@@ -101,6 +114,51 @@ export default async function ShopAnalyticsPage({
           <p className="text-sm text-muted">{t("noData")}</p>
         ) : (
           <BreakdownList rows={data.topCustomers} />
+        )}
+      </Card>
+
+      <Card>
+        <CardHeader
+          title={t("tabOutstandingTitle")}
+          action={
+            <Link
+              href="/shop/tabs"
+              className="text-sm text-brand-600 underline"
+            >
+              {t("tabViewAll")}
+            </Link>
+          }
+        />
+        {aging.totalBills === 0 ? (
+          <p className="text-sm text-muted">{t("noData")}</p>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-2 gap-3">
+              <Stat
+                label={t("tabOutstanding")}
+                value={`฿${satangToBaht(aging.totalOutstandingSatang)}`}
+              />
+              <Stat
+                label={t("tabOverdue")}
+                value={`฿${satangToBaht(aging.overdueOutstandingSatang)}`}
+              />
+            </div>
+            <ul className="flex flex-col divide-y divide-border">
+              {aging.buckets.map((b) => (
+                <li
+                  key={b.bucket}
+                  className="flex items-center justify-between py-1.5 text-sm"
+                >
+                  <span className="text-muted">
+                    {tTabs(AGING_KEY[b.bucket])}
+                  </span>
+                  <span className="font-medium text-foreground">
+                    ฿{satangToBaht(b.outstandingSatang)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </Card>
     </div>

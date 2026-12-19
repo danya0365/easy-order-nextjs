@@ -23,7 +23,9 @@ import { DrizzleOrderRepository } from "@/src/infrastructure/repositories/drizzl
 import { requestMemo } from "@/src/infrastructure/request/request-memo";
 import { DrizzleCustomerRepository } from "@/src/infrastructure/repositories/drizzle/DrizzleCustomerRepository";
 import { DrizzleCustomerCrmRepository } from "@/src/infrastructure/repositories/drizzle/DrizzleCustomerCrmRepository";
+import { DrizzleCustomerCreditRepository } from "@/src/infrastructure/repositories/drizzle/DrizzleCustomerCreditRepository";
 import type { ICustomerCrmRepository } from "@/src/application/repositories/ICustomerCrmRepository";
+import type { ICustomerCreditRepository } from "@/src/application/repositories/ICustomerCreditRepository";
 import { DrizzleCustomerDeviceRepository } from "@/src/infrastructure/repositories/drizzle/DrizzleCustomerDeviceRepository";
 import { DrizzleBindCodeRepository } from "@/src/infrastructure/repositories/drizzle/DrizzleBindCodeRepository";
 import { DrizzleKioskSessionRepository } from "@/src/infrastructure/repositories/drizzle/DrizzleKioskSessionRepository";
@@ -38,6 +40,10 @@ import { DrizzleLoyaltyPointsBalanceRepository } from "@/src/infrastructure/repo
 import { DrizzleLoyaltyPointsTransactionRepository } from "@/src/infrastructure/repositories/drizzle/DrizzleLoyaltyPointsTransactionRepository";
 import { DrizzleLoyaltyPointsRewardRepository } from "@/src/infrastructure/repositories/drizzle/DrizzleLoyaltyPointsRewardRepository";
 import { DrizzleShopPromotionRepository } from "@/src/infrastructure/repositories/drizzle/DrizzleShopPromotionRepository";
+import { DrizzlePrintJobRepository } from "@/src/infrastructure/repositories/drizzle/DrizzlePrintJobRepository";
+import { DrizzlePrintFileRepository } from "@/src/infrastructure/repositories/drizzle/DrizzlePrintFileRepository";
+import type { IPrintJobRepository } from "@/src/application/repositories/IPrintJobRepository";
+import type { IPrintFileRepository } from "@/src/application/repositories/IPrintFileRepository";
 
 import type { IShopRepository } from "@/src/application/repositories/IShopRepository";
 import type { IShopCategoryRepository } from "@/src/application/repositories/IShopCategoryRepository";
@@ -118,6 +124,8 @@ class Container extends GenericContainer {
     new DrizzleCustomerRepository();
   readonly customerCrmRepository: ICustomerCrmRepository =
     new DrizzleCustomerCrmRepository();
+  readonly customerCreditRepository: ICustomerCreditRepository =
+    new DrizzleCustomerCreditRepository();
   readonly customerDeviceRepository: ICustomerDeviceRepository =
     new DrizzleCustomerDeviceRepository();
   readonly bindCodeRepository: IBindCodeRepository =
@@ -146,6 +154,10 @@ class Container extends GenericContainer {
     new DrizzleLoyaltyPointsRewardRepository();
   readonly shopPromotionRepository: IShopPromotionRepository =
     new DrizzleShopPromotionRepository();
+  readonly printJobRepository: IPrintJobRepository =
+    new DrizzlePrintJobRepository();
+  readonly printFileRepository: IPrintFileRepository =
+    new DrizzlePrintFileRepository();
   readonly memberSignupGuardRepository: IMemberSignupGuardRepository =
     new DrizzleMemberSignupGuardRepository();
   readonly adminLoginLinkRepository: IAdminLoginLinkRepository =

@@ -17,6 +17,21 @@ export default async function NewOrderPage() {
     container.customerRepository.listByShop(shopId),
   ]);
 
+  // Customers allowed to order on "ลงบัญชี" right now: active line, headroom,
+  // and no overdue bill (checked server-side; the action re-checks anyway).
+  const accounts = await container.customerCreditRepository.listAccounts(shopId);
+  const tabEligibleCustomerIds: string[] = [];
+  for (const account of accounts) {
+    if (account.status !== "active") continue;
+    if (account.creditLimitSatang - account.outstandingSatang <= 0) continue;
+    const bills = await container.customerCreditRepository.listOpenBills(
+      shopId,
+      account.customerId,
+    );
+    if (bills.some((b) => b.overdue)) continue;
+    tabEligibleCustomerIds.push(account.customerId);
+  }
+
   return (
     <StaffOrderEntry
       sections={sections}
@@ -26,6 +41,7 @@ export default async function NewOrderPage() {
         phone: c.phone,
         displayName: c.displayName,
       }))}
+      tabEligibleCustomerIds={tabEligibleCustomerIds}
     />
   );
 }

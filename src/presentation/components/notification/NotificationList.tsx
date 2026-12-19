@@ -29,6 +29,7 @@ const ICONS: Record<NotificationType, LucideIcon> = {
   new_order: Receipt,
   shop_received_review: Star,
   lead_follow_up_due: MapPinned,
+  credit_tab_overdue: Receipt,
   security_alert: ShieldAlert,
 };
 

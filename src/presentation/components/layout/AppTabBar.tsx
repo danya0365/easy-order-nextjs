@@ -14,6 +14,7 @@ import {
   MessageSquare,
   MonitorSmartphone,
   MoreHorizontal,
+  Printer,
   Settings,
   ShieldAlert,
   BarChart3,
@@ -53,6 +54,7 @@ type NavLabelKey =
   | "navStaff"
   | "navKiosk"
   | "navLoyalty"
+  | "navPrint"
   | "navSettings"
   | "navSecurity"
   | "navLoginLinks"
@@ -86,6 +88,7 @@ const NAVS = {
     // Printing QR is a frequent on-site task (visits, 14-day order-QR reprints) → primary tab.
     { href: "/shop/qr", label: "navQr", icon: QrCode },
     { href: "/shop/kiosk", label: "navKiosk", icon: MonitorSmartphone },
+    { href: "/shop/print", label: "navPrint", icon: Printer },
     { href: "/shop/loyalty", label: "navLoyalty", icon: Gift },
     { href: "/shop", label: "navDashboard", icon: LayoutDashboard },
     { href: "/shop/notifications", label: "navNotifications", icon: Bell },
@@ -158,15 +161,19 @@ export function AppTabBar({
   nav,
   hideAdminNav = false,
   hideCreditNav = false,
+  showPrint = false,
 }: {
   nav: keyof typeof NAVS;
   /** Hide the platform-admin settings link (kept for symmetry / future hinges). */
   hideAdminNav?: boolean;
   /** Hide the shop credit link while the prepaid-credit master switch is off. */
   hideCreditNav?: boolean;
+  /** Show the print queue link only when the print service is effective. */
+  showPrint?: boolean;
 }) {
   const t = useTranslations("layout");
   let links: NavItem[] = NAVS[nav];
+  if (!showPrint) links = links.filter((l) => l.href !== "/shop/print");
   if (hideCreditNav) links = links.filter((l) => l.href !== "/shop/credit");
   if (hideAdminNav) links = links.filter((l) => l.href !== "/admin/settings");
   const pathname = usePathname();

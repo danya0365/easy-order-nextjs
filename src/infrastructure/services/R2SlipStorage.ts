@@ -8,6 +8,7 @@ import {
   ListObjectsV2Command,
   NoSuchKey,
 } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 import type {
   ISlipStorage,
@@ -63,7 +64,20 @@ export class R2SlipStorage implements ISlipStorage {
         accessKeyId: config.accessKeyId,
         secretAccessKey: config.secretAccessKey,
       },
+      // Do not bake CRC32 checksum headers into presigned PUT URLs — R2
+      // rejects browser PUTs that don't match the signed checksum.
+      requestChecksumCalculation: "WHEN_REQUIRED",
+      responseChecksumValidation: "WHEN_REQUIRED",
     });
+  }
+
+  async createUploadUrl(key: string, contentType: string): Promise<string | null> {
+    const cmd = new PutObjectCommand({
+      Bucket: this.bucket,
+      Key: key,
+      ContentType: contentType,
+    });
+    return getSignedUrl(this.client, cmd, { expiresIn: 60 * 10 });
   }
 
   async save(input: SaveSlipInput): Promise<{ url: string }> {

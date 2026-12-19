@@ -24,6 +24,7 @@ function toCustomer(r: CustomerRow): Customer {
     onlineOrderReviewedAt: r.onlineOrderReviewedAt ?? null,
     onlineOrderReviewedBy: r.onlineOrderReviewedBy ?? null,
     onlineOrderRejectedAt: r.onlineOrderRejectedAt ?? null,
+    blockedAt: r.blockedAt ?? null,
     lastDeliveryLat: r.lastDeliveryLat ?? null,
     lastDeliveryLng: r.lastDeliveryLng ?? null,
     lastDeliveryAddress: r.lastDeliveryAddress ?? null,

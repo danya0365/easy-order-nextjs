@@ -33,6 +33,12 @@ export interface ISlipStorage {
    * modified time — used by orphaned-file cleanup to find unreferenced blobs.
    */
   list(prefix: string): Promise<StoredObject[]>;
+  /**
+   * Optional presigned PUT URL for direct browser uploads (object-storage
+   * backends only). Returns null when unsupported — callers fall back to
+   * uploading through the app route.
+   */
+  createUploadUrl?(key: string, contentType: string): Promise<string | null>;
 }
 
 export interface StoredObject {
