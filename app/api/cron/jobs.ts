@@ -2,6 +2,8 @@ import { container } from "@/src/infrastructure/di/container";
 import { CleanOrphanedFilesUseCase } from "@/src/application/use-cases/maintenance/CleanOrphanedFilesUseCase";
 import { ListDueFollowUpsUseCase } from "@/src/application/use-cases/lead/ListDueFollowUpsUseCase";
 import { SuspendOverdueCreditAccountsUseCase } from "@/src/application/use-cases/credit-tab/SuspendOverdueCreditAccountsUseCase";
+import { ListUpcomingRentalBookingsUseCase } from "@/src/application/use-cases/rental/ListUpcomingRentalBookingsUseCase";
+import { formatDateTime, formatTime } from "@/src/presentation/lib/format-date";
 
 /**
  * A scheduled job. The registry below is run by the single `/api/cron`
@@ -106,6 +108,35 @@ async function runCreditTabOverdue(): Promise<{
   return { suspended: result.suspended, shops: result.shops.length };
 }
 
+/**
+ * Rental bookings starting within the next 24h: nudge the shop owner (in-app +
+ * LINE/email) so the machine is ready. Deduped once per booking via the
+ * rate-limit store (7-day window), so running the cron daily/hourly is safe.
+ */
+async function runRentalBookingReminders(): Promise<{ reminded: number }> {
+  const due = await new ListUpcomingRentalBookingsUseCase(
+    container.shopRepository,
+    container.rentalRepository,
+  ).execute(new Date());
+  let reminded = 0;
+  for (const b of due) {
+    const gate = await container.rateLimitRepository.hit(
+      `rental_booking_reminder:${b.shopId}:${b.id}`,
+      1,
+      7 * 24 * 60 * 60_000,
+    );
+    if (!gate.allowed) continue;
+    await container.notificationService.notifyShopOwner(b.shopId, {
+      type: "rental_booking_reminder",
+      title: `คิวจองใกล้ถึงเวลา: ${b.resourceName}`,
+      body: `${b.customerName} โทร ${b.customerPhone} · ${formatDateTime(b.startsAt)}–${formatTime(b.endsAt)} (${b.durationMinutes} นาที)`,
+      linkUrl: "/shop/rental/bookings",
+    });
+    reminded++;
+  }
+  return { reminded };
+}
+
 /** Housekeeping: purge expired sessions so the table doesn't grow unbounded. */
 async function runCleanup(): Promise<{ deletedSessions: number }> {
   const deletedSessions = await container.sessionRepository.deleteExpired(
@@ -141,6 +172,12 @@ export const CRON_JOBS: CronJob[] = [
     envKey: "CRON_LEAD_FOLLOWUPS",
     defaultOn: true,
     run: runLeadFollowUps,
+  },
+  {
+    id: "rental-booking-reminders",
+    envKey: "CRON_RENTAL_REMINDERS",
+    defaultOn: true,
+    run: runRentalBookingReminders,
   },
   {
     id: "cleanup",

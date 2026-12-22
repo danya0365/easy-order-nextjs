@@ -12,6 +12,9 @@ import { ListRentalAvailabilityUseCase } from "./ListRentalAvailabilityUseCase";
 import { ListShopRentalBookingsUseCase } from "./ListShopRentalBookingsUseCase";
 import { CheckInRentalBookingUseCase } from "./CheckInRentalBookingUseCase";
 import { CancelRentalBookingUseCase } from "./CancelRentalBookingUseCase";
+import { GetCustomerRentalBookingsUseCase } from "./GetCustomerRentalBookingsUseCase";
+import { CancelCustomerRentalBookingUseCase } from "./CancelCustomerRentalBookingUseCase";
+import { ListUpcomingRentalBookingsUseCase } from "./ListUpcomingRentalBookingsUseCase";
 import { RentalServiceError } from "./rental-errors";
 
 before(async () => {
@@ -420,4 +423,201 @@ test("booking: linkCustomer resolves the shop customer only after validation", a
       }),
     isCode("not_found"),
   );
+});
+
+test("booking: member sees only own bookings and can self-cancel future slots", async () => {
+  const { shop } = await rentalShop("booking-member");
+  const r1 = await createResource(shop.id);
+  const b1 = await book(shop.id, r1.id, at(120), 60, {
+    name: "ลูกค้าเจ้าของ",
+    phone: "0855555555",
+    linkCustomer: true,
+  });
+  const b2 = await book(shop.id, r1.id, at(240), 60, {
+    name: "ลูกค้าเจ้าของ",
+    phone: "0855555555",
+    linkCustomer: true,
+  });
+  assert.equal(b1.customerId, b2.customerId);
+  const token = (
+    await container.customerDeviceRepository.create(b1.customerId!)
+  ).token;
+
+  const mine = await new GetCustomerRentalBookingsUseCase(
+    container.shopRepository,
+    container.customerDeviceRepository,
+    container.rentalRepository,
+  ).execute(shop.slug, token, T0);
+  assert.ok(mine);
+  assert.equal(mine.customer.id, b1.customerId);
+  assert.equal(mine.upcoming.length, 2);
+  assert.equal(mine.history.length, 0);
+  assert.deepEqual(
+    mine.upcoming.map((b) => b.id),
+    [b1.id, b2.id],
+  );
+
+  // No cookie / a token from another shop cannot read this shop's bookings.
+  const getMine = new GetCustomerRentalBookingsUseCase(
+    container.shopRepository,
+    container.customerDeviceRepository,
+    container.rentalRepository,
+  );
+  assert.equal(await getMine.execute(shop.slug, null, T0), null);
+  const other = await rentalShop("booking-member-b");
+  const otherRes = await createResource(other.shop.id);
+  const otherBooking = await book(other.shop.id, otherRes.id, at(120), 60, {
+    name: "ลูกค้าร้านอื่น",
+    phone: "0866666666",
+    linkCustomer: true,
+  });
+  const otherToken = (
+    await container.customerDeviceRepository.create(otherBooking.customerId!)
+  ).token;
+  assert.equal(await getMine.execute(shop.slug, otherToken, T0), null);
+
+  const cancel = new CancelCustomerRentalBookingUseCase(
+    container.shopRepository,
+    container.customerDeviceRepository,
+    container.rentalRepository,
+  );
+  const cancelled = await cancel.execute({
+    slug: shop.slug,
+    token,
+    bookingId: b1.id,
+    now: T0,
+  });
+  assert.equal(cancelled.status, "cancelled");
+
+  // Cancelling again / someone else's booking / a started booking all fail.
+  await assert.rejects(
+    () =>
+      cancel.execute({
+        slug: shop.slug,
+        token,
+        bookingId: b1.id,
+        now: T0,
+      }),
+    isCode("invalid_transition"),
+  );
+  await assert.rejects(
+    () =>
+      cancel.execute({
+        slug: shop.slug,
+        token: otherToken,
+        bookingId: b2.id,
+        now: T0,
+      }),
+    isCode("forbidden"),
+  );
+  await assert.rejects(
+    () =>
+      cancel.execute({
+        slug: shop.slug,
+        token,
+        bookingId: b2.id,
+        now: at(240),
+      }),
+    isCode("invalid_transition"),
+  );
+  await assert.rejects(
+    () =>
+      cancel.execute({
+        slug: shop.slug,
+        token: null,
+        bookingId: b2.id,
+        now: T0,
+      }),
+    isCode("forbidden"),
+  );
+
+  // The cancelled slot is free again and history reflects the cancellation.
+  const rebooked = await book(shop.id, r1.id, at(120), 60, {
+    name: "ลูกค้าคนใหม่",
+    phone: "0877777777",
+  });
+  assert.equal(rebooked.startsAt, at(120).toISOString());
+  const after = await getMine.execute(shop.slug, token, at(300));
+  assert.ok(after);
+  assert.equal(after.upcoming.some((b) => b.id === b2.id), true);
+  assert.equal(after.history.some((b) => b.id === b1.id), true);
+});
+
+test("booking: reminder list covers the next 24h at effective shops only", async () => {
+  const { shop } = await rentalShop("booking-reminder");
+  const r1 = await createResource(shop.id);
+  const soon = await book(shop.id, r1.id, at(30), 60);
+  const later = await book(shop.id, r1.id, at(120), 60);
+  await book(shop.id, r1.id, at(24 * 60 + 30), 60);
+  const cancelled = await book(shop.id, r1.id, at(200), 60);
+  await new CancelRentalBookingUseCase(
+    container.shopRepository,
+    container.rentalRepository,
+  ).execute({
+    shopId: shop.id,
+    bookingId: cancelled.id,
+    status: "cancelled",
+  });
+
+  const due = (
+    await new ListUpcomingRentalBookingsUseCase(
+      container.shopRepository,
+      container.rentalRepository,
+    ).execute(T0)
+  ).filter((b) => b.shopId === shop.id);
+  assert.deepEqual(
+    due.map((b) => b.id),
+    [soon.id, later.id],
+  );
+  assert.equal(due[0].resourceName, "PS5 เครื่อง 1");
+
+  // Turning the module off hides its bookings from reminders.
+  await new UpdateRentalModuleSettingsUseCase(
+    container.shopRepository,
+  ).execute(shop.id, { rentalEnabled: false });
+  const none = (
+    await new ListUpcomingRentalBookingsUseCase(
+      container.shopRepository,
+      container.rentalRepository,
+    ).execute(T0)
+  ).filter((b) => b.shopId === shop.id);
+  assert.equal(none.length, 0);
+});
+
+test("booking: reminder cron notifies the owner once per booking", async () => {
+  const { shop, ownerId } = await rentalShop("booking-reminder-cron");
+  const r1 = await createResource(shop.id);
+  const now = new Date();
+  const booking = await new CreateRentalBookingUseCase(
+    container.shopRepository,
+    container.rentalRepository,
+    container.customerRepository,
+  ).execute({
+    shopId: shop.id,
+    resourceId: r1.id,
+    customerName: "ลูกค้าเตือนคิว",
+    customerPhone: "0888888888",
+    startsAt: new Date(now.getTime() + 30 * 60_000).toISOString(),
+    durationMinutes: 60,
+    now,
+  });
+
+  const { CRON_JOBS } = await import("@/app/api/cron/jobs");
+  const job = CRON_JOBS.find((j) => j.id === "rental-booking-reminders");
+  assert.ok(job);
+  await job.run();
+  const first = (await container.notificationRepository.listByUser(ownerId))
+    .filter((n) => n.type === "rental_booking_reminder");
+  assert.equal(first.length, 1);
+  assert.equal(first[0].linkUrl, "/shop/rental/bookings");
+  assert.ok(first[0].body.includes("0888888888"));
+  assert.ok(first[0].title.includes("PS5 เครื่อง 1"));
+
+  // Running again must not duplicate the reminder for the same booking.
+  await job.run();
+  const second = (await container.notificationRepository.listByUser(ownerId))
+    .filter((n) => n.type === "rental_booking_reminder");
+  assert.equal(second.length, 1);
+  assert.equal(second[0].id, first[0].id);
+  assert.ok(booking.id);
 });

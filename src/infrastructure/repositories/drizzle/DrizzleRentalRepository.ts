@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, gt, isNull, inArray, lt } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, isNull, inArray, lt } from "drizzle-orm";
 import { effectiveSessionEnd } from "@/src/domain/services/rental-booking";
 import { db, schema } from "@/src/infrastructure/db/client";
 import type {
@@ -598,6 +598,71 @@ export class DrizzleRentalRepository implements IRentalRepository {
       .where(and(...conditions))
       .orderBy(desc(schema.rentalBookings.startsAt))
       .limit(limit);
+    return rows.map((r) => ({
+      ...toBooking(r.booking),
+      resourceName: r.resourceName,
+      resourceKind: r.resourceKind,
+    }));
+  }
+
+  async listBookingsByCustomer(
+    shopId: string,
+    customerId: string,
+    opts: ListRentalBookingsOpts = {},
+  ): Promise<RentalBookingView[]> {
+    const limit = Math.min(500, Math.max(1, opts.limit ?? 100));
+    const conditions = [
+      eq(schema.rentalBookings.shopId, shopId),
+      eq(schema.rentalBookings.customerId, customerId),
+    ];
+    if (opts.statuses && opts.statuses.length > 0) {
+      conditions.push(inArray(schema.rentalBookings.status, opts.statuses));
+    }
+    const rows = await db
+      .select({
+        booking: schema.rentalBookings,
+        resourceName: schema.rentalResources.name,
+        resourceKind: schema.rentalResources.kind,
+      })
+      .from(schema.rentalBookings)
+      .innerJoin(
+        schema.rentalResources,
+        eq(schema.rentalBookings.resourceId, schema.rentalResources.id),
+      )
+      .where(and(...conditions))
+      .orderBy(desc(schema.rentalBookings.startsAt))
+      .limit(limit);
+    return rows.map((r) => ({
+      ...toBooking(r.booking),
+      resourceName: r.resourceName,
+      resourceKind: r.resourceKind,
+    }));
+  }
+
+  async listBookingsForReminder(
+    fromISO: string,
+    toISO: string,
+  ): Promise<RentalBookingView[]> {
+    const rows = await db
+      .select({
+        booking: schema.rentalBookings,
+        resourceName: schema.rentalResources.name,
+        resourceKind: schema.rentalResources.kind,
+      })
+      .from(schema.rentalBookings)
+      .innerJoin(
+        schema.rentalResources,
+        eq(schema.rentalBookings.resourceId, schema.rentalResources.id),
+      )
+      .where(
+        and(
+          eq(schema.rentalBookings.status, "booked"),
+          gte(schema.rentalBookings.startsAt, fromISO),
+          lt(schema.rentalBookings.startsAt, toISO),
+        ),
+      )
+      .orderBy(asc(schema.rentalBookings.startsAt))
+      .limit(500);
     return rows.map((r) => ({
       ...toBooking(r.booking),
       resourceName: r.resourceName,

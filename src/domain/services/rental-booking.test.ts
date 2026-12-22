@@ -5,6 +5,7 @@ import {
   RENTAL_BOOKING_MAX_ADVANCE_DAYS,
   RENTAL_BOOKING_MAX_MINUTES,
   RENTAL_BOOKING_MIN_MINUTES,
+  canCustomerCancelBooking,
   effectiveSessionEnd,
   overlapsAnyBusy,
   rangesOverlap,
@@ -135,4 +136,36 @@ test("effectiveSessionEnd keeps future planned end and buffers overrun sessions"
     now,
   );
   assert.equal(noPlan, now.getTime() + 30 * 60_000);
+});
+
+test("canCustomerCancelBooking only allows future booked slots", () => {
+  const now = new Date("2026-12-22T10:00:00.000Z");
+  assert.equal(
+    canCustomerCancelBooking(
+      { status: "booked", startsAt: "2026-12-22T10:01:00.000Z" },
+      now,
+    ),
+    true,
+  );
+  assert.equal(
+    canCustomerCancelBooking(
+      { status: "booked", startsAt: "2026-12-22T10:00:00.000Z" },
+      now,
+    ),
+    false,
+  );
+  assert.equal(
+    canCustomerCancelBooking(
+      { status: "seated", startsAt: "2026-12-22T11:00:00.000Z" },
+      now,
+    ),
+    false,
+  );
+  assert.equal(
+    canCustomerCancelBooking(
+      { status: "cancelled", startsAt: "2026-12-22T11:00:00.000Z" },
+      now,
+    ),
+    false,
+  );
 });

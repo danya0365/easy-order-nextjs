@@ -6,6 +6,30 @@
 ## [Unreleased]
 
 ### Added
+- **ลูกค้าจัดการการจองเอง + แจ้งเตือนร้าน/เตือนคิว (ต่อยอด PS5 booking)** — หลังจองจากหน้า
+  `/s/[slug]/rental` ระบบผูกอุปกรณ์เป็นสมาชิกร้านให้อัตโนมัติ และแสดงหัวข้อ "การจองของฉัน"
+  (การจองที่กำลังมาถึง + ประวัติ) ให้ลูกค้าดูและยกเลิกการจองล่วงหน้าที่สถานะ `booked` ได้เอง
+  (ก่อนเวลาเริ่ม, ยืนยันผ่าน cookie สมาชิกเท่านั้น) · ร้านเจ้าของได้รับการแจ้งเตือนในแอป/LINE/อีเมล
+  ทุกครั้งที่มีการจองใหม่จากหน้าลูกค้า · เพิ่ม cron job `rental-booking-reminders` เตือนคิวจองที่
+  จะเริ่มภายใน 24 ชม. (ส่งครั้งเดียวต่อการจอง, ปิดได้ด้วย `CRON_RENTAL_REMINDERS`).
+
+### Technical
+- notification types `rental_booking_created` / `rental_booking_reminder` (+ icons ใน
+  `NotificationList`); audit action `rental_booking_customer_cancelled`.
+- repository: `listBookingsByCustomer`, `listBookingsForReminder`; domain helpers
+  `canCustomerCancelBooking`, `RENTAL_BOOKING_REMINDER_WINDOW_MINUTES`.
+- use cases: `GetCustomerRentalBookingsUseCase`, `CancelCustomerRentalBookingUseCase`,
+  `ListUpcomingRentalBookingsUseCase`; public action `cancelPublicRentalBookingAction`
+  (member cookie, rate-limited 20/10min per shop+IP) + member auto-link/notify in
+  `createPublicRentalBookingAction`.
+- UI: `CustomerRentalBookings` section on `/s/[slug]/rental`, success hint in
+  `PublicRentalBookingForm`; i18n `rental` keys.
+- tests: member own-bookings isolation/cancel rules, reminder 24h window + module gate,
+  cron dedupe notification, public action cookie/notification/cancel flow.
+
+## [0.12.0] - 2026-12-22
+
+### Added
 - **จอง/คิวเครื่องเช่าล่วงหน้า + หน้าเช็คเครื่องว่างฝั่งลูกค้า (Phase 5)** — ลูกค้าเปิด
   `/s/[slug]/rental` ดูตารางเครื่องว่างรายวัน (แสดงเฉพาะช่วงเวลาที่ไม่ว่าง ไม่มีข้อมูลลูกค้า)
   และจองล่วงหน้าได้ไม่เกิน 30 วัน (30–480 นาที, ชำระเงินที่ร้าน) · ร้านจัดการคิวจองที่

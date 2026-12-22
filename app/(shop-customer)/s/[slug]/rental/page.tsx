@@ -4,14 +4,18 @@ import { Gamepad2 } from "lucide-react";
 
 import { shopBySlug } from "@/src/infrastructure/request/shop-lookups";
 import { container } from "@/src/infrastructure/di/container";
+import { getMemberToken } from "@/src/infrastructure/auth/member";
 import { isRentalEffective } from "@/src/domain/services/rental-gates";
 import { creditDayOf } from "@/src/domain/services/credit";
 import { ListRentalAvailabilityUseCase } from "@/src/application/use-cases/rental/ListRentalAvailabilityUseCase";
+import { GetCustomerRentalBookingsUseCase } from "@/src/application/use-cases/rental/GetCustomerRentalBookingsUseCase";
+import { canCustomerCancelBooking } from "@/src/domain/services/rental-booking";
 import { satangToBaht } from "@/src/presentation/lib/money";
 import { formatTime } from "@/src/presentation/lib/format-date";
 import { Badge } from "@/src/presentation/components/ui/Badge";
 import { Card } from "@/src/presentation/components/ui/Card";
 import { PublicRentalBookingForm } from "@/src/presentation/components/rental/PublicRentalBookingForm";
+import { CustomerRentalBookings } from "@/src/presentation/components/rental/CustomerRentalBookings";
 
 export const dynamic = "force-dynamic";
 
@@ -36,10 +40,23 @@ export default async function ShopRentalPage({
   const t = await getTranslations("rental");
   const today = creditDayOf(new Date(), "00:00");
   const maxDate = addDays(today, 30);
-  const availability = await new ListRentalAvailabilityUseCase(
-    container.shopRepository,
-    container.rentalRepository,
-  ).execute({ shopId: shop.id, date: date ?? null });
+  const now = new Date();
+  const [availability, myBookings] = await Promise.all([
+    new ListRentalAvailabilityUseCase(
+      container.shopRepository,
+      container.rentalRepository,
+    ).execute({ shopId: shop.id, date: date ?? null, now }),
+    new GetCustomerRentalBookingsUseCase(
+      container.shopRepository,
+      container.customerDeviceRepository,
+      container.rentalRepository,
+    ).execute(slug, await getMemberToken(slug), now),
+  ]);
+  const canCancelIds = myBookings
+    ? [...myBookings.upcoming, ...myBookings.history]
+        .filter((b) => canCustomerCancelBooking(b, now))
+        .map((b) => b.id)
+    : [];
 
   const formResources = availability.resources.map((r) => ({
     id: r.resource.id,
@@ -54,6 +71,16 @@ export default async function ShopRentalPage({
         <h1 className="text-xl font-bold text-foreground">{t("publicTitle")}</h1>
         <p className="mt-0.5 text-sm text-muted">{t("publicSubtitle")}</p>
       </div>
+
+      {myBookings &&
+        (myBookings.upcoming.length > 0 || myBookings.history.length > 0) && (
+          <CustomerRentalBookings
+            slug={slug}
+            upcoming={myBookings.upcoming}
+            history={myBookings.history}
+            canCancelIds={canCancelIds}
+          />
+        )}
 
       <Card className="flex flex-col gap-3">
         <h2 className="text-base font-semibold text-foreground">

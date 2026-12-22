@@ -153,6 +153,20 @@ export interface IRentalRepository {
     shopId: string,
     opts?: ListRentalBookingsOpts,
   ): Promise<RentalBookingView[]>;
+  /** Bookings of one customer (member self-service), newest start first. */
+  listBookingsByCustomer(
+    shopId: string,
+    customerId: string,
+    opts?: ListRentalBookingsOpts,
+  ): Promise<RentalBookingView[]>;
+  /**
+   * `booked` bookings starting in [fromISO, toISO) across all shops, for the
+   * reminder cron. Includes resource name/kind, oldest start first.
+   */
+  listBookingsForReminder(
+    fromISO: string,
+    toISO: string,
+  ): Promise<RentalBookingView[]>;
   /** Move a `booked` booking to cancelled / no_show (fails if already handled). */
   updateBookingStatus(
     shopId: string,

@@ -1,8 +1,10 @@
 import Link from "next/link";
 import {
   Bell,
+  CalendarClock,
   CheckCircle2,
   CreditCard,
+  Gamepad2,
   MailCheck,
   MessageSquare,
   MapPinned,
@@ -32,6 +34,8 @@ const ICONS: Record<NotificationType, LucideIcon> = {
   shop_received_review: Star,
   lead_follow_up_due: MapPinned,
   credit_tab_overdue: Receipt,
+  rental_booking_created: Gamepad2,
+  rental_booking_reminder: CalendarClock,
   security_alert: ShieldAlert,
 };
 

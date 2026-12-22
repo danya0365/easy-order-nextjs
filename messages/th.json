@@ -3077,7 +3077,14 @@
     "publicSuccessDesc": "{resource} วันที่ {date} เวลา {start}–{end} · ชำระเงินที่ร้าน",
     "publicBookAnother": "จองอีกครั้ง",
     "publicPerHour": "/ชม.",
-    "publicMinimum": "ขั้นต่ำ {minutes} นาที"
+    "publicMinimum": "ขั้นต่ำ {minutes} นาที",
+    "myBookingsTitle": "การจองของฉัน",
+    "myBookingsUpcoming": "กำลังจะมาถึง",
+    "myBookingsHistory": "ประวัติการจอง",
+    "myBookingCancel": "ยกเลิกการจองนี้",
+    "myBookingCancelConfirm": "ยืนยันยกเลิกการจองนี้?",
+    "myBookingCancelledToast": "ยกเลิกการจองแล้ว",
+    "publicManageHint": "ดูหรือยกเลิกการจองได้ที่หัวข้อ \"การจองของฉัน\" ด้านบน"
   },
   "pos": {
     "pageTitle": "ขายหน้าร้าน (POS)",

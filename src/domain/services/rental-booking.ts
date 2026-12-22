@@ -5,6 +5,8 @@
 export const RENTAL_BOOKING_MIN_MINUTES = 30;
 export const RENTAL_BOOKING_MAX_MINUTES = 480;
 export const RENTAL_BOOKING_MAX_ADVANCE_DAYS = 30;
+/** Cron reminder window: bookings starting within this many minutes get a heads-up. */
+export const RENTAL_BOOKING_REMINDER_WINDOW_MINUTES = 24 * 60;
 
 export interface BookingWindowInput {
   startsAt: string;
@@ -99,4 +101,15 @@ export function effectiveSessionEnd(
   return plannedMs > nowMs
     ? plannedMs
     : nowMs + session.minimumMinutesSnapshot * 60_000;
+}
+
+/** A customer may self-cancel only a still-`booked` slot that hasn't started. */
+export function canCustomerCancelBooking(
+  booking: { status: string; startsAt: string },
+  now: Date,
+): boolean {
+  return (
+    booking.status === "booked" &&
+    Date.parse(booking.startsAt) > now.getTime()
+  );
 }

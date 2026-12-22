@@ -40,7 +40,7 @@ Pairs with [`.env.example`](../.env.example) (every variable is documented there
 
 ## 4. Cron (Vercel Hobby = 1 schedule)
 - [`vercel.json`](../vercel.json) defines a single cron → `GET /api/cron`, a dispatcher that runs every enabled job in one pass (currently `lead-follow-ups` + `cleanup`).
-- Toggle a job with env: `CRON_LEAD_FOLLOWUPS` / `CRON_CLEANUP` = `off`/`false`/`0` (unset = on).
+- Toggle a job with env: `CRON_LEAD_FOLLOWUPS` / `CRON_RENTAL_REMINDERS` / `CRON_CLEANUP` = `off`/`false`/`0` (unset = on).
 - **After upgrading** to a plan with multiple crons: add `/api/cron?job=<id>` entries on their own schedules and disable them from the run-all via env. No code change needed.
 
 ## 5. Post-deploy verification

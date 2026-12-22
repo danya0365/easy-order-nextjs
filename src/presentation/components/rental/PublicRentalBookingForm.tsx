@@ -30,6 +30,7 @@ interface BookingSuccess {
   startsAt: string;
   endsAt: string;
   durationMinutes: number;
+  memberLinked?: boolean;
 }
 
 export function PublicRentalBookingForm({
@@ -77,7 +78,7 @@ export function PublicRentalBookingForm({
         toast.error(res.error ?? t("errors.invalid_input"));
         return;
       }
-      setSuccess(res.booking);
+      setSuccess({ ...res.booking, memberLinked: res.memberLinked });
       setCustomerName("");
       setCustomerPhone("");
       setNote("");
@@ -100,6 +101,9 @@ export function PublicRentalBookingForm({
             end: formatTime(success.endsAt),
           })}
         </p>
+        {success.memberLinked && (
+          <p className="text-xs text-muted">{t("publicManageHint")}</p>
+        )}
         <Button
           size="sm"
           variant="outline"

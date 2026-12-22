@@ -13,6 +13,8 @@ export const NOTIFICATION_TYPES = [
   "shop_received_review",
   "lead_follow_up_due",
   "credit_tab_overdue",
+  "rental_booking_created",
+  "rental_booking_reminder",
   "security_alert",
 ] as const;
 

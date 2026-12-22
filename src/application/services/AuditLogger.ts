@@ -103,6 +103,7 @@ export const AUDIT_ACTIONS = {
   rentalBookingCheckedIn: "rental_booking_checked_in",
   rentalBookingCancelled: "rental_booking_cancelled",
   rentalBookingNoShow: "rental_booking_no_show",
+  rentalBookingCustomerCancelled: "rental_booking_customer_cancelled",
   posCheckout: "pos_checkout",
   posPaymentRecorded: "pos_payment_recorded",
   posRefunded: "pos_refunded",
