@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Gamepad2,
   Gift,
   History,
   Megaphone,
@@ -23,7 +24,8 @@ type NavLabelKey =
   | "navShopOrders"
   | "navPrint"
   | "navLoyalty"
-  | "navPromotions";
+  | "navPromotions"
+  | "navRental";
 
 interface Tab {
   href: string;
@@ -48,11 +50,13 @@ const TAB_CLASS =
 export function ShopTabBar({
   slug,
   showPrint = false,
+  showRental = false,
   showLoyalty = false,
   showPromotions = false,
 }: {
   slug: string;
   showPrint?: boolean;
+  showRental?: boolean;
   showLoyalty?: boolean;
   showPromotions?: boolean;
 }) {
@@ -91,6 +95,16 @@ export function ShopTabBar({
       icon: Printer,
       active: (p) =>
         p === `${base}/print` || p.startsWith(`${base}/print/`),
+    });
+  }
+
+  if (showRental) {
+    tabs.push({
+      href: `${base}/rental`,
+      label: "navRental",
+      icon: Gamepad2,
+      active: (p) =>
+        p === `${base}/rental` || p.startsWith(`${base}/rental/`),
     });
   }
 

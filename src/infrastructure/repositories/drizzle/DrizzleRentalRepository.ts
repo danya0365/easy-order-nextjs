@@ -1,16 +1,21 @@
 import "server-only";
 
-import { and, asc, desc, eq, isNull, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, inArray, lt } from "drizzle-orm";
+import { effectiveSessionEnd } from "@/src/domain/services/rental-booking";
 import { db, schema } from "@/src/infrastructure/db/client";
 import type {
+  RentalBooking,
+  RentalBookingView,
   RentalResource,
   RentalSession,
   RentalSessionView,
 } from "@/src/domain/entities";
 import type {
+  CreateRentalBookingInput,
   CreateRentalResourceInput,
   FinishRentalSessionInput,
   IRentalRepository,
+  ListRentalBookingsOpts,
   ListRentalSessionsOpts,
   StartRentalSessionInput,
   UpdateRentalResourceInput,
@@ -18,6 +23,7 @@ import type {
 
 type ResourceRow = typeof schema.rentalResources.$inferSelect;
 type SessionRow = typeof schema.rentalSessions.$inferSelect;
+type BookingRow = typeof schema.rentalBookings.$inferSelect;
 
 function toResource(r: ResourceRow): RentalResource {
   return {
@@ -59,6 +65,27 @@ function toSession(r: SessionRow): RentalSession {
     note: r.note ?? null,
     orderId: r.orderId ?? null,
     performedBy: r.performedBy ?? null,
+    createdAt: r.createdAt,
+    updatedAt: r.updatedAt,
+  };
+}
+
+function toBooking(r: BookingRow): RentalBooking {
+  return {
+    id: r.id,
+    shopId: r.shopId,
+    resourceId: r.resourceId,
+    customerId: r.customerId ?? null,
+    customerName: r.customerName,
+    customerPhone: r.customerPhone,
+    startsAt: r.startsAt,
+    endsAt: r.endsAt,
+    durationMinutes: r.durationMinutes,
+    status: r.status,
+    note: r.note ?? null,
+    sessionId: r.sessionId ?? null,
+    createdBy: r.createdBy ?? null,
+    updatedBy: r.updatedBy ?? null,
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
   };
@@ -447,5 +474,188 @@ export class DrizzleRentalRepository implements IRentalRepository {
           eq(schema.rentalSessions.orderId, orderId),
         ),
       );
+  }
+
+  async createBooking(input: CreateRentalBookingInput): Promise<RentalBooking> {
+    const startMs = Date.parse(input.startsAt);
+    const endMs = Date.parse(input.endsAt);
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) {
+      throw new Error("เวลาที่จองไม่ถูกต้อง");
+    }
+    return db.transaction(async (tx) => {
+      const [resource] = await tx
+        .select()
+        .from(schema.rentalResources)
+        .where(
+          and(
+            eq(schema.rentalResources.shopId, input.shopId),
+            eq(schema.rentalResources.id, input.resourceId),
+          ),
+        )
+        .limit(1);
+      if (!resource) throw new Error("ไม่พบเครื่องให้เช่า");
+      if (!resource.isActive) throw new Error("เครื่องนี้ปิดให้บริการอยู่");
+
+      const [overlappingBooking] = await tx
+        .select({ id: schema.rentalBookings.id })
+        .from(schema.rentalBookings)
+        .where(
+          and(
+            eq(schema.rentalBookings.shopId, input.shopId),
+            eq(schema.rentalBookings.resourceId, input.resourceId),
+            eq(schema.rentalBookings.status, "booked"),
+            lt(schema.rentalBookings.startsAt, input.endsAt),
+            gt(schema.rentalBookings.endsAt, input.startsAt),
+          ),
+        )
+        .limit(1);
+      if (overlappingBooking) throw new Error("ช่วงเวลานี้ถูกจองแล้ว");
+
+      const [activeSession] = await tx
+        .select()
+        .from(schema.rentalSessions)
+        .where(
+          and(
+            eq(schema.rentalSessions.shopId, input.shopId),
+            eq(schema.rentalSessions.resourceId, input.resourceId),
+            eq(schema.rentalSessions.status, "active"),
+          ),
+        )
+        .limit(1);
+      if (activeSession) {
+        const sessionStart = Date.parse(activeSession.startedAt);
+        const sessionEnd = effectiveSessionEnd(
+          activeSession,
+          input.now ?? new Date(),
+        );
+        if (sessionStart < endMs && startMs < sessionEnd) {
+          throw new Error("เครื่องนี้กำลังถูกใช้งานในช่วงเวลานี้");
+        }
+      }
+
+      const [row] = await tx
+        .insert(schema.rentalBookings)
+        .values({
+          shopId: input.shopId,
+          resourceId: input.resourceId,
+          customerId: input.customerId ?? null,
+          customerName: input.customerName,
+          customerPhone: input.customerPhone,
+          startsAt: input.startsAt,
+          endsAt: input.endsAt,
+          durationMinutes: input.durationMinutes,
+          status: "booked",
+          note: input.note ?? null,
+          createdBy: input.createdBy ?? null,
+        })
+        .returning();
+      return toBooking(row);
+    });
+  }
+
+  async findBookingById(
+    shopId: string,
+    id: string,
+  ): Promise<RentalBooking | null> {
+    const r = await db.query.rentalBookings.findFirst({
+      where: and(
+        eq(schema.rentalBookings.shopId, shopId),
+        eq(schema.rentalBookings.id, id),
+      ),
+    });
+    return r ? toBooking(r) : null;
+  }
+
+  async listBookingsByShop(
+    shopId: string,
+    opts: ListRentalBookingsOpts = {},
+  ): Promise<RentalBookingView[]> {
+    const limit = Math.min(500, Math.max(1, opts.limit ?? 200));
+    const conditions = [eq(schema.rentalBookings.shopId, shopId)];
+    if (opts.resourceId) {
+      conditions.push(eq(schema.rentalBookings.resourceId, opts.resourceId));
+    }
+    if (opts.statuses && opts.statuses.length > 0) {
+      conditions.push(inArray(schema.rentalBookings.status, opts.statuses));
+    }
+    if (opts.fromISO && opts.toISO) {
+      conditions.push(
+        lt(schema.rentalBookings.startsAt, opts.toISO),
+        gt(schema.rentalBookings.endsAt, opts.fromISO),
+      );
+    }
+    const rows = await db
+      .select({
+        booking: schema.rentalBookings,
+        resourceName: schema.rentalResources.name,
+        resourceKind: schema.rentalResources.kind,
+      })
+      .from(schema.rentalBookings)
+      .innerJoin(
+        schema.rentalResources,
+        eq(schema.rentalBookings.resourceId, schema.rentalResources.id),
+      )
+      .where(and(...conditions))
+      .orderBy(desc(schema.rentalBookings.startsAt))
+      .limit(limit);
+    return rows.map((r) => ({
+      ...toBooking(r.booking),
+      resourceName: r.resourceName,
+      resourceKind: r.resourceKind,
+    }));
+  }
+
+  async updateBookingStatus(
+    shopId: string,
+    id: string,
+    status: "cancelled" | "no_show",
+    opts: { updatedBy?: string | null } = {},
+  ): Promise<RentalBooking> {
+    const [r] = await db
+      .update(schema.rentalBookings)
+      .set({
+        status,
+        updatedBy: opts.updatedBy ?? null,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(
+        and(
+          eq(schema.rentalBookings.shopId, shopId),
+          eq(schema.rentalBookings.id, id),
+          eq(schema.rentalBookings.status, "booked"),
+        ),
+      )
+      .returning();
+    if (!r) {
+      const existing = await this.findBookingById(shopId, id);
+      if (!existing) throw new Error("ไม่พบการจอง");
+      throw new Error("การจองนี้ถูกดำเนินการไปแล้ว");
+    }
+    return toBooking(r);
+  }
+
+  async attachBookingSession(
+    shopId: string,
+    id: string,
+    sessionId: string,
+    opts: { updatedBy?: string | null } = {},
+  ): Promise<RentalBooking | null> {
+    const [r] = await db
+      .update(schema.rentalBookings)
+      .set({
+        status: "seated",
+        sessionId,
+        updatedBy: opts.updatedBy ?? null,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(
+        and(
+          eq(schema.rentalBookings.shopId, shopId),
+          eq(schema.rentalBookings.id, id),
+          eq(schema.rentalBookings.status, "booked"),
+        ),
+      )
+      .returning();
+    return r ? toBooking(r) : null;
   }
 }

@@ -649,6 +649,45 @@ export interface RentalSessionView extends RentalSession {
   resourceKind: RentalResourceKind;
 }
 
+export type RentalBookingStatus = "booked" | "seated" | "cancelled" | "no_show";
+
+/** A customer's advance booking for a rentable resource (times are UTC ISO). */
+export interface RentalBooking {
+  id: string;
+  shopId: string;
+  resourceId: string;
+  customerId: string | null;
+  customerName: string;
+  customerPhone: string;
+  startsAt: string;
+  endsAt: string;
+  durationMinutes: number;
+  status: RentalBookingStatus;
+  note: string | null;
+  sessionId: string | null;
+  createdBy: string | null;
+  updatedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RentalBookingView extends RentalBooking {
+  resourceName: string;
+  resourceKind: RentalResourceKind;
+}
+
+/** One busy interval on the public availability view (no customer PII). */
+export interface RentalBusyInterval {
+  startsAt: string;
+  endsAt: string;
+  kind: "booking" | "session";
+}
+
+export interface RentalResourceAvailability {
+  resource: RentalResource;
+  busy: RentalBusyInterval[];
+}
+
 // --- Ordering domain (menu + orders) ---
 
 export type OrderStatus =

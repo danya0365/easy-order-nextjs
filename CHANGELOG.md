@@ -5,6 +5,36 @@
 
 ## [Unreleased]
 
+### Added
+- **จอง/คิวเครื่องเช่าล่วงหน้า + หน้าเช็คเครื่องว่างฝั่งลูกค้า (Phase 5)** — ลูกค้าเปิด
+  `/s/[slug]/rental` ดูตารางเครื่องว่างรายวัน (แสดงเฉพาะช่วงเวลาที่ไม่ว่าง ไม่มีข้อมูลลูกค้า)
+  และจองล่วงหน้าได้ไม่เกิน 30 วัน (30–480 นาที, ชำระเงินที่ร้าน) · ร้านจัดการคิวจองที่
+  `/shop/rental/bookings` — สร้างการจองหน้าร้าน เช็คอินเพื่อเริ่มจับเวลา (ผูก `sessionId`),
+  ยกเลิก หรือบันทึกไม่มา · เพิ่มแท็บ "ให้เช่า (PS5)" ในแถบนำทางลูกค้าและปุ่มทางเข้าในหน้าแรกของร้าน.
+
+### Technical
+- schema migration `0046`: `rental_bookings` (shop/resource/customer, UTC window, status
+  `booked|seated|cancelled|no_show`, optional `session_id`, created/updated by).
+- `domain/services/rental-booking.ts`: half-open overlap check, booking window validation
+  (future, 30–480 min, ≤30 days), effective session end for overrun sessions + unit tests.
+- `DrizzleRentalRepository`: transactional `createBooking` (resource active + overlap with
+  `booked` bookings and active sessions), `listBookingsByShop`, `updateBookingStatus`,
+  `attachBookingSession`; `IRentalRepository` extended.
+- use cases: `CreateRentalBookingUseCase` (validates window/name/phone, optional customer link),
+  `ListRentalAvailabilityUseCase` (public busy intervals, PII stripped),
+  `ListShopRentalBookingsUseCase`, `CheckInRentalBookingUseCase`, `CancelRentalBookingUseCase`;
+  new error codes `slot_taken`/`slot_unavailable`.
+- actions: `createRentalBookingAction`, `checkInRentalBookingAction`, `cancelRentalBookingAction`
+  (shop, `requireShopWrite` + `guardRentalWrite` + audit) and public
+  `createPublicRentalBookingAction` (slug lookup, rate-limited 10/10min per shop+IP).
+- UI: `/shop/rental/bookings` + `RentalBookingsManager`, `/s/[slug]/rental` +
+  `PublicRentalBookingForm`, link from `/shop/rental`, `ShopTabBar` rental tab gated by
+  `isRentalEffective`, customer home CTA, i18n `rental` keys (`rental` added to
+  `shopCustomer` client namespaces).
+- integration tests `rental-booking.integration.test.ts`: create/overlap/adjacent/other-resource,
+  active-session conflict, availability hides PII, check-in → session, cancel/no-show,
+  upcoming/history split, tenant isolation, customer linking.
+
 ## [0.11.0] - 2026-12-22
 
 ### Added

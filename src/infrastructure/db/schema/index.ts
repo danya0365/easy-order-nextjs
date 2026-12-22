@@ -48,5 +48,6 @@ export * from "./print-pricing";
 export * from "./products";
 export * from "./inventory";
 export * from "./rental";
+export * from "./rental-bookings";
 export * from "./pos-shifts";
 export * from "./order-payments";

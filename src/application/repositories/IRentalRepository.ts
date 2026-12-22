@@ -1,4 +1,7 @@
 import type {
+  RentalBooking,
+  RentalBookingStatus,
+  RentalBookingView,
   RentalResource,
   RentalResourceKind,
   RentalSession,
@@ -48,6 +51,30 @@ export interface FinishRentalSessionInput {
   durationMinutes: number;
   chargeSatang: number;
   performedBy?: string | null;
+}
+
+export interface CreateRentalBookingInput {
+  shopId: string;
+  resourceId: string;
+  customerId?: string | null;
+  customerName: string;
+  customerPhone: string;
+  startsAt: string;
+  endsAt: string;
+  durationMinutes: number;
+  note?: string | null;
+  createdBy?: string | null;
+  /** Server clock (tests pass a fixed instant). */
+  now?: Date;
+}
+
+export interface ListRentalBookingsOpts {
+  /** When both fromISO and toISO are given, returns bookings overlapping the range. */
+  fromISO?: string;
+  toISO?: string;
+  statuses?: RentalBookingStatus[];
+  resourceId?: string;
+  limit?: number;
 }
 
 export interface ListRentalSessionsOpts {
@@ -111,4 +138,33 @@ export interface IRentalRepository {
   ): Promise<RentalSession | null>;
   /** Undo `attachOrder` when a later settlement step failed. */
   detachOrder(shopId: string, id: string, orderId: string): Promise<void>;
+
+  // --- Advance bookings ---
+
+  /**
+   * Insert a booking atomically: verifies the resource belongs to the shop and
+   * is active, then rejects if the slot overlaps a live booking or an active
+   * session on the same resource.
+   */
+  createBooking(input: CreateRentalBookingInput): Promise<RentalBooking>;
+  findBookingById(shopId: string, id: string): Promise<RentalBooking | null>;
+  /** Bookings with resource name/kind, newest start first. */
+  listBookingsByShop(
+    shopId: string,
+    opts?: ListRentalBookingsOpts,
+  ): Promise<RentalBookingView[]>;
+  /** Move a `booked` booking to cancelled / no_show (fails if already handled). */
+  updateBookingStatus(
+    shopId: string,
+    id: string,
+    status: Extract<RentalBookingStatus, "cancelled" | "no_show">,
+    opts?: { updatedBy?: string | null },
+  ): Promise<RentalBooking>;
+  /** Link a started session to its booking; null when the booking was already handled. */
+  attachBookingSession(
+    shopId: string,
+    id: string,
+    sessionId: string,
+    opts?: { updatedBy?: string | null },
+  ): Promise<RentalBooking | null>;
 }

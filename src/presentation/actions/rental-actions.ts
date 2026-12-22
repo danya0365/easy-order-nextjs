@@ -8,6 +8,7 @@ import { container } from "@/src/infrastructure/di/container";
 import { requireShopWrite } from "@/src/infrastructure/auth/session";
 import { getClientIp } from "@/src/presentation/lib/request-ip";
 import { bahtToSatang } from "@/src/presentation/lib/money";
+import { bangkokLocalToIso } from "@/src/presentation/lib/bangkok-time";
 import { AUDIT_ACTIONS } from "@/src/application/services/AuditLogger";
 import { UpdateRentalModuleSettingsUseCase } from "@/src/application/use-cases/rental/UpdateRentalModuleSettingsUseCase";
 import { CreateRentalResourceUseCase } from "@/src/application/use-cases/rental/CreateRentalResourceUseCase";
@@ -17,6 +18,9 @@ import { ExtendRentalSessionUseCase } from "@/src/application/use-cases/rental/E
 import { StopRentalSessionUseCase } from "@/src/application/use-cases/rental/StopRentalSessionUseCase";
 import { CancelRentalSessionUseCase } from "@/src/application/use-cases/rental/CancelRentalSessionUseCase";
 import { SettleRentalSessionUseCase } from "@/src/application/use-cases/rental/SettleRentalSessionUseCase";
+import { CreateRentalBookingUseCase } from "@/src/application/use-cases/rental/CreateRentalBookingUseCase";
+import { CheckInRentalBookingUseCase } from "@/src/application/use-cases/rental/CheckInRentalBookingUseCase";
+import { CancelRentalBookingUseCase } from "@/src/application/use-cases/rental/CancelRentalBookingUseCase";
 import { EarnPointsFromOrderUseCase } from "@/src/application/use-cases/loyalty/EarnPointsFromOrderUseCase";
 import {
   RentalServiceError,
@@ -35,6 +39,9 @@ export interface RentalActionState {
 async function rentalErrorMessage(e: unknown): Promise<string> {
   const t = await getTranslations("rental");
   if (e instanceof RentalServiceError) {
+    if (e.code === "invalid_input" && e.message && e.message !== e.code) {
+      return e.message;
+    }
     return t(`errors.${e.code as RentalErrorCode}`);
   }
   return e instanceof Error ? e.message : t("errors.invalid_input");
@@ -488,6 +495,165 @@ export async function settleRentalSessionAction(input: {
     revalidatePath("/shop/rental");
     revalidatePath("/shop/orders");
     return { success: "saved", orderId: result.order?.id };
+  } catch (e) {
+    return { error: await rentalErrorMessage(e) };
+  }
+}
+
+const bookingFormSchema = z.object({
+  resourceId: z.string().min(1),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  time: z.string().regex(/^\d{2}:\d{2}$/),
+  durationMinutes: z.number().int().min(30).max(480),
+  customerName: z.string().trim().min(1).max(80),
+  customerPhone: z.string().trim().min(1).max(30),
+  note: z.string().trim().max(300).optional().nullable(),
+});
+
+export type RentalBookingFormActionInput = z.infer<typeof bookingFormSchema>;
+
+/** Shop: create an advance booking for a customer (walk-in / phone booking). */
+export async function createRentalBookingAction(
+  input: RentalBookingFormActionInput,
+): Promise<RentalActionState & { bookingId?: string }> {
+  const t = await getTranslations("rental");
+  const parsed = bookingFormSchema.safeParse(input);
+  if (!parsed.success) return { error: t("errors.invalid_input") };
+  const p = parsed.data;
+  const startsAt = bangkokLocalToIso(`${p.date}T${p.time}`);
+  if (!startsAt) return { error: t("errors.invalid_input") };
+  if (!isValidThaiPhone(p.customerPhone)) {
+    return { error: t("errors.invalid_input") };
+  }
+  try {
+    const { actor, shopId } = await requireShopWrite();
+    if (!(await guardRentalWrite(shopId, actor.id))) {
+      return { error: t("errors.rate_limited") };
+    }
+    const normalizedPhone = normalizePhone(p.customerPhone);
+    const booking = await new CreateRentalBookingUseCase(
+      container.shopRepository,
+      container.rentalRepository,
+      container.customerRepository,
+    ).execute({
+      shopId,
+      resourceId: p.resourceId,
+      customerName: p.customerName,
+      customerPhone: normalizedPhone,
+      startsAt,
+      durationMinutes: p.durationMinutes,
+      note: p.note || null,
+      createdBy: actor.id,
+      linkCustomer: true,
+    });
+    await container.auditLogger.record({
+      actorUserId: actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.rentalBookingCreated,
+      targetType: "rental_booking",
+      targetId: booking.id,
+      shopId,
+      ip: await getClientIp(),
+      metadata: {
+        resourceId: booking.resourceId,
+        startsAt: booking.startsAt,
+        endsAt: booking.endsAt,
+        durationMinutes: booking.durationMinutes,
+      },
+    });
+    revalidatePath("/shop/rental");
+    revalidatePath("/shop/rental/bookings");
+    return { success: "saved", bookingId: booking.id };
+  } catch (e) {
+    return { error: await rentalErrorMessage(e) };
+  }
+}
+
+/** Shop: check a booked customer in and start the live rental session. */
+export async function checkInRentalBookingAction(
+  bookingId: string,
+): Promise<RentalActionState & { sessionId?: string }> {
+  const t = await getTranslations("rental");
+  const parsed = z.string().min(1).safeParse(bookingId);
+  if (!parsed.success) return { error: t("errors.invalid_input") };
+  try {
+    const { actor, shopId } = await requireShopWrite();
+    if (!(await guardRentalWrite(shopId, actor.id))) {
+      return { error: t("errors.rate_limited") };
+    }
+    const result = await new CheckInRentalBookingUseCase(
+      container.shopRepository,
+      container.rentalRepository,
+    ).execute({
+      shopId,
+      bookingId: parsed.data,
+      performedBy: actor.id,
+    });
+    await container.auditLogger.record({
+      actorUserId: actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.rentalBookingCheckedIn,
+      targetType: "rental_booking",
+      targetId: result.booking.id,
+      shopId,
+      ip: await getClientIp(),
+      metadata: {
+        resourceId: result.booking.resourceId,
+        sessionId: result.session.id,
+      },
+    });
+    revalidatePath("/shop/rental");
+    revalidatePath("/shop/rental/bookings");
+    return { success: "saved", sessionId: result.session.id };
+  } catch (e) {
+    return { error: await rentalErrorMessage(e) };
+  }
+}
+
+/** Shop: cancel a booking or mark it as a no-show. */
+export async function cancelRentalBookingAction(
+  bookingId: string,
+  opts: { noShow?: boolean } = {},
+): Promise<RentalActionState> {
+  const t = await getTranslations("rental");
+  const parsed = z
+    .object({ bookingId: z.string().min(1), noShow: z.boolean().optional() })
+    .safeParse({ bookingId, noShow: opts.noShow });
+  if (!parsed.success) return { error: t("errors.invalid_input") };
+  try {
+    const { actor, shopId } = await requireShopWrite();
+    if (!(await guardRentalWrite(shopId, actor.id))) {
+      return { error: t("errors.rate_limited") };
+    }
+    const status = parsed.data.noShow ? "no_show" : "cancelled";
+    const booking = await new CancelRentalBookingUseCase(
+      container.shopRepository,
+      container.rentalRepository,
+    ).execute({
+      shopId,
+      bookingId: parsed.data.bookingId,
+      status,
+      performedBy: actor.id,
+    });
+    await container.auditLogger.record({
+      actorUserId: actor.id,
+      actorRole: actor.role,
+      action: parsed.data.noShow
+        ? AUDIT_ACTIONS.rentalBookingNoShow
+        : AUDIT_ACTIONS.rentalBookingCancelled,
+      targetType: "rental_booking",
+      targetId: booking.id,
+      shopId,
+      ip: await getClientIp(),
+      metadata: {
+        resourceId: booking.resourceId,
+        startsAt: booking.startsAt,
+        status: booking.status,
+      },
+    });
+    revalidatePath("/shop/rental");
+    revalidatePath("/shop/rental/bookings");
+    return { success: "saved" };
   } catch (e) {
     return { error: await rentalErrorMessage(e) };
   }

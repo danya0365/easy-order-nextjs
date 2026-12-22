@@ -21,7 +21,7 @@ export const GROUP_NAMESPACES = {
     "menu", "menuBulk", "menuOptions", "order", "pos", "print", "promote", "promotions", "publicMenu", "qrHub", "rental", "retail", "reviews", "rider", "shift", "shop", "shopPages",
     "tabs",
   ],
-  shopCustomer: ["loyalty", "map", "menuOptions", "order", "print", "publicMenu", "reviews", "shop", "shopPages"],
+  shopCustomer: ["loyalty", "map", "menuOptions", "order", "print", "publicMenu", "rental", "reviews", "shop", "shopPages"],
   staff: ["auth", "channels", "customerDetail", "customersCrm", "loyalty", "order", "pos", "retail", "shift", "shop", "shopPages", "tabs"],
 } as const;
 

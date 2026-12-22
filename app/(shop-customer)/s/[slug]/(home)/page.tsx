@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BookOpen, History, Printer, UtensilsCrossed, PauseCircle, Pencil, ShoppingBag, Smartphone } from "lucide-react";
+import { BookOpen, Gamepad2, History, Printer, UtensilsCrossed, PauseCircle, Pencil, ShoppingBag, Smartphone } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { container } from "@/src/infrastructure/di/container";
@@ -25,6 +25,7 @@ import {
   isStampCardOn,
 } from "@/src/domain/services/loyalty-gates";
 import { isPrintEffective } from "@/src/domain/services/print-gates";
+import { isRentalEffective } from "@/src/domain/services/rental-gates";
 import { GetCustomerStampCardUseCase } from "@/src/application/use-cases/loyalty/GetCustomerStampCardUseCase";
 import { GetRecommendedMenuUseCase } from "@/src/application/use-cases/menu/GetRecommendedMenuUseCase";
 import { shopBySlug, shopImages } from "@/src/infrastructure/request/shop-lookups";
@@ -125,6 +126,7 @@ export default async function CustomerShopPage({
   const showStamp = isStampCardOn(shop);
   const showPoints = isSpendPointsOn(shop);
   const showPrint = isPrintEffective(shop);
+  const showRental = isRentalEffective(shop);
   let stampView: Awaited<
     ReturnType<GetCustomerStampCardUseCase["byCustomerId"]>
   > = null;
@@ -176,6 +178,16 @@ export default async function CustomerShopPage({
         >
           <Printer className="size-5" />
           {t("printCta")}
+        </Link>
+      )}
+
+      {showRental && (
+        <Link
+          href={`/s/${slug}/rental`}
+          className="flex items-center justify-center gap-2 rounded-2xl border border-brand-300 bg-card px-4 py-3.5 text-base font-bold text-brand-700 shadow-sm transition hover:bg-brand-50"
+        >
+          <Gamepad2 className="size-5" />
+          {t("rentalCta")}
         </Link>
       )}
 

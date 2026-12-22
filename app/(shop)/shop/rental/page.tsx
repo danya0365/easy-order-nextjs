@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Settings, SlidersHorizontal } from "lucide-react";
+import { CalendarDays, Settings, SlidersHorizontal } from "lucide-react";
 
 import { requireShopAccess } from "@/src/infrastructure/auth/session";
 import { container } from "@/src/infrastructure/di/container";
@@ -33,6 +33,13 @@ export default async function ShopRentalPage() {
           <p className="mt-0.5 text-sm text-muted">{t("boardSubtitle")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/shop/rental/bookings"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm font-medium text-foreground transition hover:bg-muted-surface"
+          >
+            <CalendarDays className="size-4" />
+            {t("bookingsLink")}
+          </Link>
           <Link
             href="/shop/rental/resources"
             className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm font-medium text-foreground transition hover:bg-muted-surface"

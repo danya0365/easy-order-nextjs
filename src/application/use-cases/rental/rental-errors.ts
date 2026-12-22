@@ -10,6 +10,8 @@ export type RentalErrorCode =
   | "already_settled"
   | "tab_denied"
   | "promptpay_unavailable"
+  | "slot_taken"
+  | "slot_unavailable"
   | "invalid_transition";
 
 export class RentalServiceError extends Error {
