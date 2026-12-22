@@ -19,6 +19,7 @@ export type NotificationType =
   | "contact_request"
   | "contact_resolved"
   | "new_order"
+  | "low_stock"
   | "shop_received_review"
   | "lead_follow_up_due"
   | "credit_tab_overdue"
@@ -222,6 +223,10 @@ export interface Shop {
   printAllowedByAdmin: boolean;
   /** Shop toggle for the document printing service. Effective = allowed && enabled. */
   printEnabled: boolean;
+  /** Platform admin allow-list for the retail (drinks/snacks) module. */
+  retailAllowedByAdmin: boolean;
+  /** Shop toggle for the retail module. Effective = allowed && enabled. */
+  retailEnabled: boolean;
   /** Stamp-card kind toggle (requires effective module). */
   stampCardEnabled: boolean;
   /** Spend-points kind toggle (requires effective module). */
@@ -326,6 +331,56 @@ export interface Session {
   createdAt: string;
 }
 
+// --- Retail (drinks/snacks) + inventory ---
+
+export type InventoryMovementType =
+  | "purchase"
+  | "sale"
+  | "adjust"
+  | "waste"
+  | "return";
+
+export interface Product {
+  id: string;
+  shopId: string;
+  sku: string | null;
+  barcode: string | null;
+  name: string;
+  category: string;
+  /** Unit price in satang. */
+  priceSatang: number;
+  /** Optional cost per unit in satang (for margin reports). */
+  costSatang: number | null;
+  unit: string;
+  imageUrl: string | null;
+  isActive: boolean;
+  trackStock: boolean;
+  /** Denormalised current stock (synced with the movement ledger). */
+  stockQty: number;
+  lowStockThreshold: number;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InventoryMovement {
+  id: string;
+  shopId: string;
+  productId: string;
+  productNameSnapshot: string;
+  type: InventoryMovementType;
+  /** Signed quantity delta (+ restock/return, − sale/waste). */
+  qtyDelta: number;
+  balanceAfter: number;
+  unitCostSatang: number | null;
+  orderId: string | null;
+  orderItemId: string | null;
+  note: string | null;
+  performedBy: string | null;
+  idempotencyKey: string;
+  createdAt: string;
+}
+
 // --- Ordering domain (menu + orders) ---
 
 export type OrderStatus =
@@ -336,6 +391,8 @@ export type OrderStatus =
   | "cancelled";
 export type OrderPaymentMethod = "promptpay_qr" | "cash" | "tab";
 export type OrderPaymentStatus = "unpaid" | "paid";
+export type OrderSaleType = "food" | "retail" | "print" | "rental" | "mixed";
+export type OrderLineKind = "menu" | "product" | "print" | "rental";
 /** Where the order originated: kiosk self-serve, counter staff, or online web. */
 export type OrderChannel = "kiosk" | "counter" | "online";
 /** How the order reaches the customer. */
@@ -386,6 +443,12 @@ export interface OrderItem {
   unitPriceSatang: number;
   quantity: number;
   lineTotalSatang: number;
+  /** What kind of line this is (menu item / retail product / print / rental). */
+  lineKind: OrderLineKind;
+  /** Source row id for non-menu lines (product/print_job/rental_session). */
+  refId: string | null;
+  /** JSON snapshot of module-specific details (null = none). */
+  metadata: Record<string, unknown> | null;
   /** Per-unit loyalty bonus captured at order time (0 when no promo). */
   bonusPointsSnapshot: number;
   /** Chosen options snapshot (empty when none). Already included in unitPriceSatang. */
@@ -426,6 +489,8 @@ export interface Order {
   shopId: string;
   /** Per-shop daily running number, shown when calling the order. */
   orderNo: number;
+  /** What kind of sale this bill is (drinks/snacks vs food vs mixed). */
+  saleType: OrderSaleType;
   status: OrderStatus;
   paymentMethod: OrderPaymentMethod;
   paymentStatus: OrderPaymentStatus;

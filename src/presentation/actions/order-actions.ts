@@ -16,6 +16,7 @@ import { PlaceOrderUseCase } from "@/src/application/use-cases/order/PlaceOrderU
 import { AdvanceOrderStatusUseCase } from "@/src/application/use-cases/order/AdvanceOrderStatusUseCase";
 import { ConfirmOrderPaymentUseCase } from "@/src/application/use-cases/order/ConfirmOrderPaymentUseCase";
 import { SelfServeCompleteOrderUseCase } from "@/src/application/use-cases/order/SelfServeCompleteOrderUseCase";
+import { CheckLowStockNotificationsUseCase } from "@/src/application/use-cases/retail/CheckLowStockNotificationsUseCase";
 import { EarnPointsFromOrderUseCase } from "@/src/application/use-cases/loyalty/EarnPointsFromOrderUseCase";
 import { GenerateBindCodeUseCase } from "@/src/application/use-cases/member/GenerateBindCodeUseCase";
 import { AUDIT_ACTIONS } from "@/src/application/services/AuditLogger";
@@ -66,7 +67,8 @@ export interface PlaceOrderResult {
 /** Untrusted client cart → plain shape (ids as strings, bounded option lists). */
 function sanitizeCart(cart: PlaceOrderActionInput["cart"]) {
   return (Array.isArray(cart) ? cart : []).map((l) => ({
-    menuItemId: String(l?.menuItemId ?? ""),
+    menuItemId: l?.productId ? undefined : String(l?.menuItemId ?? ""),
+    productId: l?.productId ? String(l.productId) : undefined,
     quantity: Number(l?.quantity),
     optionChoiceIds: Array.isArray(l?.optionChoiceIds)
       ? l.optionChoiceIds.slice(0, 50).map((x) => String(x))
@@ -75,7 +77,12 @@ function sanitizeCart(cart: PlaceOrderActionInput["cart"]) {
 }
 
 export interface PlaceOrderActionInput {
-  cart: { menuItemId: string; quantity: number; optionChoiceIds?: string[] }[];
+  cart: {
+    menuItemId?: string;
+    productId?: string;
+    quantity: number;
+    optionChoiceIds?: string[];
+  }[];
   paymentMethod: OrderPaymentMethod;
   note?: string | null;
   /** Optional walk-in identity entered at checkout. */
@@ -448,6 +455,7 @@ export async function placeOrderForCustomerAction(
       container.menuOptionRepository,
       container.platformSettingsRepository,
       container.customerCreditRepository,
+      container.productRepository,
     ).execute({
       shopId,
       paymentMethod: input.paymentMethod,
@@ -463,6 +471,12 @@ export async function placeOrderForCustomerAction(
           : undefined,
       cart: sanitizeCart(input.cart),
     });
+
+    await new CheckLowStockNotificationsUseCase({
+      products: container.productRepository,
+      rateLimit: container.rateLimitRepository,
+      notificationService: container.notificationService,
+    }).execute(shopId);
 
     // Staff accountability: record who opened this counter order.
     await container.auditLogger.record({

@@ -44,6 +44,10 @@ import { DrizzlePrintJobRepository } from "@/src/infrastructure/repositories/dri
 import { DrizzlePrintFileRepository } from "@/src/infrastructure/repositories/drizzle/DrizzlePrintFileRepository";
 import type { IPrintJobRepository } from "@/src/application/repositories/IPrintJobRepository";
 import type { IPrintFileRepository } from "@/src/application/repositories/IPrintFileRepository";
+import { DrizzleProductRepository } from "@/src/infrastructure/repositories/drizzle/DrizzleProductRepository";
+import { DrizzleInventoryRepository } from "@/src/infrastructure/repositories/drizzle/DrizzleInventoryRepository";
+import type { IProductRepository } from "@/src/application/repositories/IProductRepository";
+import type { IInventoryRepository } from "@/src/application/repositories/IInventoryRepository";
 
 import type { IShopRepository } from "@/src/application/repositories/IShopRepository";
 import type { IShopCategoryRepository } from "@/src/application/repositories/IShopCategoryRepository";
@@ -158,6 +162,10 @@ class Container extends GenericContainer {
     new DrizzlePrintJobRepository();
   readonly printFileRepository: IPrintFileRepository =
     new DrizzlePrintFileRepository();
+  readonly productRepository: IProductRepository =
+    new DrizzleProductRepository();
+  readonly inventoryRepository: IInventoryRepository =
+    new DrizzleInventoryRepository();
   readonly memberSignupGuardRepository: IMemberSignupGuardRepository =
     new DrizzleMemberSignupGuardRepository();
   readonly adminLoginLinkRepository: IAdminLoginLinkRepository =

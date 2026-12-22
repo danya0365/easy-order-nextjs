@@ -16,6 +16,7 @@ import { OrderAccessQrCard } from "@/src/presentation/components/shop/OrderAcces
 import { LoyaltyModuleForm } from "@/src/presentation/components/loyalty/LoyaltyModuleForm";
 import { PromotionsModuleForm } from "@/src/presentation/components/promotions/PromotionsModuleForm";
 import { PrintModuleForm } from "@/src/presentation/components/print-jobs/PrintModuleForm";
+import { RetailModuleForm } from "@/src/presentation/components/retail/RetailModuleForm";
 import { SettingsTabs } from "@/src/presentation/components/settings/SettingsTabs";
 import { buildOrderAccessQr } from "@/src/infrastructure/request/order-qr";
 
@@ -27,6 +28,7 @@ export default async function ShopSettingsPage() {
   const tLoyalty = await getTranslations("loyalty");
   const tPromo = await getTranslations("promotions");
   const tPrint = await getTranslations("print");
+  const tRetail = await getTranslations("retail");
   const shop = await container.shopRepository.findById(shopId);
   if (!shop) return null;
   const [
@@ -154,6 +156,16 @@ export default async function ShopSettingsPage() {
                 subtitle={tPrint("moduleSubtitle")}
               />
               <PrintModuleForm printEnabled={shop.printEnabled} />
+            </Card>
+          )}
+
+          {shop.retailAllowedByAdmin && (
+            <Card>
+              <CardHeader
+                title={tRetail("moduleTitle")}
+                subtitle={tRetail("moduleSubtitle")}
+              />
+              <RetailModuleForm retailEnabled={shop.retailEnabled} />
             </Card>
           )}
 

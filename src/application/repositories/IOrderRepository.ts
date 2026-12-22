@@ -6,6 +6,8 @@ import type {
   FulfillmentType,
   OrderWithItems,
   DeliveryStatus,
+  OrderLineKind,
+  OrderSaleType,
 } from "@/src/domain/entities";
 import type { Page, PageOpts } from "./pagination";
 
@@ -14,6 +16,12 @@ export interface CreateOrderItemInput {
   nameSnapshot: string;
   unitPriceSatang: number;
   quantity: number;
+  /** Line category (defaults to menu). */
+  lineKind?: OrderLineKind;
+  /** Source row id for non-menu lines (product/print_job/rental_session). */
+  refId?: string | null;
+  /** Module-specific snapshot metadata (null = none). */
+  metadata?: Record<string, unknown> | null;
   /** Per-unit loyalty bonus captured when the order is placed (default 0). */
   bonusPointsSnapshot?: number;
   /** Chosen options snapshot (price already folded into unitPriceSatang). */
@@ -22,6 +30,8 @@ export interface CreateOrderItemInput {
 
 export interface CreateOrderInput {
   shopId: string;
+  /** What kind of sale (defaults to food). */
+  saleType?: OrderSaleType;
   paymentMethod: OrderPaymentMethod;
   note?: string | null;
   /** Optional customer (walk-ins stay null). name/phone are snapshotted. */

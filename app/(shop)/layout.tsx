@@ -13,6 +13,7 @@ import { PausedBanner } from "@/src/presentation/components/billing/PausedBanner
 import { GroupIntlProvider } from "@/src/i18n/GroupIntlProvider";
 import { CreditHeaderBadge, CreditLowBanner } from "@/src/presentation/components/credit/CreditBalanceAlert";
 import { isPrintEffective } from "@/src/domain/services/print-gates";
+import { isRetailEffective } from "@/src/domain/services/retail";
 
 export default async function ShopLayout({
   children,
@@ -57,6 +58,7 @@ export default async function ShopLayout({
         nav="shop"
         hideCreditNav={!credit.enabled}
         showPrint={shop ? isPrintEffective(shop) : false}
+        showRetail={shop ? isRetailEffective(shop) : false}
       />
     </div>
     </GroupIntlProvider>

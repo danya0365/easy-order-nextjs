@@ -25,6 +25,18 @@ export interface CustomerOption {
   displayName: string | null;
 }
 
+export interface RetailProductOption {
+  id: string;
+  name: string;
+  priceSatang: number;
+  unit: string;
+  stockQty: number;
+  trackStock: boolean;
+  category: string;
+}
+
+const PRODUCT_KEY_PREFIX = "p:";
+
 type Cart = Record<string, number>; // menuItemId -> qty
 const MAX_SUGGESTIONS = 8;
 
@@ -33,13 +45,16 @@ export function StaffOrderEntry({
   hasPromptpay,
   customers,
   tabEligibleCustomerIds = [],
+  products = [],
 }: {
   sections: KioskMenuSection[];
   hasPromptpay: boolean;
   customers: CustomerOption[];
   tabEligibleCustomerIds?: string[];
+  products?: RetailProductOption[];
 }) {
   const t = useTranslations("order");
+  const tRetail = useTranslations("retail");
   const toast = useToast();
   const [cart, setCart] = useState<Cart>({});
   const [note, setNote] = useState("");
@@ -63,6 +78,12 @@ export function StaffOrderEntry({
     return map;
   }, [sections]);
 
+  const productsById = useMemo(() => {
+    const map = new Map<string, RetailProductOption>();
+    for (const p of products) map.set(p.id, p);
+    return map;
+  }, [products]);
+
   const digits = query.replace(/\D/g, "");
   const q = query.trim().toLowerCase();
   const matches = useMemo(() => {
@@ -83,8 +104,12 @@ export function StaffOrderEntry({
     !!selectedCustomerId && tabEligibleCustomerIds.includes(selectedCustomerId);
 
   const count = Object.values(cart).reduce((a, b) => a + b, 0);
-  const totalSatang = Object.entries(cart).reduce((sum, [id, qty]) => {
-    const it = itemsById.get(id);
+  const totalSatang = Object.entries(cart).reduce((sum, [key, qty]) => {
+    if (key.startsWith(PRODUCT_KEY_PREFIX)) {
+      const p = productsById.get(key.slice(PRODUCT_KEY_PREFIX.length));
+      return sum + (p ? p.priceSatang * qty : 0);
+    }
+    const it = itemsById.get(key);
     return sum + (it ? it.priceSatang * qty : 0);
   }, 0);
 
@@ -142,10 +167,11 @@ export function StaffOrderEntry({
     }
     start(async () => {
       const res = await placeOrderForCustomerAction({
-        cart: Object.entries(cart).map(([menuItemId, quantity]) => ({
-          menuItemId,
-          quantity,
-        })),
+        cart: Object.entries(cart).map(([key, quantity]) =>
+          key.startsWith(PRODUCT_KEY_PREFIX)
+            ? { productId: key.slice(PRODUCT_KEY_PREFIX.length), quantity }
+            : { menuItemId: key, quantity },
+        ),
         paymentMethod: method,
         note: note.trim() || null,
         customerName: name.trim() || null,
@@ -309,6 +335,74 @@ export function StaffOrderEntry({
         )}
         <p className="mt-2 text-xs text-muted">{t("customerHint")}</p>
       </Card>
+
+      {/* Retail products (drinks/snacks) */}
+      {products.length > 0 && (
+        <Card>
+          <CardHeader title={tRetail("posSectionTitle")} />
+          <ul className="flex flex-col divide-y divide-border">
+            {products.map((product) => {
+              const key = PRODUCT_KEY_PREFIX + product.id;
+              const qty = cart[key] ?? 0;
+              const outOfStock =
+                product.trackStock && product.stockQty <= 0;
+              const atStockLimit =
+                product.trackStock && qty >= product.stockQty;
+              return (
+                <li
+                  key={product.id}
+                  className="flex items-center justify-between gap-3 py-2"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-foreground">
+                      {product.name}
+                    </p>
+                    <p className="text-sm text-muted">
+                      ฿{satangToBaht(product.priceSatang)}
+                      {product.trackStock
+                        ? ` · ${tRetail("stockLabel")} ${product.stockQty} ${product.unit}`
+                        : ""}
+                    </p>
+                  </div>
+                  {outOfStock ? (
+                    <span className="text-xs font-medium text-muted">
+                      {tRetail("lowStockBadge")}
+                    </span>
+                  ) : qty === 0 ? (
+                    <Button size="sm" onClick={() => setQty(key, 1)}>
+                      <Plus className="size-4" />
+                      {tRetail("posAdd")}
+                    </Button>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label="-"
+                        onClick={() => setQty(key, qty - 1)}
+                        className="inline-flex size-9 items-center justify-center rounded-full bg-muted-surface text-foreground transition hover:bg-brand-100"
+                      >
+                        <Minus className="size-4" />
+                      </button>
+                      <span className="w-6 text-center font-bold text-foreground">
+                        {qty}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="+"
+                        disabled={atStockLimit}
+                        onClick={() => setQty(key, qty + 1)}
+                        className="inline-flex size-9 items-center justify-center rounded-full bg-brand-500 text-on-brand transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <Plus className="size-4" />
+                      </button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
 
       {/* Menu */}
       {sections.length === 0 ? (

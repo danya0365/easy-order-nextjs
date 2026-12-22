@@ -117,6 +117,33 @@ export async function setShopMenuOptionsAllowedAction(
   }
 }
 
+/** Admin per-shop switch: allow the retail (drinks/snacks) module for this shop. */
+export async function setShopRetailAllowedAction(
+  shopId: string,
+  allowed: boolean,
+): Promise<AdminConfigState> {
+  try {
+    const admin = await requireRole("platform_admin");
+    await container.shopRepository.setRetailAllowedByAdmin(shopId, allowed);
+    await container.auditLogger.record({
+      actorUserId: admin.id,
+      actorRole: admin.role,
+      action: AUDIT_ACTIONS.shopFeatureToggledByAdmin,
+      targetType: "shop",
+      targetId: shopId,
+      shopId,
+      ip: await getClientIp(),
+      metadata: { feature: "retail", allowed },
+    });
+    revalidatePath(`/admin/shops/${shopId}`);
+    revalidatePath("/shop/settings");
+    revalidatePath("/shop/products");
+    return { success: "saved" };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}
+
 /** Admin per-shop switch: allow the document printing service for this shop. */
 export async function setShopPrintAllowedAction(
   shopId: string,

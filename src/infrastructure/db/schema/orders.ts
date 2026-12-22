@@ -16,6 +16,8 @@ export const ORDER_STATUSES = [
 ] as const;
 export const ORDER_PAYMENT_METHODS = ["promptpay_qr", "cash", "tab"] as const;
 export const ORDER_PAYMENT_STATUSES = ["unpaid", "paid"] as const;
+export const ORDER_SALE_TYPES = ["food", "retail", "print", "rental", "mixed"] as const;
+export type OrderSaleType = (typeof ORDER_SALE_TYPES)[number];
 /** Where the order originated: kiosk self-serve, counter staff, or online web. */
 export const ORDER_CHANNELS = ["kiosk", "counter", "online"] as const;
 export type OrderChannel = (typeof ORDER_CHANNELS)[number];
@@ -33,6 +35,8 @@ export const orders = sqliteTable(
       .references(() => shops.id, { onDelete: "cascade" }),
     /** Per-shop daily running number, shown when calling the order. */
     orderNo: integer().notNull(),
+    /** What kind of sale this bill is (drives reporting/queue semantics). */
+    saleType: text({ enum: ORDER_SALE_TYPES }).notNull().default("food"),
     status: text({ enum: ORDER_STATUSES }).notNull().default("pending"),
     paymentMethod: text({ enum: ORDER_PAYMENT_METHODS }).notNull(),
     paymentStatus: text({ enum: ORDER_PAYMENT_STATUSES })

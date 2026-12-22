@@ -9,3 +9,6 @@ import { rmSync } from "node:fs";
 // the webServer `env` (a file DB), so drizzle-kit targets it, not prod.
 rmSync(".e2e.db", { force: true });
 execSync("npx drizzle-kit migrate", { stdio: "inherit" });
+// Seed the production profile (platform admin + demo shop owner + example shop)
+// so authenticated E2E journeys can log in against deterministic data.
+execSync("npx tsx scripts/seed.ts production", { stdio: "inherit" });

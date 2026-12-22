@@ -10,6 +10,7 @@ import { AdminShopContactForm } from "@/src/presentation/components/admin/AdminS
 import { AdminDemoDataTools } from "@/src/presentation/components/admin/AdminDemoDataTools";
 import { ShopMenuOptionsToggle } from "@/src/presentation/components/admin/ShopMenuOptionsToggle";
 import { ShopPrintToggle } from "@/src/presentation/components/admin/ShopPrintToggle";
+import { ShopRetailToggle } from "@/src/presentation/components/admin/ShopRetailToggle";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +60,9 @@ export default async function AdminShopConfigPage({ params }: { params: Promise<
         />
         <div className="mt-4 border-t border-border pt-4">
           <ShopPrintToggle shopId={shop.id} allowed={shop.printAllowedByAdmin} />
+        </div>
+        <div className="mt-4 border-t border-border pt-4">
+          <ShopRetailToggle shopId={shop.id} allowed={shop.retailAllowedByAdmin} />
         </div>
       </Card>
       <Card>

@@ -4,6 +4,9 @@ import { shops } from "./shops";
 import { orders } from "./orders";
 import { menuItems } from "./menu-items";
 
+export const ORDER_LINE_KINDS = ["menu", "product", "print", "rental"] as const;
+export type OrderLineKind = (typeof ORDER_LINE_KINDS)[number];
+
 /**
  * One line of an order. `nameSnapshot`/`unitPriceSatang` are captured at order
  * time so later menu edits never rewrite historical orders. `menuItemId` keeps a
@@ -20,6 +23,12 @@ export const orderItems = sqliteTable(
       .notNull()
       .references(() => shops.id, { onDelete: "cascade" }),
     menuItemId: text().references(() => menuItems.id, { onDelete: "set null" }),
+    /** Line category — menu item, retail product, print job, rental session. */
+    lineKind: text({ enum: ORDER_LINE_KINDS }).notNull().default("menu"),
+    /** Id of the source row (product/print_job/rental_session); null for menu. */
+    refId: text(),
+    /** JSON snapshot of module-specific details (null = none). */
+    metadataJson: text(),
     nameSnapshot: text().notNull(),
     unitPriceSatang: integer().notNull(),
     quantity: integer().notNull(),

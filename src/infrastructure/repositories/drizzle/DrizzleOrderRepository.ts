@@ -2,11 +2,12 @@ import "server-only";
 
 import { parseOrderLineOptions } from "@/src/domain/services/menu-options";
 
-import { and, asc, count, desc, eq, gte, inArray, lt, ne, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, lt, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/src/infrastructure/db/client";
 import type {
   DeliveryStatus,
   OrderItem,
+  OrderLineKind,
   OrderStatus,
   OrderWithItems,
 } from "@/src/domain/entities";
@@ -25,6 +26,18 @@ type ItemRow = typeof schema.orderItems.$inferSelect;
 const ACTIVE_STATUSES: OrderStatus[] = ["pending", "preparing", "ready"];
 const FINISHED_STATUSES: OrderStatus[] = ["completed", "cancelled"];
 
+function parseLineMetadata(json: string | null): Record<string, unknown> | null {
+  if (!json) return null;
+  try {
+    const parsed: unknown = JSON.parse(json);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 function toItem(r: ItemRow): OrderItem {
   return {
     id: r.id,
@@ -35,6 +48,9 @@ function toItem(r: ItemRow): OrderItem {
     unitPriceSatang: r.unitPriceSatang,
     quantity: r.quantity,
     lineTotalSatang: r.lineTotalSatang,
+    lineKind: (r.lineKind ?? "menu") as OrderLineKind,
+    refId: r.refId ?? null,
+    metadata: parseLineMetadata(r.metadataJson ?? null),
     bonusPointsSnapshot: r.bonusPointsSnapshot,
     options: parseOrderLineOptions(r.optionsJson),
   };
@@ -45,6 +61,7 @@ function toOrder(r: OrderRow, items: OrderItem[]): OrderWithItems {
     id: r.id,
     shopId: r.shopId,
     orderNo: r.orderNo,
+    saleType: r.saleType ?? "food",
     status: r.status,
     paymentMethod: r.paymentMethod,
     paymentStatus: r.paymentStatus,
@@ -130,60 +147,118 @@ export class DrizzleOrderRepository implements IOrderRepository {
     const subtotalSatang = lines.reduce((s, l) => s + l.lineTotalSatang, 0);
     const totalSatang = subtotalSatang + (input.deliveryFeeSatang ?? 0);
 
-    // Next per-shop daily order number (low-concurrency kiosk; good enough).
-    const [c] = await db
-      .select({ value: count() })
-      .from(schema.orders)
-      .where(
-        and(
-          eq(schema.orders.shopId, input.shopId),
-          gte(schema.orders.createdAt, startOfBangkokDayISO(new Date())),
-        ),
-      );
-    const orderNo = (c?.value ?? 0) + 1;
+    // Order + items + retail stock deduction happen in ONE transaction: a
+    // failed stock check rolls the whole sale back (never oversell).
+    return db.transaction(async (tx) => {
+      // Next per-shop daily order number (low-concurrency kiosk; good enough).
+      const [c] = await tx
+        .select({ value: count() })
+        .from(schema.orders)
+        .where(
+          and(
+            eq(schema.orders.shopId, input.shopId),
+            gte(schema.orders.createdAt, startOfBangkokDayISO(new Date())),
+          ),
+        );
+      const orderNo = (c?.value ?? 0) + 1;
 
-    const [orderRow] = await db
-      .insert(schema.orders)
-      .values({
-        shopId: input.shopId,
-        orderNo,
-        paymentMethod: input.paymentMethod,
-        subtotalSatang,
-        totalSatang,
-        depositSatang: input.depositSatang ?? 0,
-        note: input.note ?? null,
-        customerId: input.customerId ?? null,
-        customerName: input.customerName ?? null,
-        customerPhone: input.customerPhone ?? null,
-        performedBy: input.performedBy ?? null,
-        channel: input.channel ?? "kiosk",
-        fulfillmentType: input.fulfillmentType ?? "pickup",
-        dueAt: input.dueAt ?? null,
-        deliveryAddress: input.deliveryAddress ?? null,
-        deliveryLat: input.deliveryLat ?? null,
-        deliveryLng: input.deliveryLng ?? null,
-        deliveryLandmark: input.deliveryLandmark ?? null,
-      })
-      .returning();
-
-    const itemRows = await db
-      .insert(schema.orderItems)
-      .values(
-        lines.map((l) => ({
-          orderId: orderRow.id,
+      const [orderRow] = await tx
+        .insert(schema.orders)
+        .values({
           shopId: input.shopId,
-          menuItemId: l.menuItemId,
-          nameSnapshot: l.nameSnapshot,
-          unitPriceSatang: l.unitPriceSatang,
-          quantity: l.quantity,
-          lineTotalSatang: l.lineTotalSatang,
-          bonusPointsSnapshot: l.bonusPointsSnapshot ?? 0,
-          optionsJson: l.options?.length ? JSON.stringify(l.options) : null,
-        })),
-      )
-      .returning();
+          orderNo,
+          saleType: input.saleType ?? "food",
+          paymentMethod: input.paymentMethod,
+          subtotalSatang,
+          totalSatang,
+          depositSatang: input.depositSatang ?? 0,
+          note: input.note ?? null,
+          customerId: input.customerId ?? null,
+          customerName: input.customerName ?? null,
+          customerPhone: input.customerPhone ?? null,
+          performedBy: input.performedBy ?? null,
+          channel: input.channel ?? "kiosk",
+          fulfillmentType: input.fulfillmentType ?? "pickup",
+          dueAt: input.dueAt ?? null,
+          deliveryAddress: input.deliveryAddress ?? null,
+          deliveryLat: input.deliveryLat ?? null,
+          deliveryLng: input.deliveryLng ?? null,
+          deliveryLandmark: input.deliveryLandmark ?? null,
+        })
+        .returning();
 
-    return toOrder(orderRow, itemRows.map(toItem));
+      const itemRows = await tx
+        .insert(schema.orderItems)
+        .values(
+          lines.map((l) => ({
+            orderId: orderRow.id,
+            shopId: input.shopId,
+            menuItemId: l.menuItemId,
+            lineKind: l.lineKind ?? "menu",
+            refId: l.refId ?? null,
+            metadataJson: l.metadata ? JSON.stringify(l.metadata) : null,
+            nameSnapshot: l.nameSnapshot,
+            unitPriceSatang: l.unitPriceSatang,
+            quantity: l.quantity,
+            lineTotalSatang: l.lineTotalSatang,
+            bonusPointsSnapshot: l.bonusPointsSnapshot ?? 0,
+            optionsJson: l.options?.length ? JSON.stringify(l.options) : null,
+          })),
+        )
+        .returning();
+
+      // Retail lines: deduct stock atomically + append the sale movement.
+      for (const [idx, l] of lines.entries()) {
+        if (l.lineKind !== "product" || !l.refId) continue;
+        const itemRow = itemRows[idx];
+        const [product] = await tx
+          .select()
+          .from(schema.products)
+          .where(
+            and(
+              eq(schema.products.shopId, input.shopId),
+              eq(schema.products.id, l.refId),
+            ),
+          )
+          .limit(1);
+        if (!product) throw new Error("ไม่พบสินค้าที่เลือกในร้านนี้");
+        if (!product.trackStock) continue;
+
+        const [updated] = await tx
+          .update(schema.products)
+          .set({
+            stockQty: sql`${schema.products.stockQty} - ${l.quantity}`,
+            updatedAt: new Date().toISOString(),
+          })
+          .where(
+            and(
+              eq(schema.products.shopId, input.shopId),
+              eq(schema.products.id, product.id),
+              sql`${schema.products.stockQty} >= ${l.quantity}`,
+            ),
+          )
+          .returning();
+        if (!updated) {
+          throw new Error(`"${product.name}" สต็อกไม่พอ (เหลือ ${product.stockQty})`);
+        }
+
+        await tx.insert(schema.inventoryMovements).values({
+          shopId: input.shopId,
+          productId: product.id,
+          productNameSnapshot: product.name,
+          type: "sale",
+          qtyDelta: -l.quantity,
+          balanceAfter: updated.stockQty,
+          unitCostSatang: product.costSatang ?? null,
+          orderId: orderRow.id,
+          orderItemId: itemRow.id,
+          performedBy: input.performedBy ?? null,
+          idempotencyKey: `sale:${itemRow.id}`,
+        });
+      }
+
+      return toOrder(orderRow, itemRows.map(toItem));
+    });
   }
 
   async findById(shopId: string, id: string): Promise<OrderWithItems | null> {

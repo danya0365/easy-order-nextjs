@@ -6,6 +6,12 @@
 ## [Unreleased]
 
 ### Added
+- **ขายปลีก + สต็อก (Phase 1)** — โมดูลน้ำ/เครื่องดื่ม/ขนมสำหรับขายที่เคาน์เตอร์: แอดมินอนุญาตต่อร้าน
+  (ค่าเริ่มต้นอนุญาต) แล้วเจ้าของร้านเปิด/ปิดเองในหน้าตั้งค่า · จัดการสินค้า (SKU/บาร์โค้ด/ราคา/ต้นทุน/
+  หน่วย/เกณฑ์สต็อกต่ำ) ที่ `/shop/products` · ดูประวัติสต็อกที่ `/shop/products/movements` · รับเข้า/คืน/
+  ตัดของเสีย/ปรับยอดผ่าน append-only ledger · ขายสินค้าปลีกในหน้าเปิดออเดอร์ที่เคาน์เตอร์
+  (ตัดสต็อกอัตโนมัติแบบ atomic กันขายเกิน, บันทึก `line_kind='product'` + snapshot) · แจ้งเตือนสต็อกต่ำ
+  (dedupe 24 ชม. ต่อสินค้า).
 - **บริการพิมพ์เอกสารต่อร้าน** — ร้านเปิด/ปิดเองได้ในหน้าตั้งค่า (ต้องได้รับอนุญาตจากแอดมินก่อน; ค่าเริ่มต้น
   admin อนุญาต, ร้านปิดไว้) ลูกค้าที่ผูกเครื่องเป็นสมาชิกของร้านแล้วอัปโหลดไฟล์ (PDF/รูปภาพ/Office,
   ≤20 ไฟล์ ไฟล์ละ ≤50 MB) เลือกสเปก (จำนวนชุด/สี/กระดาษ/หน้าเดียว-สองหน้า) ผ่าน `/s/[slug]/print`
@@ -13,7 +19,14 @@
   (`received → printing → ready → completed` หรือ `cancelled`). ไม่คิดราคา/ไม่เก็บเงินในระบบ.
 
 ### Technical
-- schema: `shops.print_allowed_by_admin|print_enabled` (migration `0037`), `print_jobs` + `print_files`
+- retail schema (migration `0039`): `products`, `inventory_movements`, `shops.retail_allowed_by_admin|
+  retail_enabled`, `orders.sale_type`, `order_items.line_kind|ref_id|metadata_json`; `Product`/
+  `InventoryMovement` entities + `domain/services/retail.ts` (`isRetailEffective`, stock helpers) +
+  `IProductRepository`/`IInventoryRepository` + Drizzle impls; retail use-cases/actions with
+  `requireShopWrite` + audit + rate-limit; `PlaceOrderUseCase`/`DrizzleOrderRepository` support product
+  lines (counter-only) with atomic stock deduction in one transaction; low-stock notification type
+  `low_stock`; i18n `retail` namespace (client allowlist shop + staff); admin `ShopRetailToggle`.
+- print schema: `shops.print_allowed_by_admin|print_enabled` (migration `0037`), `print_jobs` + `print_files`
   (migration `0038`); `Shop` entity + `isPrintEffective()` gate; `print-job` state machine + `print-media`
   validation; `IPrintJobRepository`/`IPrintFileRepository` + Drizzle impls.
 - use-cases `application/use-cases/print/*` (upload targets, create job, my jobs, lookup by code, shop

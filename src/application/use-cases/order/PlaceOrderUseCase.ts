@@ -10,6 +10,7 @@ import type {
   OrderWithItems,
 } from "@/src/domain/entities";
 import type { IOrderRepository } from "@/src/application/repositories/IOrderRepository";
+import type { IProductRepository } from "@/src/application/repositories/IProductRepository";
 import type { IMenuItemRepository } from "@/src/application/repositories/IMenuItemRepository";
 import type { ICustomerRepository } from "@/src/application/repositories/ICustomerRepository";
 import type { IShopRepository } from "@/src/application/repositories/IShopRepository";
@@ -25,9 +26,13 @@ import type { MenuOptionGroup, OrderLineOption } from "@/src/domain/entities";
 import { activeBonusPoints } from "@/src/domain/services/menu-item-bonus";
 import type { ICustomerCreditRepository } from "@/src/application/repositories/ICustomerCreditRepository";
 import { tabDecision, tabDueAt } from "@/src/domain/services/credit-tab";
+import { isRetailEffective } from "@/src/domain/services/retail";
 
 export interface CartLine {
-  menuItemId: string;
+  /** Menu item line (menu/kitchen). Exactly one of menuItemId/productId. */
+  menuItemId?: string;
+  /** Retail product line (counter only, retail module must be effective). */
+  productId?: string;
   quantity: number;
   /** Chosen option choice ids (only honoured when menu options are effective for the shop). */
   optionChoiceIds?: string[];
@@ -86,6 +91,8 @@ export class PlaceOrderUseCase {
     private readonly platformSettings?: IPlatformSettingsRepository,
     /** Optional: customer credit ("ลงบัญชี") support. */
     private readonly credit?: ICustomerCreditRepository,
+    /** Optional: retail product lines (drinks/snacks at the counter). */
+    private readonly products?: IProductRepository,
   ) {}
 
   async execute(input: PlaceOrderInput): Promise<OrderWithItems> {
@@ -93,9 +100,33 @@ export class PlaceOrderUseCase {
     if (cart.length === 0) throw new Error("ยังไม่ได้เลือกเมนู");
     if (cart.length > MAX_LINES) throw new Error("รายการในออเดอร์มากเกินไป");
 
+    const channel: OrderChannel = input.channel ?? "kiosk";
+
     // Shop first: needed for the menu-options switch (prices still from DB).
     const shop = await this.shops.findById(input.shopId);
     if (!shop) throw new Error("ไม่พบร้านค้า");
+
+    const menuCart = cart.filter((l) => !l.productId);
+    const productCart = cart.filter((l) => !!l.productId);
+    for (const line of cart) {
+      if (line.productId && line.menuItemId) {
+        throw new Error("รายการไม่ถูกต้อง");
+      }
+      if (!line.productId && !line.menuItemId) {
+        throw new Error("รายการไม่ถูกต้อง");
+      }
+    }
+    if (productCart.length > 0) {
+      if (channel !== "counter") {
+        throw new Error("สินค้าปลีกขายได้เฉพาะที่เคาน์เตอร์");
+      }
+      if (!isRetailEffective(shop)) {
+        throw new Error("โมดูลขายปลีกยังไม่เปิดใช้งาน");
+      }
+      if (!this.products) {
+        throw new Error("ร้านยังไม่รองรับการขายสินค้าปลีก");
+      }
+    }
     let optionsOn = false;
     if (this.menuOptions && this.platformSettings) {
       const settings = await this.platformSettings.get();
@@ -106,7 +137,7 @@ export class PlaceOrderUseCase {
     }
     const groupsByItem = new Map<string, MenuOptionGroup[]>();
     if (optionsOn && this.menuOptions) {
-      const ids = [...new Set(cart.map((l) => l.menuItemId))];
+      const ids = [...new Set(menuCart.map((l) => l.menuItemId).filter((x): x is string => !!x))];
       for (const g of await this.menuOptions.listByItems(input.shopId, ids)) {
         const list = groupsByItem.get(g.menuItemId) ?? [];
         list.push(g);
@@ -115,7 +146,10 @@ export class PlaceOrderUseCase {
     }
 
     const lines: {
-      menuItemId: string;
+      menuItemId: string | null;
+      lineKind: "menu" | "product";
+      refId: string | null;
+      metadata: Record<string, unknown> | null;
       nameSnapshot: string;
       unitPriceSatang: number;
       quantity: number;
@@ -124,14 +158,14 @@ export class PlaceOrderUseCase {
     }[] = [];
     // Resolve the bonus window once so every line uses the same instant.
     const now = new Date();
-    for (const line of cart) {
+    for (const line of menuCart) {
       if (!Number.isInteger(line.quantity) || line.quantity < 1) {
         throw new Error("จำนวนไม่ถูกต้อง");
       }
       if (line.quantity > MAX_QTY_PER_LINE) {
         throw new Error(`สั่งได้สูงสุด ${MAX_QTY_PER_LINE} ต่อรายการ`);
       }
-      const item = await this.items.findById(line.menuItemId);
+      const item = await this.items.findById(line.menuItemId!);
       if (!item || item.shopId !== input.shopId) {
         throw new Error("ไม่พบเมนูที่เลือกในร้านนี้");
       }
@@ -148,6 +182,9 @@ export class PlaceOrderUseCase {
         : { deltaSatang: 0, options: [] };
       lines.push({
         menuItemId: item.id,
+        lineKind: "menu",
+        refId: null,
+        metadata: null,
         nameSnapshot: item.name,
         unitPriceSatang: item.priceSatang + resolved.deltaSatang,
         quantity: line.quantity,
@@ -155,12 +192,51 @@ export class PlaceOrderUseCase {
         options: resolved.options,
       });
     }
+    if (productCart.length > 0 && this.products) {
+      for (const line of productCart) {
+        if (!Number.isInteger(line.quantity) || line.quantity < 1) {
+          throw new Error("จำนวนไม่ถูกต้อง");
+        }
+        if (line.quantity > MAX_QTY_PER_LINE) {
+          throw new Error(`สั่งได้สูงสุด ${MAX_QTY_PER_LINE} ต่อรายการ`);
+        }
+        const product = await this.products.findById(
+          input.shopId,
+          line.productId!,
+        );
+        if (!product || product.shopId !== input.shopId) {
+          throw new Error("ไม่พบสินค้าที่เลือกในร้านนี้");
+        }
+        if (!product.isActive) {
+          throw new Error(`"${product.name}" ปิดการขายอยู่`);
+        }
+        if (product.trackStock && product.stockQty < line.quantity) {
+          throw new Error(
+            `"${product.name}" สต็อกไม่พอ (เหลือ ${product.stockQty})`,
+          );
+        }
+        lines.push({
+          menuItemId: null,
+          lineKind: "product",
+          refId: product.id,
+          metadata: {
+            sku: product.sku,
+            barcode: product.barcode,
+            unit: product.unit,
+          },
+          nameSnapshot: product.name,
+          unitPriceSatang: product.priceSatang,
+          quantity: line.quantity,
+          bonusPointsSnapshot: 0,
+          options: [],
+        });
+      }
+    }
 
     const note = input.note?.trim() || null;
     if (note && note.length > 200) throw new Error("หมายเหตุยาวเกินไป");
 
     // Online channel: enforce the shop's own turn-on/off + order rules.
-    const channel: OrderChannel = input.channel ?? "kiosk";
     const fulfillmentType: FulfillmentType = input.fulfillmentType ?? "pickup";
     let deliveryAddress: string | null = null;
     let deliveryPin: DeliveryPin | null = null;
@@ -325,8 +401,13 @@ export class PlaceOrderUseCase {
       dueAt = tabDueAt(now, account.dueDays);
     }
 
+    const kinds = new Set(lines.map((l) => l.lineKind));
+    const saleType =
+      kinds.size > 1 ? "mixed" : kinds.has("product") ? "retail" : "food";
+
     const order = await this.orders.create({
       shopId: input.shopId,
+      saleType,
       paymentMethod: input.paymentMethod,
       note,
       customerId,

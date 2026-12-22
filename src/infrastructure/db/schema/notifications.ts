@@ -9,6 +9,7 @@ export const NOTIFICATION_TYPES = [
   "contact_request",
   "contact_resolved",
   "new_order",
+  "low_stock",
   "shop_received_review",
   "lead_follow_up_due",
   "credit_tab_overdue",

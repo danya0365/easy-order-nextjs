@@ -82,6 +82,10 @@ export const AUDIT_ACTIONS = {
   tabsExported: "tabs_exported",
   printModuleUpdated: "print_module_updated",
   printJobStatusChanged: "print_job_status_changed",
+  retailModuleUpdated: "retail_module_updated",
+  productCreated: "product_created",
+  productUpdated: "product_updated",
+  productStockAdjusted: "product_stock_adjusted",
 } as const;
 
 /**

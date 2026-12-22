@@ -13,7 +13,12 @@ const globalForDb = globalThis as unknown as {
 };
 
 function buildClient(): Client {
-  const url = process.env.TURSO_DATABASE_URL ?? "file:./local.db";
+  const rawUrl = process.env.TURSO_DATABASE_URL ?? "file:./local.db";
+  // libSQL opens a fresh connection after a transaction; a plain `:memory:` DB
+  // would then be empty. Shared cache keeps the in-memory DB visible to the
+  // transaction and the next connection (used by the test suite).
+  const url =
+    rawUrl === ":memory:" ? "file::memory:?cache=shared" : rawUrl;
   const authToken = process.env.TURSO_AUTH_TOKEN || undefined;
   return createClient({ url, authToken });
 }

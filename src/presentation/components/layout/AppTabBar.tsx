@@ -14,6 +14,7 @@ import {
   MessageSquare,
   MonitorSmartphone,
   MoreHorizontal,
+  Package,
   Printer,
   Settings,
   ShieldAlert,
@@ -55,6 +56,7 @@ type NavLabelKey =
   | "navKiosk"
   | "navLoyalty"
   | "navPrint"
+  | "navProducts"
   | "navSettings"
   | "navSecurity"
   | "navLoginLinks"
@@ -89,6 +91,7 @@ const NAVS = {
     { href: "/shop/qr", label: "navQr", icon: QrCode },
     { href: "/shop/kiosk", label: "navKiosk", icon: MonitorSmartphone },
     { href: "/shop/print", label: "navPrint", icon: Printer },
+    { href: "/shop/products", label: "navProducts", icon: Package },
     { href: "/shop/loyalty", label: "navLoyalty", icon: Gift },
     { href: "/shop", label: "navDashboard", icon: LayoutDashboard },
     { href: "/shop/notifications", label: "navNotifications", icon: Bell },
@@ -162,6 +165,7 @@ export function AppTabBar({
   hideAdminNav = false,
   hideCreditNav = false,
   showPrint = false,
+  showRetail = false,
 }: {
   nav: keyof typeof NAVS;
   /** Hide the platform-admin settings link (kept for symmetry / future hinges). */
@@ -170,10 +174,13 @@ export function AppTabBar({
   hideCreditNav?: boolean;
   /** Show the print queue link only when the print service is effective. */
   showPrint?: boolean;
+  /** Show the retail products link only when the retail module is effective. */
+  showRetail?: boolean;
 }) {
   const t = useTranslations("layout");
   let links: NavItem[] = NAVS[nav];
   if (!showPrint) links = links.filter((l) => l.href !== "/shop/print");
+  if (!showRetail) links = links.filter((l) => l.href !== "/shop/products");
   if (hideCreditNav) links = links.filter((l) => l.href !== "/shop/credit");
   if (hideAdminNav) links = links.filter((l) => l.href !== "/admin/settings");
   const pathname = usePathname();

@@ -56,6 +56,9 @@ export const shops = sqliteTable(
     // Admin allows by default so shops can toggle directly; admin can still deny.
     printAllowedByAdmin: integer({ mode: "boolean" }).notNull().default(true),
     printEnabled: integer({ mode: "boolean" }).notNull().default(false),
+    // Retail (drinks/snacks) module gates. Effective = allowed && enabled.
+    retailAllowedByAdmin: integer({ mode: "boolean" }).notNull().default(true),
+    retailEnabled: integer({ mode: "boolean" }).notNull().default(false),
     // Per-kind toggles (only meaningful when the module is effective).
     stampCardEnabled: integer({ mode: "boolean" }).notNull().default(false),
     spendPointsEnabled: integer({ mode: "boolean" }).notNull().default(false),
