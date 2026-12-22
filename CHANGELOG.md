@@ -6,6 +6,23 @@
 ## [Unreleased]
 
 ### Added
+- **หน้าจองลูกค้าแบบ slot picker ผูกกับตารางว่าง** — วันที่ในตารางเครื่องว่างเปลี่ยนแล้ว
+  อัปเดตทั้งตารางและฟอร์มทันทีผ่าน URL (`?date=`) · เลือกเวลาเริ่มจากช่องเวลา 30 นาทีที่
+  ระบบเช็คกับเครื่องที่เลือกและระยะเวลาให้ (ช่องที่ไม่ว่างถูกล็อก, มีตัวเลขจำนวนช่วงว่าง,
+  เตือนถ้าเปลี่ยนเครื่อง/ระยะเวลาแล้วเวลาที่เลือกชน) · แสดงสถานะ "ช่วงเวลาที่เลือก" ของ
+  ทุกเครื่องในตาราง + สรุปการจองพร้อมค่าเช่าประมาณก่อนยืนยัน.
+
+### Technical
+- `presentation/lib/rental-public.ts` + unit tests: serializable day availability,
+  30-min `PUBLIC_SLOT_TIMES`, `publicSlotWindow` (Bangkok→UTC), `isSlotFreeForResource`,
+  `findFirstFreeSlot`, `estimateRentalChargeSatang`, date range guard.
+- `PublicRentalBookingForm` now owns the availability table + date input + slot grid;
+  `/s/[slug]/rental` resolves `?date=` within today..+30d and passes initial day.
+- i18n `rental` keys for slot picker/summary/loading states.
+
+## [0.13.0] - 2026-12-22
+
+### Added
 - **ลูกค้าจัดการการจองเอง + แจ้งเตือนร้าน/เตือนคิว (ต่อยอด PS5 booking)** — หลังจองจากหน้า
   `/s/[slug]/rental` ระบบผูกอุปกรณ์เป็นสมาชิกร้านให้อัตโนมัติ และแสดงหัวข้อ "การจองของฉัน"
   (การจองที่กำลังมาถึง + ประวัติ) ให้ลูกค้าดูและยกเลิกการจองล่วงหน้าที่สถานะ `booked` ได้เอง

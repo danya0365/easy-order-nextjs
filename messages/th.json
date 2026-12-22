@@ -3084,7 +3084,20 @@
     "myBookingCancel": "ยกเลิกการจองนี้",
     "myBookingCancelConfirm": "ยืนยันยกเลิกการจองนี้?",
     "myBookingCancelledToast": "ยกเลิกการจองแล้ว",
-    "publicManageHint": "ดูหรือยกเลิกการจองได้ที่หัวข้อ \"การจองของฉัน\" ด้านบน"
+    "publicManageHint": "ดูหรือยกเลิกการจองได้ที่หัวข้อ \"การจองของฉัน\" ด้านบน",
+    "publicSlotTitle": "เลือกเวลาเริ่ม",
+    "publicSlotStepHint": "แตะช่องเวลาที่ว่าง (ช่วงละ 30 นาที) ระบบเช็คเครื่องว่างให้อัตโนมัติ",
+    "publicSlotFree": "ว่าง",
+    "publicSlotBusy": "ไม่ว่าง",
+    "publicSlotsAvailable": "ว่าง {count} ช่วง",
+    "publicNoSlots": "ไม่มีช่วงเวลาว่างสำหรับเครื่องนี้ในวันที่เลือก — ลองเปลี่ยนวันหรือเครื่อง",
+    "publicSlotConflict": "ช่วงเวลาที่เลือกไม่ว่างสำหรับเครื่องนี้ กรุณาเลือกเวลาใหม่",
+    "publicSelectSlot": "กรุณาเลือกเวลาเริ่มจากช่องเวลาที่ว่าง",
+    "publicSummaryTitle": "สรุปการจอง",
+    "publicSummaryLine": "{resource} · {date} · {start}–{end}",
+    "publicEstimate": "ค่าเช่าประมาณ ฿{amount} · ชำระเงินที่ร้าน",
+    "publicLoadingSlots": "กำลังตรวจสอบตารางว่าง...",
+    "publicAtSelectedTime": "ช่วงเวลาที่เลือก"
   },
   "pos": {
     "pageTitle": "ขายหน้าร้าน (POS)",
