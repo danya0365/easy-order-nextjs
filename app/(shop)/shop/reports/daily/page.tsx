@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { TrendingUp } from "lucide-react";
 
 import { requireShopAccess } from "@/src/infrastructure/auth/session";
 import { container } from "@/src/infrastructure/di/container";
@@ -79,6 +80,13 @@ export default async function ShopDailyReportPage({
             </button>
           </form>
           <PrintButton label={t("printReport")} />
+          <Link
+            href="/shop/reports/profit"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm font-medium text-foreground transition hover:bg-muted-surface"
+          >
+            <TrendingUp className="size-4" />
+            {t("profitReportLink")}
+          </Link>
         </div>
       </div>
 

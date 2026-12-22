@@ -21,6 +21,7 @@ import {
   Settings,
   ShieldAlert,
   BarChart3,
+  TrendingUp,
   MapPinned,
   Megaphone,
   ShoppingCart,
@@ -49,6 +50,7 @@ type NavLabelKey =
   | "navPos"
   | "navShifts"
   | "navDailyReport"
+  | "navProfitReport"
   | "navDashboard"
   | "navMenu"
   | "navCustomers"
@@ -103,6 +105,7 @@ const NAVS = {
     { href: "/shop/qr", label: "navQr", icon: QrCode },
     { href: "/shop/shifts", label: "navShifts", icon: Clock },
     { href: "/shop/reports/daily", label: "navDailyReport", icon: BarChart3 },
+    { href: "/shop/reports/profit", label: "navProfitReport", icon: TrendingUp },
     { href: "/shop/kiosk", label: "navKiosk", icon: MonitorSmartphone },
     { href: "/shop/print", label: "navPrint", icon: Printer },
     { href: "/shop/products", label: "navProducts", icon: Package },

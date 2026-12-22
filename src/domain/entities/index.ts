@@ -578,6 +578,69 @@ export interface DailyReport {
   shifts: PosShift[];
 }
 
+export interface ProfitLineKindRow {
+  lineKind: OrderLineKind;
+  quantity: number;
+  revenueSatang: number;
+  /** Cost of goods sold (known costs only; non-retail lines have no cost data). */
+  cogsSatang: number;
+  profitSatang: number;
+  /** Retail units sold without a cost (excluded from COGS). */
+  missingCostQuantity: number;
+}
+
+export interface ProfitProductRow {
+  /** Product id (or null when the source product was removed). */
+  productId: string | null;
+  name: string;
+  quantity: number;
+  revenueSatang: number;
+  cogsSatang: number;
+  profitSatang: number;
+  missingCost: boolean;
+}
+
+/** Profit & margin report for a date range (Asia/Bangkok calendar days). */
+export interface ProfitReport {
+  fromDate: string;
+  toDate: string;
+  fromISO: string;
+  toISO: string;
+  orderCount: number;
+  grossSalesSatang: number;
+  discountSatang: number;
+  refundsSatang: number;
+  netSalesSatang: number;
+  cogsSatang: number;
+  grossProfitSatang: number;
+  /** Retail quantity/revenue missing a cost value (not included in COGS). */
+  missingCostQuantity: number;
+  missingCostRevenueSatang: number;
+  byLineKind: ProfitLineKindRow[];
+  byProduct: ProfitProductRow[];
+}
+
+export interface InventoryValuationRow {
+  productId: string;
+  name: string;
+  sku: string | null;
+  unit: string;
+  stockQty: number;
+  costSatang: number | null;
+  valueSatang: number;
+  missingCost: boolean;
+  isLowStock: boolean;
+}
+
+/** Current stock value at unit cost (products that track stock). */
+export interface InventoryValuation {
+  rows: InventoryValuationRow[];
+  totalUnits: number;
+  totalValueSatang: number;
+  trackedCount: number;
+  missingCostCount: number;
+}
+
 /** A session plus the resource name/kind for board/history rendering. */
 export interface RentalSessionView extends RentalSession {
   resourceName: string;
@@ -657,6 +720,8 @@ export interface OrderItem {
   refId: string | null;
   /** JSON snapshot of module-specific details (null = none). */
   metadata: Record<string, unknown> | null;
+  /** Unit cost snapshot (satang) at sale time; null for non-retail lines / unknown cost. */
+  unitCostSatang: number | null;
   /** Per-unit loyalty bonus captured at order time (0 when no promo). */
   bonusPointsSnapshot: number;
   /** Chosen options snapshot (empty when none). Already included in unitPriceSatang. */

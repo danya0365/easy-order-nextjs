@@ -5,6 +5,30 @@
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-22
+
+### Added
+- **รายงานกำไร + มูลค่าสต็อก (Phase 5)** — หน้า `/shop/reports/profit` เลือกช่วงวันที่ (เวลาไทย)
+  แสดงยอดขายสุทธิ ส่วนลด คืนเงิน ต้นทุนขาย (COGS) กำไรขั้นต้น อัตรากำไร กำไรแยกตามประเภทรายการ
+  และกำไรต่อสินค้าปลีก (พร้อม badge สินค้าที่ไม่มีต้นทุน) · ส่วน **มูลค่าสต็อกคงเหลือ** คำนวณจาก
+  สต็อก × ราคาทุนปัจจุบัน แสดงยอดรวม จำนวนชิ้น จำนวนรายการที่ติดตาม และ badge สต็อกต่ำ ·
+  เพิ่มลิงก์ในเมนูร้านและหน้ารายงานปิดรอบวัน.
+
+### Technical
+- schema migration `0044`: `order_items.unit_cost_satang` snapshot ต้นทุนต่อหน่วยจาก DB ตอนขาย
+  (ไม่เชื่อ client; แก้ราคาทุนสินค้าทีหลังไม่กระทบกำไรย้อนหลัง) — แถวเก่าที่ไม่มี snapshot
+  fallback ไปใช้ `products.cost_satang` ปัจจุบัน.
+- `domain/services/profit.ts` (pure: effective unit cost, inventory value, margin %) + unit tests;
+  entities `ProfitReport` / `InventoryValuation`.
+- use cases `GetProfitReportUseCase` (Bangkok date range, cap 366 วัน, excludes cancelled bills,
+  partial refunds reduce revenue not COGS, tenant-scoped, tracks missing-cost quantity/revenue) และ
+  `GetInventoryValuationUseCase` (tracked products only, low-stock + missing-cost flags).
+- `DrizzleOrderRepository.create` snapshots product cost inside the order transaction;
+  `DrizzleOrderRepository.toItem` reads `unitCostSatang`.
+- integration tests `profit.integration.test.ts` (cost snapshot stability, missing cost, partial
+  refund, cancelled exclusion, fallback cost, date range/tenant isolation, valuation totals/flags).
+- i18n namespace `profit` + `layout.navProfitReport` + `shift.profitReportLink`.
+
 ## [0.9.0] - 2026-12-22
 
 ### Added

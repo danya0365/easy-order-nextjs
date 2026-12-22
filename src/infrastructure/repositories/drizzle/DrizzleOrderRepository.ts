@@ -52,6 +52,7 @@ function toItem(r: ItemRow): OrderItem {
     lineKind: (r.lineKind ?? "menu") as OrderLineKind,
     refId: r.refId ?? null,
     metadata: parseLineMetadata(r.metadataJson ?? null),
+    unitCostSatang: r.unitCostSatang ?? null,
     bonusPointsSnapshot: r.bonusPointsSnapshot,
     options: parseOrderLineOptions(r.optionsJson),
   };
@@ -198,6 +199,32 @@ export class DrizzleOrderRepository implements IOrderRepository {
         })
         .returning();
 
+      // Snapshot retail unit costs from the DB (never trust client input) so
+      // historical profit reports stay stable when product costs change later.
+      const productIds = [
+        ...new Set(
+          lines
+            .filter((l) => l.lineKind === "product" && l.refId)
+            .map((l) => l.refId as string),
+        ),
+      ];
+      const productMap = new Map<
+        string,
+        typeof schema.products.$inferSelect
+      >();
+      if (productIds.length > 0) {
+        const productRows = await tx
+          .select()
+          .from(schema.products)
+          .where(
+            and(
+              eq(schema.products.shopId, input.shopId),
+              inArray(schema.products.id, productIds),
+            ),
+          );
+        for (const row of productRows) productMap.set(row.id, row);
+      }
+
       const itemRows = await tx
         .insert(schema.orderItems)
         .values(
@@ -212,6 +239,10 @@ export class DrizzleOrderRepository implements IOrderRepository {
             unitPriceSatang: l.unitPriceSatang,
             quantity: l.quantity,
             lineTotalSatang: l.lineTotalSatang,
+            unitCostSatang:
+              l.lineKind === "product" && l.refId
+                ? (productMap.get(l.refId)?.costSatang ?? null)
+                : null,
             bonusPointsSnapshot: l.bonusPointsSnapshot ?? 0,
             optionsJson: l.options?.length ? JSON.stringify(l.options) : null,
           })),
@@ -222,16 +253,7 @@ export class DrizzleOrderRepository implements IOrderRepository {
       for (const [idx, l] of lines.entries()) {
         if (l.lineKind !== "product" || !l.refId) continue;
         const itemRow = itemRows[idx];
-        const [product] = await tx
-          .select()
-          .from(schema.products)
-          .where(
-            and(
-              eq(schema.products.shopId, input.shopId),
-              eq(schema.products.id, l.refId),
-            ),
-          )
-          .limit(1);
+        const product = productMap.get(l.refId);
         if (!product) throw new Error("ไม่พบสินค้าที่เลือกในร้านนี้");
         if (!product.trackStock) continue;
 
