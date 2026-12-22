@@ -1,13 +1,17 @@
 import type { RentalBooking } from "@/src/domain/entities";
 import type { IShopRepository } from "@/src/application/repositories/IShopRepository";
 import type { IRentalRepository } from "@/src/application/repositories/IRentalRepository";
+import type { NotificationService } from "@/src/application/services/NotificationService";
 import { isRentalEffective } from "@/src/domain/services/rental-gates";
+import { resolveDepositOnTerminalStatus } from "@/src/domain/services/rental-booking";
+import { NotifyWaitlistOnSlotFreeUseCase } from "./NotifyWaitlistOnSlotFreeUseCase";
 import { RentalServiceError } from "./rental-errors";
 
 export interface RejectRentalBookingInput {
   shopId: string;
   bookingId: string;
   performedBy?: string | null;
+  now?: Date;
 }
 
 /** Shop declines a pending public booking. */
@@ -15,6 +19,7 @@ export class RejectRentalBookingUseCase {
   constructor(
     private readonly shops: IShopRepository,
     private readonly rental: IRentalRepository,
+    private readonly notifications?: NotificationService,
   ) {}
 
   async execute(input: RejectRentalBookingInput): Promise<RentalBooking> {
@@ -31,12 +36,25 @@ export class RejectRentalBookingUseCase {
     if (booking.status !== "pending") {
       throw new RentalServiceError("invalid_transition");
     }
+    const now = input.now ?? new Date();
+    const depositResolution = resolveDepositOnTerminalStatus({
+      booking,
+      status: "rejected",
+      actor: "shop",
+      now,
+    });
+    let updated: RentalBooking;
     try {
-      return await this.rental.updateBookingStatus(
+      updated = await this.rental.updateBookingStatus(
         input.shopId,
         booking.id,
         "rejected",
-        { updatedBy: input.performedBy ?? null, allowedFrom: ["pending"] },
+        {
+          updatedBy: input.performedBy ?? null,
+          allowedFrom: ["pending"],
+          depositResolution,
+          depositResolvedAt: depositResolution ? now.toISOString() : null,
+        },
       );
     } catch (e) {
       const message = e instanceof Error ? e.message : "";
@@ -48,5 +66,16 @@ export class RejectRentalBookingUseCase {
       }
       throw e;
     }
+    await new NotifyWaitlistOnSlotFreeUseCase(
+      this.rental,
+      this.notifications,
+    ).execute({
+      shopId: booking.shopId,
+      resourceId: booking.resourceId,
+      startsAt: booking.startsAt,
+      endsAt: booking.endsAt,
+      now,
+    });
+    return updated;
   }
 }

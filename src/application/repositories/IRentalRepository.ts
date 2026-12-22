@@ -96,6 +96,15 @@ export interface ListWaitlistOpts {
   limit?: number;
 }
 
+export interface RescheduleRentalBookingInput {
+  startsAt: string;
+  endsAt: string;
+  durationMinutes: number;
+  updatedBy?: string | null;
+  /** Server clock (tests pass a fixed instant). */
+  now?: Date;
+}
+
 export type SlotConflictKind = "booking" | "session";
 
 export interface ListRentalBookingsOpts {
@@ -208,7 +217,29 @@ export interface IRentalRepository {
       RentalBookingStatus,
       "cancelled" | "no_show" | "rejected" | "expired"
     >,
-    opts?: { updatedBy?: string | null; allowedFrom?: RentalBookingStatus[] },
+    opts?: {
+      updatedBy?: string | null;
+      allowedFrom?: RentalBookingStatus[];
+      /** Paid-deposit outcome recorded in the same transition. */
+      depositResolution?: "refunded" | "forfeited" | null;
+      depositResolvedAt?: string | null;
+    },
+  ): Promise<RentalBooking>;
+  /** Manually set (or override) the refund/forfeit outcome of a paid deposit. */
+  resolveBookingDeposit(
+    shopId: string,
+    id: string,
+    resolution: "refunded" | "forfeited",
+    opts?: { updatedBy?: string | null; now?: Date },
+  ): Promise<RentalBooking>;
+  /**
+   * Move a pending/booked booking to a new window. Rejects overlapping
+   * bookings/sessions on the same resource (excluding this booking itself).
+   */
+  rescheduleBooking(
+    shopId: string,
+    id: string,
+    input: RescheduleRentalBookingInput,
   ): Promise<RentalBooking>;
   /** Link a started session to its booking; null when the booking was already handled. */
   attachBookingSession(
@@ -280,4 +311,16 @@ export interface IRentalRepository {
   ): Promise<RentalWaitlistEntry>;
   /** Mark active waitlist entries whose window already ended as expired (cron). */
   expireWaitlistBefore(cutoffISO: string): Promise<number>;
+  /** `waiting` waitlist entries on the same resource overlapping a freed slot. */
+  listWaitlistForSlot(
+    shopId: string,
+    resourceId: string,
+    startsAt: string,
+    endsAt: string,
+  ): Promise<RentalWaitlistView[]>;
+  /** No-show counts per customer phone since `sinceISO` (for staff awareness). */
+  listNoShowCountsByPhone(
+    shopId: string,
+    sinceISO: string,
+  ): Promise<Record<string, number>>;
 }

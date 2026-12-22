@@ -152,6 +152,7 @@ async function runRentalBookingExpiry(): Promise<{
   const bookings = await new ExpireRentalBookingsUseCase(
     container.shopRepository,
     container.rentalRepository,
+    container.notificationService,
   ).execute(now);
   const waitlist = await new ExpireRentalWaitlistUseCase(
     container.rentalRepository,

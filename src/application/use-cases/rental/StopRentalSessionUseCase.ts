@@ -1,8 +1,10 @@
 import type { RentalSession } from "@/src/domain/entities";
 import type { IShopRepository } from "@/src/application/repositories/IShopRepository";
 import type { IRentalRepository } from "@/src/application/repositories/IRentalRepository";
+import type { NotificationService } from "@/src/application/services/NotificationService";
 import { isRentalEffective } from "@/src/domain/services/rental-gates";
 import { quoteRentalCharge } from "@/src/domain/services/rental-billing";
+import { NotifyWaitlistOnSlotFreeUseCase } from "./NotifyWaitlistOnSlotFreeUseCase";
 import { RentalServiceError } from "./rental-errors";
 
 export interface StopRentalSessionInput {
@@ -22,6 +24,7 @@ export class StopRentalSessionUseCase {
   constructor(
     private readonly shops: IShopRepository,
     private readonly rental: IRentalRepository,
+    private readonly notifications?: NotificationService,
   ) {}
 
   async execute(input: StopRentalSessionInput): Promise<RentalSession> {
@@ -58,11 +61,27 @@ export class StopRentalSessionUseCase {
       );
     }
 
-    return this.rental.finishSession(input.shopId, session.id, {
+    const finished = await this.rental.finishSession(input.shopId, session.id, {
       endedAt,
       durationMinutes: quote.durationMinutes,
       chargeSatang: quote.totalSatang,
       performedBy: input.performedBy ?? null,
     });
+    const plannedEnd = session.plannedEndAt
+      ? Date.parse(session.plannedEndAt)
+      : 0;
+    if (plannedEnd > now.getTime()) {
+      await new NotifyWaitlistOnSlotFreeUseCase(
+        this.rental,
+        this.notifications,
+      ).execute({
+        shopId: session.shopId,
+        resourceId: session.resourceId,
+        startsAt: session.startedAt,
+        endsAt: session.plannedEndAt!,
+        now,
+      });
+    }
+    return finished;
   }
 }

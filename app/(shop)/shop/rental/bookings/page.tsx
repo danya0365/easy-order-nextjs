@@ -44,6 +44,7 @@ export default async function ShopRentalBookingsPage() {
         history={data.history}
         waitlist={data.waitlist}
         resources={data.resources}
+        noShowCounts={data.noShowCounts}
         today={creditDayOf(new Date(), "00:00")}
       />
     </div>

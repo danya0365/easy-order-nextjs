@@ -9,6 +9,11 @@ export const RENTAL_BOOKING_MAX_ADVANCE_DAYS = 30;
 export const RENTAL_BOOKING_REMINDER_WINDOW_MINUTES = 24 * 60;
 /** How long an unpaid public booking deposit holds the slot before expiry. */
 export const RENTAL_DEPOSIT_PAYMENT_WINDOW_MINUTES = 60;
+/**
+ * Customer self-cancellations at least this many hours before the start get
+ * their paid deposit refunded; closer to the start (or a no-show) forfeits it.
+ */
+export const RENTAL_DEPOSIT_FREE_CANCEL_HOURS = 6;
 /** Statuses that reserve the calendar slot. */
 export const BLOCKING_BOOKING_STATUSES = ["pending", "booked"] as const;
 /** Waitlist entries still eligible for notification/conversion. */
@@ -172,6 +177,38 @@ export function canUseWaitlistEntry(
     (entry.status === "waiting" || entry.status === "notified") &&
     Date.parse(entry.endsAt) > now.getTime()
   );
+}
+
+/** A booking can be rescheduled while it still holds the slot and hasn't started. */
+export function canRescheduleBooking(
+  booking: { status: string; startsAt: string },
+  now: Date,
+): boolean {
+  return (
+    (booking.status === "pending" || booking.status === "booked") &&
+    Date.parse(booking.startsAt) > now.getTime()
+  );
+}
+
+/**
+ * Decide what happens to a paid deposit when a booking ends without service.
+ * Shop-side cancel/reject and expired holds always refund; a no-show forfeits;
+ * a customer cancel refunds only when made before the free-cancel cutoff.
+ */
+export function resolveDepositOnTerminalStatus(input: {
+  booking: { depositStatus: string; startsAt: string };
+  status: "cancelled" | "rejected" | "expired" | "no_show";
+  actor: "shop" | "customer" | "system";
+  now: Date;
+}): "refunded" | "forfeited" | null {
+  if (input.booking.depositStatus !== "paid") return null;
+  if (input.status === "no_show") return "forfeited";
+  if (input.status === "rejected" || input.status === "expired") return "refunded";
+  if (input.actor !== "customer") return "refunded";
+  const cutoffMs =
+    Date.parse(input.booking.startsAt) -
+    RENTAL_DEPOSIT_FREE_CANCEL_HOURS * 60 * 60_000;
+  return input.now.getTime() <= cutoffMs ? "refunded" : "forfeited";
 }
 
 /** A customer may self-cancel an active waitlist entry before its window ends. */

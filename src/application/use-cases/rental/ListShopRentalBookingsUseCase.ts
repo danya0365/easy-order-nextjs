@@ -18,6 +18,8 @@ export interface ShopRentalBookings {
   history: RentalBookingView[];
   waitlist: ShopRentalWaitlistEntry[];
   resources: RentalResource[];
+  /** No-shows per customer phone in the last 90 days (for staff awareness). */
+  noShowCounts: Record<string, number>;
 }
 
 /** Shop-side bookings page: active resources + upcoming/recent bookings. */
@@ -37,13 +39,17 @@ export class ListShopRentalBookingsUseCase {
 
     const now = opts.now ?? new Date();
     const nowMs = now.getTime();
-    const [resources, bookings, waitlist] = await Promise.all([
+    const noShowSince = new Date(
+      nowMs - 90 * 24 * 60 * 60_000,
+    ).toISOString();
+    const [resources, bookings, waitlist, noShowCounts] = await Promise.all([
       this.rental.listActiveResources(shop.id),
       this.rental.listBookingsByShop(shop.id, { limit: 300 }),
       this.rental.listWaitlistByShop(shop.id, {
         statuses: ["waiting", "notified"],
         limit: 100,
       }),
+      this.rental.listNoShowCountsByPhone(shop.id, noShowSince),
     ]);
 
     const upcoming: RentalBookingView[] = [];
@@ -80,6 +86,12 @@ export class ListShopRentalBookingsUseCase {
         }),
       );
 
-    return { upcoming, history, waitlist: waitlistWithAvailability, resources };
+    return {
+      upcoming,
+      history,
+      waitlist: waitlistWithAvailability,
+      resources,
+      noShowCounts,
+    };
   }
 }

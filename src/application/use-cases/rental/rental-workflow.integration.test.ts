@@ -21,6 +21,11 @@ import { CancelRentalWaitlistUseCase } from "./CancelRentalWaitlistUseCase";
 import { CancelCustomerRentalWaitlistUseCase } from "./CancelCustomerRentalWaitlistUseCase";
 import { ExpireRentalWaitlistUseCase } from "./ExpireRentalWaitlistUseCase";
 import { CheckInRentalBookingUseCase } from "./CheckInRentalBookingUseCase";
+import { CancelRentalBookingUseCase } from "./CancelRentalBookingUseCase";
+import { CancelCustomerRentalBookingUseCase } from "./CancelCustomerRentalBookingUseCase";
+import { RescheduleRentalBookingUseCase } from "./RescheduleRentalBookingUseCase";
+import { RescheduleCustomerRentalBookingUseCase } from "./RescheduleCustomerRentalBookingUseCase";
+import { ResolveRentalBookingDepositUseCase } from "./ResolveRentalBookingDepositUseCase";
 import { RentalServiceError } from "./rental-errors";
 
 before(async () => {
@@ -496,4 +501,374 @@ test("waitlist: join only busy slots, notify/convert/cancel, tenant isolation, e
       ).execute({ shopId: shop.id, waitlistId: otherEntry.id }),
     isCode("not_found"),
   );
+});
+
+
+test("deposit resolution: shop cancel/reject refund, no-show forfeits, customer cutoff + override", async () => {
+  const { shop, ownerId } = await rentalShop("wf-deposit-res", {
+    promptpayTarget: "0812345678",
+    requireApproval: true,
+    depositSatang: 5_000,
+  });
+  const r1 = await createResource(shop.id);
+  const r2 = await createResource(shop.id, "PS5 เครื่อง 2");
+  const r3 = await createResource(shop.id, "PS5 เครื่อง 3");
+
+  const pay = (bookingId: string, now: Date) =>
+    new MarkRentalBookingDepositPaidUseCase(
+      container.shopRepository,
+      container.rentalRepository,
+    ).execute({
+      shopId: shop.id,
+      bookingId,
+      method: "promptpay_qr",
+      performedBy: ownerId,
+      now,
+    });
+
+  // 1) Pending paid deposit + shop cancel → refunded.
+  const b1 = await book(shop.id, r1.id, at(120), 60, { policy: true });
+  await pay(b1.id, at(5));
+  const cancelled = await new CancelRentalBookingUseCase(
+    container.shopRepository,
+    container.rentalRepository,
+    container.notificationService,
+  ).execute({
+    shopId: shop.id,
+    bookingId: b1.id,
+    status: "cancelled",
+    performedBy: ownerId,
+    now: at(10),
+  });
+  assert.equal(cancelled.status, "cancelled");
+  assert.equal(cancelled.depositResolution, "refunded");
+  assert.ok(cancelled.depositResolvedAt);
+
+  // 2) Pending paid deposit + reject → refunded.
+  const b2 = await book(shop.id, r2.id, at(120), 60, { policy: true });
+  await pay(b2.id, at(6));
+  const rejected = await new RejectRentalBookingUseCase(
+    container.shopRepository,
+    container.rentalRepository,
+    container.notificationService,
+  ).execute({
+    shopId: shop.id,
+    bookingId: b2.id,
+    performedBy: ownerId,
+    now: at(11),
+  });
+  assert.equal(rejected.depositResolution, "refunded");
+
+  // 3) Confirmed + paid booking marked no-show → forfeited; override to refunded.
+  const b3 = await book(shop.id, r1.id, at(180), 60, { policy: true });
+  await pay(b3.id, at(7));
+  const confirmed = await new ConfirmRentalBookingUseCase(
+    container.shopRepository,
+    container.rentalRepository,
+  ).execute({ shopId: shop.id, bookingId: b3.id, now: at(8) });
+  assert.equal(confirmed.status, "booked");
+  const noShow = await new CancelRentalBookingUseCase(
+    container.shopRepository,
+    container.rentalRepository,
+    container.notificationService,
+  ).execute({
+    shopId: shop.id,
+    bookingId: b3.id,
+    status: "no_show",
+    performedBy: ownerId,
+    now: at(185),
+  });
+  assert.equal(noShow.depositResolution, "forfeited");
+  const overridden = await new ResolveRentalBookingDepositUseCase(
+    container.shopRepository,
+    container.rentalRepository,
+  ).execute({
+    shopId: shop.id,
+    bookingId: b3.id,
+    resolution: "refunded",
+    performedBy: ownerId,
+    now: at(190),
+  });
+  assert.equal(overridden.depositResolution, "refunded");
+  assert.equal(overridden.depositResolvedAt, at(190).toISOString());
+
+  // 4) Customer cancel: > 6h before start refunds, < 6h forfeits.
+  const far = await book(shop.id, r2.id, at(7 * 60), 60, {
+    policy: true,
+    phone: "0811111111",
+  });
+  await pay(far.id, at(10));
+  const farDevice = await container.customerDeviceRepository.create(
+    far.customerId!,
+  );
+  const farCancelled = await new CancelCustomerRentalBookingUseCase(
+    container.shopRepository,
+    container.customerDeviceRepository,
+    container.rentalRepository,
+    container.notificationService,
+  ).execute({
+    slug: shop.slug,
+    token: farDevice.token,
+    bookingId: far.id,
+    now: T0,
+  });
+  assert.equal(farCancelled.depositResolution, "refunded");
+
+  const near = await book(shop.id, r3.id, at(120), 60, {
+    policy: true,
+    phone: "0822222222",
+  });
+  await pay(near.id, at(12));
+  const nearDevice = await container.customerDeviceRepository.create(
+    near.customerId!,
+  );
+  const nearCancelled = await new CancelCustomerRentalBookingUseCase(
+    container.shopRepository,
+    container.customerDeviceRepository,
+    container.rentalRepository,
+    container.notificationService,
+  ).execute({
+    slug: shop.slug,
+    token: nearDevice.token,
+    bookingId: near.id,
+    now: T0,
+  });
+  assert.equal(nearCancelled.depositResolution, "forfeited");
+
+  // Override is only for terminal bookings with a paid deposit.
+  const b4 = await book(shop.id, r1.id, at(240), 60);
+  assert.equal(b4.depositStatus, "none");
+  await assert.rejects(
+    () =>
+      new ResolveRentalBookingDepositUseCase(
+        container.shopRepository,
+        container.rentalRepository,
+      ).execute({
+        shopId: shop.id,
+        bookingId: b4.id,
+        resolution: "forfeited",
+      }),
+    isCode("invalid_transition"),
+  );
+  // b1 is cancelled and paid, so overriding its resolution succeeds.
+  const b1Resolved = await new ResolveRentalBookingDepositUseCase(
+    container.shopRepository,
+    container.rentalRepository,
+  ).execute({
+    shopId: shop.id,
+    bookingId: b1.id,
+    resolution: "forfeited",
+  });
+  assert.equal(b1Resolved.depositResolution, "forfeited");
+});
+
+test("reschedule: conflict checks, customer identity, waitlist auto-notify, no-show counts", async () => {
+  const { shop, ownerId } = await rentalShop("wf-resched");
+  const r1 = await createResource(shop.id);
+  const b = await book(shop.id, r1.id, at(60), 60);
+
+  const joinWaitlist = (startsAt: Date, phone: string) =>
+    new JoinRentalWaitlistUseCase(
+      container.shopRepository,
+      container.rentalRepository,
+      container.customerRepository,
+    ).execute({
+      shopId: shop.id,
+      resourceId: r1.id,
+      customerName: "สมหญิง รอคิว",
+      customerPhone: phone,
+      startsAt: startsAt.toISOString(),
+      durationMinutes: 60,
+      linkCustomer: true,
+      now: T0,
+    });
+  const w = await joinWaitlist(at(60), "0822222222");
+
+  const reschedule = (
+    bookingId: string,
+    startsAt: Date,
+    durationMinutes: number,
+    now: Date = T0,
+  ) =>
+    new RescheduleRentalBookingUseCase(
+      container.shopRepository,
+      container.rentalRepository,
+      container.notificationService,
+    ).execute({
+      shopId: shop.id,
+      bookingId,
+      startsAt: startsAt.toISOString(),
+      durationMinutes,
+      performedBy: ownerId,
+      now,
+    });
+
+  const moved = await reschedule(b.id, at(180), 90);
+  assert.equal(moved.startsAt, at(180).toISOString());
+  assert.equal(moved.endsAt, at(270).toISOString());
+  assert.equal(moved.durationMinutes, 90);
+  assert.equal(moved.rescheduleCount, 1);
+
+  // Freed old slot auto-notified the waitlist entry and the owner.
+  const wl = await container.rentalRepository.findWaitlistEntryById(
+    shop.id,
+    w.id,
+  );
+  assert.equal(wl?.status, "notified");
+  assert.ok(wl?.notifiedAt);
+  const ownerNotifs = await container.notificationRepository.listByUser(
+    ownerId,
+  );
+  assert.equal(
+    ownerNotifs.some((n) => n.type === "rental_waitlist_notified"),
+    true,
+  );
+
+  // Rescheduling into a taken slot is rejected; moving to its own slot is fine.
+  const b2 = await book(shop.id, r1.id, at(300), 60);
+  await assert.rejects(
+    () => reschedule(b2.id, at(240), 60),
+    isCode("slot_taken"),
+  );
+  const sameSlot = await reschedule(b2.id, at(300), 60);
+  assert.equal(sameSlot.rescheduleCount, 1);
+
+  // Past start or invalid duration is invalid_input.
+  await assert.rejects(
+    () => reschedule(b2.id, at(-60), 60),
+    isCode("invalid_input"),
+  );
+  await assert.rejects(
+    () => reschedule(b2.id, at(600), 10),
+    isCode("invalid_input"),
+  );
+
+  // No-show tracking aggregates by phone for the shop bookings page.
+  const noShow = await new CancelRentalBookingUseCase(
+    container.shopRepository,
+    container.rentalRepository,
+    container.notificationService,
+  ).execute({
+    shopId: shop.id,
+    bookingId: b2.id,
+    status: "no_show",
+    performedBy: ownerId,
+    now: at(320),
+  });
+  assert.equal(noShow.status, "no_show");
+  const list = await new ListShopRentalBookingsUseCase(
+    container.shopRepository,
+    container.rentalRepository,
+  ).execute(shop.id, { now: at(330) });
+  assert.equal(list.noShowCounts["0812345678"], 1);
+
+  // Cannot reschedule a cancelled/no-show booking.
+  await assert.rejects(
+    () => reschedule(b2.id, at(420), 60),
+    isCode("invalid_transition"),
+  );
+
+  // Customer self-reschedule requires the matching member device.
+  const mine = await book(shop.id, r1.id, at(600), 60, {
+    phone: "0899999999",
+    policy: true,
+  });
+  const device = await container.customerDeviceRepository.create(
+    mine.customerId!,
+  );
+  const customerMove = (
+    token: string | null,
+    bookingId: string,
+    startsAt: Date,
+  ) =>
+    new RescheduleCustomerRentalBookingUseCase(
+      container.shopRepository,
+      container.customerDeviceRepository,
+      container.rentalRepository,
+      container.notificationService,
+    ).execute({
+      slug: shop.slug,
+      token,
+      bookingId,
+      startsAt: startsAt.toISOString(),
+      durationMinutes: 120,
+      now: T0,
+    });
+  await assert.rejects(
+    () => customerMove(null, mine.id, at(720)),
+    isCode("forbidden"),
+  );
+  await assert.rejects(
+    () => customerMove(device.token, b.id, at(720)),
+    isCode("not_found"),
+  );
+  const movedByCustomer = await customerMove(device.token, mine.id, at(720));
+  assert.equal(movedByCustomer.startsAt, at(720).toISOString());
+  assert.equal(movedByCustomer.durationMinutes, 120);
+  assert.equal(movedByCustomer.rescheduleCount, 1);
+});
+
+test("reject and expiry auto-notify overlapping waitlist entries", async () => {
+  const { shop, ownerId } = await rentalShop("wf-auto-waitlist", {
+    requireApproval: true,
+  });
+  const r1 = await createResource(shop.id);
+  const b = await book(shop.id, r1.id, at(60), 60, { policy: true });
+  assert.equal(b.status, "pending");
+
+  const w = await new JoinRentalWaitlistUseCase(
+    container.shopRepository,
+    container.rentalRepository,
+  ).execute({
+    shopId: shop.id,
+    resourceId: r1.id,
+    customerName: "รอคิว",
+    customerPhone: "0833333333",
+    startsAt: at(60).toISOString(),
+    durationMinutes: 60,
+    now: T0,
+  });
+  assert.equal(w.status, "waiting");
+
+  await new RejectRentalBookingUseCase(
+    container.shopRepository,
+    container.rentalRepository,
+    container.notificationService,
+  ).execute({
+    shopId: shop.id,
+    bookingId: b.id,
+    performedBy: ownerId,
+    now: at(5),
+  });
+  const afterReject = await container.rentalRepository.findWaitlistEntryById(
+    shop.id,
+    w.id,
+  );
+  assert.equal(afterReject?.status, "notified");
+
+  // Expiry also frees the slot and notifies waiting entries.
+  const b2 = await book(shop.id, r1.id, at(120), 60, { policy: true });
+  assert.equal(b2.status, "pending");
+  const w2 = await new JoinRentalWaitlistUseCase(
+    container.shopRepository,
+    container.rentalRepository,
+  ).execute({
+    shopId: shop.id,
+    resourceId: r1.id,
+    customerName: "รอคิว 2",
+    customerPhone: "0844444444",
+    startsAt: at(120).toISOString(),
+    durationMinutes: 60,
+    now: T0,
+  });
+  await new ExpireRentalBookingsUseCase(
+    container.shopRepository,
+    container.rentalRepository,
+    container.notificationService,
+  ).execute(at(121));
+  const afterExpire = await container.rentalRepository.findWaitlistEntryById(
+    shop.id,
+    w2.id,
+  );
+  assert.equal(afterExpire?.status, "notified");
 });

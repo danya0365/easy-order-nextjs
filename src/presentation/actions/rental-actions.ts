@@ -24,6 +24,8 @@ import { CancelRentalBookingUseCase } from "@/src/application/use-cases/rental/C
 import { ConfirmRentalBookingUseCase } from "@/src/application/use-cases/rental/ConfirmRentalBookingUseCase";
 import { RejectRentalBookingUseCase } from "@/src/application/use-cases/rental/RejectRentalBookingUseCase";
 import { MarkRentalBookingDepositPaidUseCase } from "@/src/application/use-cases/rental/MarkRentalBookingDepositPaidUseCase";
+import { RescheduleRentalBookingUseCase } from "@/src/application/use-cases/rental/RescheduleRentalBookingUseCase";
+import { ResolveRentalBookingDepositUseCase } from "@/src/application/use-cases/rental/ResolveRentalBookingDepositUseCase";
 import { NotifyRentalWaitlistUseCase } from "@/src/application/use-cases/rental/NotifyRentalWaitlistUseCase";
 import { ConvertRentalWaitlistUseCase } from "@/src/application/use-cases/rental/ConvertRentalWaitlistUseCase";
 import { CancelRentalWaitlistUseCase } from "@/src/application/use-cases/rental/CancelRentalWaitlistUseCase";
@@ -389,6 +391,7 @@ export async function stopRentalSessionAction(
     const session = await new StopRentalSessionUseCase(
       container.shopRepository,
       container.rentalRepository,
+      container.notificationService,
     ).execute({
       shopId,
       sessionId: parsed.data,
@@ -434,6 +437,7 @@ export async function cancelRentalSessionAction(
     const session = await new CancelRentalSessionUseCase(
       container.shopRepository,
       container.rentalRepository,
+      container.notificationService,
     ).execute({
       shopId,
       sessionId: parsed.data,
@@ -648,6 +652,7 @@ export async function cancelRentalBookingAction(
     const booking = await new CancelRentalBookingUseCase(
       container.shopRepository,
       container.rentalRepository,
+      container.notificationService,
     ).execute({
       shopId,
       bookingId: parsed.data.bookingId,
@@ -731,6 +736,7 @@ export async function rejectRentalBookingAction(
     const booking = await new RejectRentalBookingUseCase(
       container.shopRepository,
       container.rentalRepository,
+      container.notificationService,
     ).execute({
       shopId,
       bookingId: parsed.data,
@@ -900,6 +906,114 @@ export async function cancelRentalWaitlistAction(
       shopId,
       ip: await getClientIp(),
       metadata: { status: entry.status },
+    });
+    revalidatePath("/shop/rental/bookings");
+    return { success: "saved" };
+  } catch (e) {
+    return { error: await rentalErrorMessage(e) };
+  }
+}
+
+const rescheduleBookingSchema = z.object({
+  bookingId: z.string().min(1),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  time: z.string().regex(/^\d{2}:\d{2}$/),
+  durationMinutes: z.number().int().min(30).max(480),
+});
+
+export type RescheduleRentalBookingFormInput = z.infer<
+  typeof rescheduleBookingSchema
+>;
+
+/** Shop: move a pending/booked reservation to a new date/time. */
+export async function rescheduleRentalBookingAction(
+  input: RescheduleRentalBookingFormInput,
+): Promise<RentalActionState> {
+  const t = await getTranslations("rental");
+  const parsed = rescheduleBookingSchema.safeParse(input);
+  if (!parsed.success) return { error: t("errors.invalid_input") };
+  const p = parsed.data;
+  const startsAt = bangkokLocalToIso(`${p.date}T${p.time}`);
+  if (!startsAt) return { error: t("errors.invalid_input") };
+  try {
+    const { actor, shopId } = await requireShopWrite();
+    if (!(await guardRentalWrite(shopId, actor.id))) {
+      return { error: t("errors.rate_limited") };
+    }
+    const booking = await new RescheduleRentalBookingUseCase(
+      container.shopRepository,
+      container.rentalRepository,
+      container.notificationService,
+    ).execute({
+      shopId,
+      bookingId: p.bookingId,
+      startsAt,
+      durationMinutes: p.durationMinutes,
+      performedBy: actor.id,
+    });
+    await container.auditLogger.record({
+      actorUserId: actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.rentalBookingRescheduled,
+      targetType: "rental_booking",
+      targetId: booking.id,
+      shopId,
+      ip: await getClientIp(),
+      metadata: {
+        resourceId: booking.resourceId,
+        startsAt: booking.startsAt,
+        endsAt: booking.endsAt,
+        rescheduleCount: booking.rescheduleCount,
+      },
+    });
+    revalidatePath("/shop/rental");
+    revalidatePath("/shop/rental/bookings");
+    return { success: "saved" };
+  } catch (e) {
+    return { error: await rentalErrorMessage(e) };
+  }
+}
+
+/** Shop: record/override the refund-or-forfeit outcome of a paid deposit. */
+export async function resolveRentalBookingDepositAction(
+  bookingId: string,
+  resolution: "refunded" | "forfeited",
+): Promise<RentalActionState> {
+  const t = await getTranslations("rental");
+  const parsed = z
+    .object({
+      bookingId: z.string().min(1),
+      resolution: z.enum(["refunded", "forfeited"]),
+    })
+    .safeParse({ bookingId, resolution });
+  if (!parsed.success) return { error: t("errors.invalid_input") };
+  try {
+    const { actor, shopId } = await requireShopWrite();
+    if (!(await guardRentalWrite(shopId, actor.id))) {
+      return { error: t("errors.rate_limited") };
+    }
+    const booking = await new ResolveRentalBookingDepositUseCase(
+      container.shopRepository,
+      container.rentalRepository,
+    ).execute({
+      shopId,
+      bookingId: parsed.data.bookingId,
+      resolution: parsed.data.resolution,
+      performedBy: actor.id,
+    });
+    await container.auditLogger.record({
+      actorUserId: actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.rentalBookingDepositResolved,
+      targetType: "rental_booking",
+      targetId: booking.id,
+      shopId,
+      ip: await getClientIp(),
+      metadata: {
+        resolution: booking.depositResolution,
+        depositSatang: booking.depositSatang,
+        status: booking.status,
+      },
     });
     revalidatePath("/shop/rental/bookings");
     return { success: "saved" };

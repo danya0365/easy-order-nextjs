@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   BellRing,
+  CalendarClock,
   CalendarPlus,
   CheckCircle2,
   Clock,
+  RotateCcw,
   UserX,
   Wallet,
   XCircle,
@@ -28,9 +30,12 @@ import {
   markRentalBookingDepositPaidAction,
   notifyRentalWaitlistAction,
   rejectRentalBookingAction,
+  rescheduleRentalBookingAction,
+  resolveRentalBookingDepositAction,
 } from "@/src/presentation/actions/rental-actions";
 import { satangToBaht } from "@/src/presentation/lib/money";
 import { formatDateTime, formatTime } from "@/src/presentation/lib/format-date";
+import { isoToBangkokLocal } from "@/src/presentation/lib/bangkok-time";
 import { Badge } from "@/src/presentation/components/ui/Badge";
 import { Button } from "@/src/presentation/components/ui/Button";
 import { Card } from "@/src/presentation/components/ui/Card";
@@ -64,12 +69,14 @@ export function RentalBookingsManager({
   history,
   waitlist,
   resources,
+  noShowCounts,
   today,
 }: {
   upcoming: RentalBookingView[];
   history: RentalBookingView[];
   waitlist: WaitlistEntry[];
   resources: RentalResource[];
+  noShowCounts: Record<string, number>;
   today: string;
 }) {
   const t = useTranslations("rental");
@@ -84,6 +91,12 @@ export function RentalBookingsManager({
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [note, setNote] = useState("");
+  const [reschedule, setReschedule] = useState<{
+    id: string;
+    date: string;
+    time: string;
+    durationMinutes: number;
+  } | null>(null);
 
   function statusLabel(status: RentalBookingView["status"]): string {
     switch (status) {
@@ -102,6 +115,16 @@ export function RentalBookingsManager({
       default:
         return t("bookingStatusNoShow");
     }
+  }
+
+  function depositResolutionLabel(b: RentalBookingView): string | null {
+    if (b.depositResolution === "refunded") {
+      return t("depositRefunded", { amount: satangToBaht(b.depositSatang) });
+    }
+    if (b.depositResolution === "forfeited") {
+      return t("depositForfeited", { amount: satangToBaht(b.depositSatang) });
+    }
+    return null;
   }
 
   function handleCreate(e: FormEvent) {
@@ -187,6 +210,51 @@ export function RentalBookingsManager({
       if (res.error) toast.error(res.error);
       else {
         toast.success(t("depositConfirmPaidToast"));
+        router.refresh();
+      }
+    });
+  }
+
+  function handleOpenReschedule(b: RentalBookingView) {
+    const local = isoToBangkokLocal(b.startsAt);
+    setReschedule({
+      id: b.id,
+      date: local.slice(0, 10),
+      time: local.slice(11, 16),
+      durationMinutes: b.durationMinutes,
+    });
+  }
+
+  function handleReschedule(e: FormEvent) {
+    e.preventDefault();
+    if (!reschedule) return;
+    start(async () => {
+      const res = await rescheduleRentalBookingAction({
+        bookingId: reschedule.id,
+        date: reschedule.date,
+        time: reschedule.time,
+        durationMinutes: reschedule.durationMinutes,
+      });
+      if (res.error) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(t("bookingRescheduledToast"));
+      setReschedule(null);
+      router.refresh();
+    });
+  }
+
+  function handleResolveDeposit(
+    b: RentalBookingView,
+    resolution: "refunded" | "forfeited",
+  ) {
+    if (!window.confirm(t("depositResolveConfirm"))) return;
+    start(async () => {
+      const res = await resolveRentalBookingDepositAction(b.id, resolution);
+      if (res.error) toast.error(res.error);
+      else {
+        toast.success(t("depositResolvedToast"));
         router.refresh();
       }
     });
@@ -354,9 +422,24 @@ export function RentalBookingsManager({
                       <span className="text-muted">
                         {t("bookingPhoneLabel", { phone: b.customerPhone })}
                       </span>
+                      {(noShowCounts[b.customerPhone] ?? 0) > 0 && (
+                        <span className="ml-1.5 text-xs font-medium text-warning">
+                          {t("customerNoShowCount", {
+                            count: noShowCounts[b.customerPhone],
+                          })}
+                        </span>
+                      )}
                     </p>
                     {b.note && (
                       <p className="mt-1 text-xs text-muted">{b.note}</p>
+                    )}
+                    {b.rescheduleCount > 0 && (
+                      <p className="mt-1 flex items-center gap-1 text-xs text-muted">
+                        <RotateCcw className="size-3" />
+                        {t("bookingRescheduleCount", {
+                          count: b.rescheduleCount,
+                        })}
+                      </p>
                     )}
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
                       {b.status === "pending" &&
@@ -389,6 +472,17 @@ export function RentalBookingsManager({
                             })}
                           </span>
                         )}
+                      {depositResolutionLabel(b) && (
+                        <Badge
+                          tone={
+                            b.depositResolution === "refunded"
+                              ? "success"
+                              : "danger"
+                          }
+                        >
+                          {depositResolutionLabel(b)}
+                        </Badge>
+                      )}
                     </div>
                   </div>
                   <Badge tone={statusTone(b.status)}>
@@ -431,6 +525,15 @@ export function RentalBookingsManager({
                     )}
                     <Button
                       size="sm"
+                      variant="outline"
+                      disabled={pending}
+                      onClick={() => handleOpenReschedule(b)}
+                    >
+                      <CalendarClock className="size-3.5" />
+                      {t("bookingReschedule")}
+                    </Button>
+                    <Button
+                      size="sm"
                       variant="ghost"
                       disabled={pending}
                       onClick={() => handleCancel(b, false)}
@@ -455,6 +558,15 @@ export function RentalBookingsManager({
                       size="sm"
                       variant="outline"
                       disabled={pending}
+                      onClick={() => handleOpenReschedule(b)}
+                    >
+                      <CalendarClock className="size-3.5" />
+                      {t("bookingReschedule")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={pending}
                       onClick={() => handleCancel(b, false)}
                     >
                       <XCircle className="size-3.5" />
@@ -470,6 +582,84 @@ export function RentalBookingsManager({
                       {t("bookingNoShow")}
                     </Button>
                   </div>
+                )}
+
+                {reschedule?.id === b.id && (
+                  <form
+                    onSubmit={handleReschedule}
+                    className="grid grid-cols-1 gap-2 rounded-xl border border-border bg-muted-surface p-3 sm:grid-cols-3"
+                  >
+                    <FormField
+                      label={t("bookingRescheduleDate")}
+                      htmlFor={`rescheduleDate-${b.id}`}
+                    >
+                      <Input
+                        id={`rescheduleDate-${b.id}`}
+                        type="date"
+                        value={reschedule.date}
+                        min={today}
+                        onChange={(e) =>
+                          setReschedule({
+                            ...reschedule,
+                            date: e.target.value,
+                          })
+                        }
+                        required
+                      />
+                    </FormField>
+                    <FormField
+                      label={t("bookingRescheduleTime")}
+                      htmlFor={`rescheduleTime-${b.id}`}
+                    >
+                      <Input
+                        id={`rescheduleTime-${b.id}`}
+                        type="time"
+                        value={reschedule.time}
+                        onChange={(e) =>
+                          setReschedule({
+                            ...reschedule,
+                            time: e.target.value,
+                          })
+                        }
+                        required
+                      />
+                    </FormField>
+                    <FormField
+                      label={t("bookingDuration")}
+                      htmlFor={`rescheduleDuration-${b.id}`}
+                    >
+                      <select
+                        id={`rescheduleDuration-${b.id}`}
+                        value={reschedule.durationMinutes}
+                        onChange={(e) =>
+                          setReschedule({
+                            ...reschedule,
+                            durationMinutes: Number(e.target.value),
+                          })
+                        }
+                        className={SELECT_CLASS}
+                      >
+                        {DURATIONS.map((m) => (
+                          <option key={m} value={m}>
+                            {t("bookingDurationOption", { minutes: m })}
+                          </option>
+                        ))}
+                      </select>
+                    </FormField>
+                    <div className="flex flex-wrap gap-1.5 sm:col-span-3">
+                      <Button size="sm" type="submit" loading={pending}>
+                        {t("bookingRescheduleSubmit")}
+                      </Button>
+                      <Button
+                        size="sm"
+                        type="button"
+                        variant="ghost"
+                        onClick={() => setReschedule(null)}
+                      >
+                        {t("bookingRescheduleClose")}
+                      </Button>
+                    </div>
+                  </form>
                 )}
               </Card>
             ))}
@@ -587,6 +777,7 @@ export function RentalBookingsManager({
                   <th className="px-4 py-2 font-medium">{t("bookingWhenCol")}</th>
                   <th className="px-4 py-2 font-medium">{t("bookingCustomerCol")}</th>
                   <th className="px-4 py-2 font-medium">{t("bookingStatusCol")}</th>
+                  <th className="px-4 py-2 font-medium">{t("bookingActionsCol")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -599,11 +790,53 @@ export function RentalBookingsManager({
                     <td className="px-4 py-2 text-foreground">
                       {b.customerName}{" "}
                       <span className="text-muted">· {b.customerPhone}</span>
+                      {(noShowCounts[b.customerPhone] ?? 0) > 0 && (
+                        <span className="ml-1.5 text-xs font-medium text-warning">
+                          {t("customerNoShowCount", {
+                            count: noShowCounts[b.customerPhone],
+                          })}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-2">
-                      <Badge tone={statusTone(b.status)}>
-                        {statusLabel(b.status)}
-                      </Badge>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <Badge tone={statusTone(b.status)}>
+                          {statusLabel(b.status)}
+                        </Badge>
+                        {depositResolutionLabel(b) && (
+                          <Badge
+                            tone={
+                              b.depositResolution === "refunded"
+                                ? "success"
+                                : "danger"
+                            }
+                          >
+                            {depositResolutionLabel(b)}
+                          </Badge>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-2">
+                      {b.depositStatus === "paid" &&
+                        b.depositResolution !== null && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={pending}
+                            onClick={() =>
+                              handleResolveDeposit(
+                                b,
+                                b.depositResolution === "refunded"
+                                  ? "forfeited"
+                                  : "refunded",
+                              )
+                            }
+                          >
+                            {b.depositResolution === "refunded"
+                              ? t("depositForfeit")
+                              : t("depositRefund")}
+                          </Button>
+                        )}
                     </td>
                   </tr>
                 ))}

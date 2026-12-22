@@ -23,6 +23,11 @@ export const RENTAL_DEPOSIT_PAYMENT_METHODS = ["promptpay_qr", "cash"] as const;
 export type RentalDepositPaymentMethod =
   (typeof RENTAL_DEPOSIT_PAYMENT_METHODS)[number];
 
+/** What happened to a paid deposit once the booking ended without service. */
+export const RENTAL_DEPOSIT_RESOLUTIONS = ["refunded", "forfeited"] as const;
+export type RentalDepositResolution =
+  (typeof RENTAL_DEPOSIT_RESOLUTIONS)[number];
+
 /**
  * A customer's advance booking for a rental resource. Times are UTC instants
  * (`startsAt`..`endsAt`). A booking blocks the slot while status is `pending`,
@@ -62,8 +67,13 @@ export const rentalBookings = sqliteTable(
       .default("none"),
     depositPaidAt: text(),
     depositPaymentMethod: text({ enum: RENTAL_DEPOSIT_PAYMENT_METHODS }),
+    /** Refund/forfeit decision once a paid deposit's booking is cancelled/rejected/no-show. */
+    depositResolution: text({ enum: RENTAL_DEPOSIT_RESOLUTIONS }),
+    depositResolvedAt: text(),
     /** Deadline for an unpaid deposit; cron expires the hold after this. */
     paymentDueAt: text(),
+    /** How many times the booking was moved to a new time slot. */
+    rescheduleCount: integer().notNull().default(0),
     sessionId: text().references(() => rentalSessions.id, {
       onDelete: "set null",
     }),

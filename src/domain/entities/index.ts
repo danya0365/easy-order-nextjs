@@ -27,6 +27,7 @@ export type NotificationType =
   | "rental_booking_created"
   | "rental_booking_reminder"
   | "rental_waitlist_joined"
+  | "rental_waitlist_notified"
   | "security_alert";
 export type ContactRequestStatus = "open" | "resolved";
 
@@ -666,6 +667,7 @@ export type RentalBookingStatus =
   | "no_show";
 export type RentalDepositStatus = "none" | "unpaid" | "paid";
 export type RentalDepositPaymentMethod = "promptpay_qr" | "cash";
+export type RentalDepositResolution = "refunded" | "forfeited";
 
 /** A customer's advance booking for a rentable resource (times are UTC ISO). */
 export interface RentalBooking {
@@ -687,7 +689,10 @@ export interface RentalBooking {
   depositStatus: RentalDepositStatus;
   depositPaidAt: string | null;
   depositPaymentMethod: RentalDepositPaymentMethod | null;
+  depositResolution: RentalDepositResolution | null;
+  depositResolvedAt: string | null;
   paymentDueAt: string | null;
+  rescheduleCount: number;
   sessionId: string | null;
   createdBy: string | null;
   updatedBy: string | null;

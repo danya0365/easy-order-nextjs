@@ -13,6 +13,7 @@ import {
   lte,
   isNotNull,
   or,
+  sql,
 } from "drizzle-orm";
 import {
   ACTIVE_WAITLIST_STATUSES,
@@ -40,6 +41,7 @@ import type {
   ListRentalBookingsOpts,
   ListRentalSessionsOpts,
   ListWaitlistOpts,
+  RescheduleRentalBookingInput,
   SlotConflictKind,
   StartRentalSessionInput,
   UpdateRentalResourceInput,
@@ -114,7 +116,10 @@ function toBooking(r: BookingRow): RentalBooking {
     depositStatus: r.depositStatus,
     depositPaidAt: r.depositPaidAt ?? null,
     depositPaymentMethod: r.depositPaymentMethod ?? null,
+    depositResolution: r.depositResolution ?? null,
+    depositResolvedAt: r.depositResolvedAt ?? null,
     paymentDueAt: r.paymentDueAt ?? null,
+    rescheduleCount: r.rescheduleCount,
     sessionId: r.sessionId ?? null,
     createdBy: r.createdBy ?? null,
     updatedBy: r.updatedBy ?? null,
@@ -732,15 +737,27 @@ export class DrizzleRentalRepository implements IRentalRepository {
     shopId: string,
     id: string,
     status: "cancelled" | "no_show" | "rejected" | "expired",
-    opts: { updatedBy?: string | null; allowedFrom?: RentalBookingStatus[] } = {},
+    opts: {
+      updatedBy?: string | null;
+      allowedFrom?: RentalBookingStatus[];
+      depositResolution?: "refunded" | "forfeited" | null;
+      depositResolvedAt?: string | null;
+    } = {},
   ): Promise<RentalBooking> {
     const allowedFrom = opts.allowedFrom ?? ["booked"];
+    const nowISO = new Date().toISOString();
     const [r] = await db
       .update(schema.rentalBookings)
       .set({
         status,
         updatedBy: opts.updatedBy ?? null,
-        updatedAt: new Date().toISOString(),
+        updatedAt: nowISO,
+        ...(opts.depositResolution
+          ? {
+              depositResolution: opts.depositResolution,
+              depositResolvedAt: opts.depositResolvedAt ?? nowISO,
+            }
+          : {}),
       })
       .where(
         and(
@@ -756,6 +773,127 @@ export class DrizzleRentalRepository implements IRentalRepository {
       throw new Error("การจองนี้ถูกดำเนินการไปแล้ว");
     }
     return toBooking(r);
+  }
+
+  async resolveBookingDeposit(
+    shopId: string,
+    id: string,
+    resolution: "refunded" | "forfeited",
+    opts: { updatedBy?: string | null; now?: Date } = {},
+  ): Promise<RentalBooking> {
+    const nowISO = (opts.now ?? new Date()).toISOString();
+    const [r] = await db
+      .update(schema.rentalBookings)
+      .set({
+        depositResolution: resolution,
+        depositResolvedAt: nowISO,
+        updatedBy: opts.updatedBy ?? null,
+        updatedAt: nowISO,
+      })
+      .where(
+        and(
+          eq(schema.rentalBookings.shopId, shopId),
+          eq(schema.rentalBookings.id, id),
+          eq(schema.rentalBookings.depositStatus, "paid"),
+        ),
+      )
+      .returning();
+    if (!r) {
+      const existing = await this.findBookingById(shopId, id);
+      if (!existing) throw new Error("ไม่พบการจอง");
+      throw new Error("การจองนี้ไม่มีมัดจำที่ต้องคืนหรือยึด");
+    }
+    return toBooking(r);
+  }
+
+  async rescheduleBooking(
+    shopId: string,
+    id: string,
+    input: RescheduleRentalBookingInput,
+  ): Promise<RentalBooking> {
+    const startMs = Date.parse(input.startsAt);
+    const endMs = Date.parse(input.endsAt);
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) {
+      throw new Error("เวลาที่จองไม่ถูกต้อง");
+    }
+    return db.transaction(async (tx) => {
+      const [booking] = await tx
+        .select()
+        .from(schema.rentalBookings)
+        .where(
+          and(
+            eq(schema.rentalBookings.shopId, shopId),
+            eq(schema.rentalBookings.id, id),
+          ),
+        )
+        .limit(1);
+      if (!booking) throw new Error("ไม่พบการจอง");
+      if (booking.status !== "pending" && booking.status !== "booked") {
+        throw new Error("การจองนี้ถูกดำเนินการไปแล้ว");
+      }
+
+      const overlaps = await tx
+        .select({ id: schema.rentalBookings.id })
+        .from(schema.rentalBookings)
+        .where(
+          and(
+            eq(schema.rentalBookings.shopId, shopId),
+            eq(schema.rentalBookings.resourceId, booking.resourceId),
+            inArray(schema.rentalBookings.status, [
+              ...BLOCKING_BOOKING_STATUSES,
+            ]),
+            lt(schema.rentalBookings.startsAt, input.endsAt),
+            gt(schema.rentalBookings.endsAt, input.startsAt),
+          ),
+        );
+      if (overlaps.some((o) => o.id !== booking.id)) {
+        throw new Error("ช่วงเวลานี้ถูกจองแล้ว");
+      }
+
+      const [activeSession] = await tx
+        .select()
+        .from(schema.rentalSessions)
+        .where(
+          and(
+            eq(schema.rentalSessions.shopId, shopId),
+            eq(schema.rentalSessions.resourceId, booking.resourceId),
+            eq(schema.rentalSessions.status, "active"),
+          ),
+        )
+        .limit(1);
+      if (activeSession) {
+        const sessionStart = Date.parse(activeSession.startedAt);
+        const sessionEnd = effectiveSessionEnd(
+          activeSession,
+          input.now ?? new Date(),
+        );
+        if (sessionStart < endMs && startMs < sessionEnd) {
+          throw new Error("เครื่องนี้กำลังถูกใช้งานในช่วงเวลานี้");
+        }
+      }
+
+      const nowISO = (input.now ?? new Date()).toISOString();
+      const [updated] = await tx
+        .update(schema.rentalBookings)
+        .set({
+          startsAt: input.startsAt,
+          endsAt: input.endsAt,
+          durationMinutes: input.durationMinutes,
+          rescheduleCount: booking.rescheduleCount + 1,
+          updatedBy: input.updatedBy ?? null,
+          updatedAt: nowISO,
+        })
+        .where(
+          and(
+            eq(schema.rentalBookings.shopId, shopId),
+            eq(schema.rentalBookings.id, id),
+            inArray(schema.rentalBookings.status, ["pending", "booked"]),
+          ),
+        )
+        .returning();
+      if (!updated) throw new Error("การจองนี้ถูกดำเนินการไปแล้ว");
+      return toBooking(updated);
+    });
   }
 
   async attachBookingSession(
@@ -1142,5 +1280,46 @@ export class DrizzleRentalRepository implements IRentalRepository {
       )
       .returning({ id: schema.rentalWaitlistEntries.id });
     return rows.length;
+  }
+
+  async listWaitlistForSlot(
+    shopId: string,
+    resourceId: string,
+    startsAt: string,
+    endsAt: string,
+  ): Promise<RentalWaitlistView[]> {
+    return this.listWaitlistViews(
+      and(
+        eq(schema.rentalWaitlistEntries.shopId, shopId),
+        eq(schema.rentalWaitlistEntries.resourceId, resourceId),
+        eq(schema.rentalWaitlistEntries.status, "waiting"),
+        lt(schema.rentalWaitlistEntries.startsAt, endsAt),
+        gt(schema.rentalWaitlistEntries.endsAt, startsAt),
+      ),
+      50,
+    );
+  }
+
+  async listNoShowCountsByPhone(
+    shopId: string,
+    sinceISO: string,
+  ): Promise<Record<string, number>> {
+    const rows = await db
+      .select({
+        phone: schema.rentalBookings.customerPhone,
+        count: sql<number>`count(*)`,
+      })
+      .from(schema.rentalBookings)
+      .where(
+        and(
+          eq(schema.rentalBookings.shopId, shopId),
+          eq(schema.rentalBookings.status, "no_show"),
+          gte(schema.rentalBookings.startsAt, sinceISO),
+        ),
+      )
+      .groupBy(schema.rentalBookings.customerPhone);
+    const out: Record<string, number> = {};
+    for (const r of rows) out[r.phone] = Number(r.count);
+    return out;
   }
 }

@@ -1,6 +1,9 @@
 import type { IShopRepository } from "@/src/application/repositories/IShopRepository";
 import type { IRentalRepository } from "@/src/application/repositories/IRentalRepository";
+import type { NotificationService } from "@/src/application/services/NotificationService";
 import { isRentalEffective } from "@/src/domain/services/rental-gates";
+import { resolveDepositOnTerminalStatus } from "@/src/domain/services/rental-booking";
+import { NotifyWaitlistOnSlotFreeUseCase } from "./NotifyWaitlistOnSlotFreeUseCase";
 
 /**
  * Cron: release pending booking holds whose deposit deadline passed or whose
@@ -10,6 +13,7 @@ export class ExpireRentalBookingsUseCase {
   constructor(
     private readonly shops: IShopRepository,
     private readonly rental: IRentalRepository,
+    private readonly notifications?: NotificationService,
   ) {}
 
   async execute(now: Date = new Date()): Promise<{ expired: number }> {
@@ -27,13 +31,34 @@ export class ExpireRentalBookingsUseCase {
       }
       if (!ok) continue;
       try {
+        const depositResolution = resolveDepositOnTerminalStatus({
+          booking,
+          status: "expired",
+          actor: "system",
+          now,
+        });
         await this.rental.updateBookingStatus(
           booking.shopId,
           booking.id,
           "expired",
-          { updatedBy: null, allowedFrom: ["pending"] },
+          {
+            updatedBy: null,
+            allowedFrom: ["pending"],
+            depositResolution,
+            depositResolvedAt: depositResolution ? now.toISOString() : null,
+          },
         );
         expired++;
+        await new NotifyWaitlistOnSlotFreeUseCase(
+          this.rental,
+          this.notifications,
+        ).execute({
+          shopId: booking.shopId,
+          resourceId: booking.resourceId,
+          startsAt: booking.startsAt,
+          endsAt: booking.endsAt,
+          now,
+        });
       } catch {
         /* raced with confirmation/cancellation — next run is safe */
       }

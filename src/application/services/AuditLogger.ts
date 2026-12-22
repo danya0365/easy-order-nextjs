@@ -106,6 +106,8 @@ export const AUDIT_ACTIONS = {
   rentalBookingCustomerCancelled: "rental_booking_customer_cancelled",
   rentalBookingConfirmed: "rental_booking_confirmed",
   rentalBookingDepositPaid: "rental_booking_deposit_paid",
+  rentalBookingDepositResolved: "rental_booking_deposit_resolved",
+  rentalBookingRescheduled: "rental_booking_rescheduled",
   rentalBookingRejected: "rental_booking_rejected",
   rentalBookingExpired: "rental_booking_expired",
   rentalWaitlistJoined: "rental_waitlist_joined",

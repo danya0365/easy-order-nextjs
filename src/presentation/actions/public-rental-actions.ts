@@ -12,6 +12,7 @@ import type {
 } from "@/src/domain/entities";
 import { CreateRentalBookingUseCase } from "@/src/application/use-cases/rental/CreateRentalBookingUseCase";
 import { CancelCustomerRentalBookingUseCase } from "@/src/application/use-cases/rental/CancelCustomerRentalBookingUseCase";
+import { RescheduleCustomerRentalBookingUseCase } from "@/src/application/use-cases/rental/RescheduleCustomerRentalBookingUseCase";
 import { JoinRentalWaitlistUseCase } from "@/src/application/use-cases/rental/JoinRentalWaitlistUseCase";
 import { CancelCustomerRentalWaitlistUseCase } from "@/src/application/use-cases/rental/CancelCustomerRentalWaitlistUseCase";
 import { GetCustomerRentalDepositUseCase } from "@/src/application/use-cases/rental/GetCustomerRentalDepositUseCase";
@@ -388,6 +389,7 @@ export async function cancelPublicRentalBookingAction(input: {
       container.shopRepository,
       container.customerDeviceRepository,
       container.rentalRepository,
+      container.notificationService,
     ).execute({
       slug: p.slug,
       token,
@@ -523,6 +525,79 @@ export async function getPublicRentalDepositQrAction(input: {
       depositSatang: booking.depositSatang,
       paymentDueAt: booking.paymentDueAt,
     };
+  } catch (e) {
+    return { error: await publicBookingErrorMessage(e) };
+  }
+}
+
+const publicRescheduleSchema = z.object({
+  slug: z.string().min(1).max(120),
+  bookingId: z.string().min(1),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  time: z.string().regex(/^\d{2}:\d{2}$/),
+  durationMinutes: z.number().int().min(30).max(480),
+});
+
+export type PublicRentalRescheduleInput = z.infer<
+  typeof publicRescheduleSchema
+>;
+
+/** Public (no login): reschedule own booking (member cookie identity). */
+export async function reschedulePublicRentalBookingAction(
+  input: PublicRentalRescheduleInput,
+): Promise<PublicRentalCancelState> {
+  const t = await getTranslations("rental");
+  const parsed = publicRescheduleSchema.safeParse(input);
+  if (!parsed.success) return { error: t("errors.invalid_input") };
+  const p = parsed.data;
+  const startsAt = bangkokLocalToIso(`${p.date}T${p.time}`);
+  if (!startsAt) return { error: t("errors.invalid_input") };
+  try {
+    const shop = await container.shopRepository.findBySlug(p.slug);
+    if (!shop) return { error: t("errors.not_found") };
+    if (!isRentalEffective(shop)) {
+      return { error: t("errors.rental_disabled") };
+    }
+    const ip = await getClientIp();
+    const rl = await container.rateLimitRepository.hit(
+      `public_rental_reschedule:${shop.id}:${ip}`,
+      20,
+      10 * 60 * 1000,
+    );
+    if (!rl.allowed) return { error: t("errors.rate_limited") };
+
+    const token = await getMemberToken(p.slug);
+    const booking = await new RescheduleCustomerRentalBookingUseCase(
+      container.shopRepository,
+      container.customerDeviceRepository,
+      container.rentalRepository,
+      container.notificationService,
+    ).execute({
+      slug: p.slug,
+      token,
+      bookingId: p.bookingId,
+      startsAt,
+      durationMinutes: p.durationMinutes,
+    });
+    await container.auditLogger.record({
+      actorUserId: null,
+      actorRole: null,
+      action: AUDIT_ACTIONS.rentalBookingRescheduled,
+      targetType: "rental_booking",
+      targetId: booking.id,
+      shopId: shop.id,
+      ip,
+      metadata: {
+        public: true,
+        resourceId: booking.resourceId,
+        startsAt: booking.startsAt,
+        endsAt: booking.endsAt,
+        rescheduleCount: booking.rescheduleCount,
+      },
+    });
+    revalidatePath(`/s/${p.slug}/rental`);
+    revalidatePath("/shop/rental/bookings");
+    return { success: true };
   } catch (e) {
     return { error: await publicBookingErrorMessage(e) };
   }

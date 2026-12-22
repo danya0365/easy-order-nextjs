@@ -37,6 +37,7 @@ const ICONS: Record<NotificationType, LucideIcon> = {
   rental_booking_created: Gamepad2,
   rental_booking_reminder: CalendarClock,
   rental_waitlist_joined: CalendarClock,
+  rental_waitlist_notified: CalendarClock,
   security_alert: ShieldAlert,
 };
 

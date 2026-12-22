@@ -1,7 +1,9 @@
 import type { RentalSession } from "@/src/domain/entities";
 import type { IShopRepository } from "@/src/application/repositories/IShopRepository";
 import type { IRentalRepository } from "@/src/application/repositories/IRentalRepository";
+import type { NotificationService } from "@/src/application/services/NotificationService";
 import { isRentalEffective } from "@/src/domain/services/rental-gates";
+import { NotifyWaitlistOnSlotFreeUseCase } from "./NotifyWaitlistOnSlotFreeUseCase";
 import { RentalServiceError } from "./rental-errors";
 
 export interface CancelRentalSessionInput {
@@ -16,6 +18,7 @@ export class CancelRentalSessionUseCase {
   constructor(
     private readonly shops: IShopRepository,
     private readonly rental: IRentalRepository,
+    private readonly notifications?: NotificationService,
   ) {}
 
   async execute(input: CancelRentalSessionInput): Promise<RentalSession> {
@@ -32,9 +35,25 @@ export class CancelRentalSessionUseCase {
     if (session.status === "cancelled") return session;
 
     const now = input.now ?? new Date();
-    return this.rental.cancelSession(input.shopId, session.id, {
+    const cancelled = await this.rental.cancelSession(input.shopId, session.id, {
       endedAt: now.toISOString(),
       performedBy: input.performedBy ?? null,
     });
+    const plannedEnd = session.plannedEndAt
+      ? Date.parse(session.plannedEndAt)
+      : 0;
+    if (plannedEnd > now.getTime()) {
+      await new NotifyWaitlistOnSlotFreeUseCase(
+        this.rental,
+        this.notifications,
+      ).execute({
+        shopId: session.shopId,
+        resourceId: session.resourceId,
+        startsAt: session.startedAt,
+        endsAt: session.plannedEndAt!,
+        now,
+      });
+    }
+    return cancelled;
   }
 }
