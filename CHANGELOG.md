@@ -5,6 +5,11 @@
 
 ## [Unreleased]
 
+### Fixed
+- **migration journal timestamp ordering** — normalize `when` ของ migration `0035`–`0039` ให้เรียงขึ้นและไม่ล้ำหน้า
+  เพื่อให้ `drizzle-kit migrate` apply migration ใหม่บน DB เดิมได้ (เดิม `0035` ตั้ง `when` ล่วงหน้าไว้ ทำให้
+  `0036`–`0039` ถูก skip บน DB ที่ migrate ผ่าน `0035` แล้ว) — local DB ผ่าน `db:migrate` + `db:seed` + smoke test แล้ว
+
 ## [0.5.0] - 2026-12-22
 
 ### Added
