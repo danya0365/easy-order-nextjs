@@ -38,6 +38,32 @@ Pairs with [`.env.example`](../.env.example) (every variable is documented there
 - The build runs `node scripts/vercel-migrate.mjs && next build` — migrations are **applied automatically on Vercel production builds only** (skipped on preview/local). A failed migration fails the build.
 - First deploy seeds reference data: run `npm run db:seed:prod` against the prod DB (creates the platform admin + shop categories; idempotent). Set `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` first.
 
+### 3.1 If migrations appear skipped — align `__drizzle_migrations` timestamps
+
+Drizzle's libSQL migrator only reads the row with the **largest `created_at`** in
+`__drizzle_migrations`, then applies journal entries whose `when` is greater than that value.
+If a row was recorded with a future timestamp (clock skew, manual edit, restored DB) every newer
+migration is silently skipped. This also matters after a long outage where migrations could not be
+applied (e.g. Turso quota exhausted and later restored).
+
+1. **Take a backup/dump first** (see §6).
+2. **Dry-run** against prod credentials (reads env or `.env.local`):
+   ```bash
+   TURSO_DATABASE_URL="libsql://…" TURSO_AUTH_TOKEN="…" npm run db:align-migrations
+   ```
+   The script matches each row's hash to `drizzle/meta/_journal.json`, lists timestamp mismatches,
+   unknown hashes, pending migrations, and warns if any pending migration would still be skipped.
+3. **Apply** the timestamp fixes:
+   ```bash
+   TURSO_DATABASE_URL="libsql://…" TURSO_AUTH_TOKEN="…" npm run db:align-migrations -- --apply
+   ```
+4. Apply pending migrations with `npm run db:migrate` (or let the next production deploy do it) and
+   verify with:
+   ```sql
+   SELECT count(*) FROM __drizzle_migrations;
+   ```
+   The count should equal the number of entries in `drizzle/meta/_journal.json`.
+
 ## 4. Cron (Vercel Hobby = 1 schedule)
 - [`vercel.json`](../vercel.json) defines a single cron → `GET /api/cron`, a dispatcher that runs every enabled job in one pass (currently `lead-follow-ups` + `cleanup`).
 - Toggle a job with env: `CRON_LEAD_FOLLOWUPS` / `CRON_RENTAL_REMINDERS` / `CRON_CLEANUP` = `off`/`false`/`0` (unset = on).

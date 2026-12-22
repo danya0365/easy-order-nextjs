@@ -76,3 +76,5 @@ npx tsc --noEmit && npm run lint:all && npm test && npx next build
 - Change schema → `npm run db:generate` → review + commit the new `drizzle/*.sql`.
 - Local apply: `npm run db:push` (dev) or `npm run db:migrate`. Prod applies on build (`scripts/vercel-migrate.mjs`).
 - Migrations are append-only; there are no down-migrations (see [TEMPLATE_AUDIT.md](TEMPLATE_AUDIT.md) P2).
+- If prod skipped migrations (future-dated `__drizzle_migrations.created_at`), run
+  `npm run db:align-migrations` (dry-run) then `-- --apply` — see [DEPLOYMENT.md](DEPLOYMENT.md) §3.1.

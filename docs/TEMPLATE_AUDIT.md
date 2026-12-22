@@ -172,7 +172,8 @@ checkboxes as items land.
   verify; a real circuit-breaker if external flakiness becomes a problem.
 - [x] **Backup/DR docs + migration rollback** — documented in [DEPLOYMENT.md](DEPLOYMENT.md) §6: Turso
   dump/restore + restore drill + RPO/RTO, R2 versioning, and the forward-only migration revert policy
-  (ship a new migration; snapshot before risky/destructive changes).
+  (ship a new migration; snapshot before risky/destructive changes). §3.1 documents the
+  `npm run db:align-migrations` tool for fixing skipped migrations (future-dated `__drizzle_migrations`).
 - [x] **Mandatory 2FA for `platform_admin`** — already enforced: `MandatoryTwoFactorGate` renders in
   place of all admin content until the admin enrolls 2FA (`app/(platform)/layout.tsx`); DEV bypass only.
 - [x] **File upload magic-byte check** — `src/domain/services/image-signature.ts` (`sniffImageType`/

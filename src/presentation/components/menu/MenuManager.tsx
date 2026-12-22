@@ -55,7 +55,11 @@ export function MenuManager({
   // Local copy so bulk-edit results (MenuBulkList) show here without a full refresh;
   // re-synced whenever the server sends fresh props (e.g. after single-item actions).
   const [items, setItems] = useState(itemsProp);
-  useEffect(() => setItems(itemsProp), [itemsProp]);
+  const [prevItemsProp, setPrevItemsProp] = useState(itemsProp);
+  if (prevItemsProp !== itemsProp) {
+    setPrevItemsProp(itemsProp);
+    setItems(itemsProp);
+  }
   useEffect(() => onMenuBulkPatch((p) => setItems((cur) => applyMenuBulkPatch(cur, p))), []);
   const optionsByItem = optionGroups
     ? optionGroups.reduce((m, g) => {

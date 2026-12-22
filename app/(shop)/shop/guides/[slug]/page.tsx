@@ -83,7 +83,7 @@ export default async function ShopGuideDetailPage({
         <article
           id="guide-sheet"
           data-testid="guide-sheet"
-          className="flex flex-col gap-4 print:gap-2.5 rounded-2xl border border-border bg-white p-5 text-neutral-900 print:rounded-none print:border-0 print:p-0"
+          className="flex flex-col gap-4 print:gap-2.5 rounded-2xl border border-border bg-white p-5 text-foreground print:rounded-none print:border-0 print:p-0"
         >
           <header className="flex flex-col items-center gap-2 text-center">
             <p
@@ -95,7 +95,7 @@ export default async function ShopGuideDetailPage({
             <h1 className="text-4xl font-extrabold leading-tight print:text-[30pt]">
               {guide.title[lang]}
             </h1>
-            <p className="text-lg text-neutral-700 print:text-[14pt]">
+            <p className="text-lg text-foreground print:text-[14pt]">
               {guide.purpose[lang]}
             </p>
             <div className="flex items-center gap-4 rounded-2xl border-4 border-brand-500 p-3">
@@ -117,7 +117,7 @@ export default async function ShopGuideDetailPage({
               </div>
             </div>
             <p
-              className="flex items-center gap-1.5 rounded-xl bg-neutral-100 px-3 py-1.5 text-base print:text-[12pt]"
+              className="flex items-center gap-1.5 rounded-xl bg-muted-surface px-3 py-1.5 text-base print:text-[12pt]"
               data-testid="guide-scan-note"
             >
               <QrCode className="size-5 shrink-0" aria-hidden />
@@ -132,7 +132,7 @@ export default async function ShopGuideDetailPage({
             {guide.steps.map((s, i) => (
               <li
                 key={i}
-                className="flex flex-col gap-1.5 rounded-xl border border-neutral-200 p-2 break-inside-avoid"
+                className="flex flex-col gap-1.5 rounded-xl border border-border p-2 break-inside-avoid"
               >
                 <div className="flex items-start gap-2">
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-500 text-base font-bold text-white">
@@ -147,7 +147,7 @@ export default async function ShopGuideDetailPage({
                   <img
                     src={s.image}
                     alt=""
-                    className="w-full rounded-lg border border-neutral-200 object-cover object-top print:h-[33mm]"
+                    className="w-full rounded-lg border border-border object-cover object-top print:h-[33mm]"
                   />
                 )}
               </li>
@@ -172,7 +172,7 @@ export default async function ShopGuideDetailPage({
             </p>
           </section>
 
-          <footer className="flex items-center justify-between border-t border-neutral-200 pt-2 text-xs text-neutral-500">
+          <footer className="flex items-center justify-between border-t border-border pt-2 text-xs text-muted">
             <span>{t("customerLabel")}</span>
             <span>{t("updated", { date: updated })}</span>
           </footer>
@@ -181,7 +181,7 @@ export default async function ShopGuideDetailPage({
         <article
           id="guide-sheet"
           data-testid="guide-sheet"
-          className="flex flex-col gap-3 rounded-2xl border border-border bg-white p-5 text-neutral-900 print:rounded-none print:border-0 print:p-0"
+          className="flex flex-col gap-3 rounded-2xl border border-border bg-white p-5 text-foreground print:rounded-none print:border-0 print:p-0"
         >
           <header className="flex items-start justify-between gap-4">
             <div className="flex flex-col gap-1">
@@ -191,10 +191,10 @@ export default async function ShopGuideDetailPage({
               <h1 className="text-3xl font-extrabold leading-tight print:text-[26pt]">
                 {guide.title[lang]}
               </h1>
-              <p className="text-base text-neutral-700">
+              <p className="text-base text-foreground">
                 {guide.purpose[lang]}
               </p>
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-muted">
                 {t("audience")}: {audLabel}
               </p>
             </div>
@@ -210,7 +210,7 @@ export default async function ShopGuideDetailPage({
                   {t("riderNoQr")}
                 </span>
               ) : (
-                <span className="max-w-32 text-center text-[10px] leading-tight text-neutral-500">
+                <span className="max-w-32 text-center text-[10px] leading-tight text-muted">
                   {t("qrHint")}
                 </span>
               )}
@@ -224,7 +224,7 @@ export default async function ShopGuideDetailPage({
             {guide.steps.map((s, i) => (
               <li
                 key={i}
-                className="flex flex-col gap-1.5 rounded-xl border border-neutral-200 p-2 break-inside-avoid"
+                className="flex flex-col gap-1.5 rounded-xl border border-border p-2 break-inside-avoid"
               >
                 <div className="flex items-start gap-2">
                   <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-500 text-xs font-bold text-white">
@@ -239,7 +239,7 @@ export default async function ShopGuideDetailPage({
                   <img
                     src={s.image}
                     alt=""
-                    className="w-full rounded-lg border border-neutral-200 object-cover object-center print:h-[52mm]"
+                    className="w-full rounded-lg border border-border object-cover object-center print:h-[52mm]"
                   />
                 )}
               </li>
@@ -259,10 +259,10 @@ export default async function ShopGuideDetailPage({
                 <li key={i}>{tip[lang]}</li>
               ))}
             </ul>
-            <p className="mt-1 text-xs text-neutral-700">{t("contact")}</p>
+            <p className="mt-1 text-xs text-foreground">{t("contact")}</p>
           </section>
 
-          <footer className="flex items-center justify-between border-t border-neutral-200 pt-2 text-xs text-neutral-500">
+          <footer className="flex items-center justify-between border-t border-border pt-2 text-xs text-muted">
             <span data-testid="guide-shop">{shop?.name ?? ""}</span>
             <span>{t("updated", { date: updated })}</span>
           </footer>

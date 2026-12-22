@@ -5,14 +5,19 @@ import { spawnSync } from "node:child_process";
 import { eq } from "drizzle-orm";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
+import type {
+  ISlipStorage,
+  SaveObjectInput,
+  StoredObject,
+} from "../src/application/services/ISlipStorage";
 
 const staging = parseEnv(readFileSync("/workspace/secrets/easy-order-staging-db.env", "utf8")) as Record<string, string>;
 Object.assign(process.env, staging);
 
-class WranglerR2 {
+class WranglerR2 implements ISlipStorage {
   constructor(private bucket: string) {}
   async save(): Promise<{ url: string }> { throw new Error("n/a"); }
-  async saveObject(input: { key: string; contentType: string; bytes: Uint8Array }): Promise<{ url: string }> {
+  async saveObject(input: SaveObjectInput): Promise<{ url: string }> {
     const dir = mkdtempSync(join(tmpdir(), "nanara-r2-"));
     const file = join(dir, "blob");
     try {
@@ -24,16 +29,16 @@ class WranglerR2 {
       return { url: input.key };
     } finally { rmSync(dir, { recursive: true, force: true }); }
   }
-  async read(): Promise<null> { return null; }
+  async read(): Promise<{ bytes: Uint8Array; contentType: string } | null> { return null; }
   async delete(): Promise<void> {}
-  async list(): Promise<never[]> { return []; }
+  async list(): Promise<StoredObject[]> { return []; }
 }
 
 async function main() {
   const { DrizzleMenuItemRepository } = await import("../src/infrastructure/repositories/drizzle/DrizzleMenuItemRepository");
   const { SetMenuItemImageUseCase } = await import("../src/application/use-cases/menu/SetMenuItemImageUseCase");
   const { db, schema } = await import("../src/infrastructure/db/client");
-  const storage = new WranglerR2("easy-order-dev") as any;
+  const storage = new WranglerR2("easy-order-dev");
   const menuItems = new DrizzleMenuItemRepository();
   const setMenu = new SetMenuItemImageUseCase(menuItems, storage);
   const shop = await db.query.shops.findFirst({ where: eq(schema.shops.slug, "nanara") });

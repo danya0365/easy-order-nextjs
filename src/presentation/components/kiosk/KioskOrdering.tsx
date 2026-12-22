@@ -3,7 +3,6 @@
 import {
   useCallback,
   useEffect,
-  useMemo,
   useState,
   useTransition,
   type ReactNode,
@@ -68,7 +67,7 @@ export function KioskOrdering({
   const t = useTranslations("kiosk");
   const toast = useToast();
   const mc = useMenuCart(sections, optionGroups);
-  const { cart, count, lines: cartLines } = mc;
+  const { cart, count, lines: cartLines, clear: clearCart } = mc;
   const totalSatang = mc.subtotalSatang;
   const [detailItem, setDetailItem] = useState<MenuItem | null>(null);
   const hasGroups = (id: string) => (mc.groupsByItem.get(id)?.length ?? 0) > 0;
@@ -118,7 +117,7 @@ export function KioskOrdering({
   }
 
   const reset = useCallback(() => {
-    mc.clear();
+    clearCart();
     setNote("");
     setCustomerName("");
     setCustomerPhone("");
@@ -128,7 +127,7 @@ export function KioskOrdering({
     setDetailsOpen(false);
     setPaid(false);
     setIdle(false);
-  }, [hasPromptpay, mc.clear]);
+  }, [hasPromptpay, clearCart]);
 
   /** Self-service: customer confirms they paid → mark the order paid + completed. */
   function selfConfirm() {

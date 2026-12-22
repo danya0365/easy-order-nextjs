@@ -22,6 +22,7 @@ import {
 } from "@/src/domain/services/customer-crm";
 import { satangToBaht } from "@/src/presentation/lib/money";
 import { formatDate } from "@/src/presentation/lib/format-date";
+import { serverNowMs } from "@/src/presentation/lib/server-clock";
 
 const field = "rounded-lg border border-border bg-surface px-3 py-2 text-sm";
 
@@ -45,7 +46,7 @@ export async function CustomersListView({
     container.customerRepository,
     container.memberSignupGuardRepository,
   ).execute(shopId);
-  const now = Date.now();
+  const now = serverNowMs();
   const [overview, firstTry] = await Promise.all([
     container.customerCrmRepository.overview(shopId, now),
     container.customerCrmRepository.searchPage(shopId, query, { page: reqPage, size, now }),

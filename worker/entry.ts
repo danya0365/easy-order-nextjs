@@ -19,7 +19,7 @@ const SCHEDULE_JOBS: Record<string, string> = {
 type Handler = { fetch: (req: Request, env: Env, ctx: ExecutionContext) => Promise<Response> };
 const inner = app as unknown as Handler;
 
-export default {
+const worker = {
   fetch(req: Request, env: Env, ctx: ExecutionContext) {
     return inner.fetch(req, env, ctx);
   },
@@ -36,3 +36,5 @@ export default {
     console.log("[cron]", job, res.status, (await res.text()).slice(0, 500));
   },
 };
+
+export default worker;

@@ -34,6 +34,7 @@ export default function RootLayout({
       className={`${notoSansThai.variable} ${notoSerifThai.variable} h-full antialiased`}
       suppressHydrationWarning
     >
+      {/* eslint-disable-next-line @next/next/no-head-element -- App Router root layout: ThemeScript must run before paint */}
       <head>
         <ThemeScript />
       </head>

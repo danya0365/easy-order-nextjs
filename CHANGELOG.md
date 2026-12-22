@@ -5,6 +5,23 @@
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-22
+
+### Added
+- **สคริปต์จัด timestamp ของ `__drizzle_migrations` ก่อน apply migration บน prod** —
+  `npm run db:align-migrations` (dry-run) และ `-- --apply` จับคู่ hash กับ
+  `drizzle/meta/_journal.json` แล้วแก้ `created_at` ที่คลาดเคลื่อน/ล้ำหน้า
+  (ต้นเหตุที่ทำให้ drizzle ข้าม migration ใหม่) พร้อมรายงาน pending/unknown hash
+  และคำเตือนถ้ายังมี migration ที่จะถูกข้าม · เอกสาร runbook ใน `docs/DEPLOYMENT.md` §3.1.
+
+### Fixed
+- **`npm run lint:all` เขียวครบ 0 error / 0 warning** — แก้หนี้เดิมในไฟล์นอกขอบเขตฟีเจอร์:
+  หน้า guides/checklist เปลี่ยน neutral palette เป็น semantic token, `AdminUserActions`
+  ย้าย component `OpForm` ออกนอก render, `MenuManager` sync props แบบไม่ใช้ setState
+  ใน effect, `CustomersListView` ใช้ `serverNowMs()` จาก server-only helper,
+  `scripts/retry-nanara-menu.ts` เลิกใช้ `any`, `worker/entry.ts` ตั้งชื่อ default export,
+  และล้าง unused import / hook dependency warnings.
+
 ## [0.15.0] - 2026-12-22
 
 ### Added
