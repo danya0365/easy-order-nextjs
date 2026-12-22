@@ -5,6 +5,42 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-22
+
+### Added
+- **POS รวม + แบ่งจ่าย/คืนเงิน + กะแคชเชียร์ + รายงานปิดรอบวัน (Phase 4)** — หน้าขายหน้าร้าน
+  `/shop/pos` รวมสินค้าปลีก เมนู งานพิมพ์ที่รอชำระ และค่าเช่า PS5 ที่หยุดแล้วไว้ในตะกร้าเดียว
+  (บิลผสม `sale_type='mixed'`, `line_kind` แยกตามรายการ) · ส่วนลดท้ายบิล · ชำระเงินสด /
+  PromptPay QR / ลงบัญชีเครดิต / **แบ่งจ่ายหลายวิธี** (เช่น เงินสด 100 + QR 50 → `order_payments`
+  2 แถว, `orders.payment_method='mixed'`) · รับชำระเพิ่ม/แบ่งจ่ายบนหน้าออเดอร์ที่ยังไม่ชำระ ·
+  **คืนเงินบางส่วน/เต็มจำนวน** (`order_refunds`, เต็มจำนวนยกเลิกบิล) · เปิด-ปิดกะที่ `/shop/shifts`
+  พร้อมเงินทนตั้งต้น ยอดเงินสดที่ควรมี และผลต่างนับจริง (ปิดกะไม่ได้ถ้ายังมีบิลค้างชำระหรือเซสชันเช่าค้าง) ·
+  รายงานปิดรอบวัน/Z-report ที่ `/shop/reports/daily` แยก `sale_type` / `line_kind` / วิธีจ่าย /
+  ส่วนลด / คืนเงิน / เงินสดในลิ้นชัก · ใบเสร็จพิมพ์ได้ที่ `/shop/orders/[id]/receipt` ·
+  analytics เพิ่มยอดขายตามประเภทการขายและประเภทรายการ.
+
+### Technical
+- schema migration `0042`: `pos_shifts` (unique partial index open ต่อร้าน), `order_payments`
+  (idempotency_key unique, void fields), `order_refunds`, `orders.discount_satang`, `orders.shift_id`
+  + enum `mixed`/`transfer` ใน `ORDER_PAYMENT_METHODS`.
+- `IPosShiftRepository`/`DrizzlePosShiftRepository`, `IOrderPaymentRepository`/
+  `DrizzleOrderPaymentRepository`, `IOrderRepository` extensions (`setPaymentMethod`,
+  `listByCreatedRange`, `countUnpaidByShift`), registered in `container.ts`.
+- use-cases `application/use-cases/pos/*` (`CheckoutMixedBillUseCase` — ราคาจาก DB, stock ตัดใน
+  transaction, rollback void tenders/คืนสต็อก/คืน print/rental, idempotency; `RecordOrderPaymentUseCase`,
+  `SplitPaymentUseCase`, `RefundOrderUseCase`) + `application/use-cases/shift/*`
+  (`OpenShiftUseCase`, `CloseShiftUseCase`, `GetShiftOverviewUseCase`, `GetDailyReportUseCase`).
+- server actions `pos-actions.ts` / `shift-actions.ts` (`requireShopWrite`, `sensitiveActionGuard`,
+  audit actions `pos_checkout`/`pos_payment_recorded`/`pos_refunded`/`shift_opened`/`shift_closed`).
+- UI: `PosWorkspace` (แท็บสินค้า/เมนู/พิมพ์/เช่า + split tender editor), `OrderPosActions`
+  (collect/split/refund บนหน้าออเดอร์), `ShiftManager`, daily report + receipt print views,
+  nav entries `/shop/pos`, `/shop/shifts`, `/shop/reports/daily`; i18n `pos` + `shift` namespaces.
+- analytics `bySaleType` / `byLineKind` in `IAnalyticsRepository`, `DrizzleAnalyticsRepository`,
+  `GetShopAnalyticsUseCase` + `/shop/analytics` sections.
+- integration tests `pos.integration.test.ts` (mixed bill, split payment + idempotent retry + overpay,
+  partial/full refund, shift variance 500+1200−200=1500 vs counted 1450 → −50, close blocked by
+  unpaid bills/active rentals, daily report breakdown).
+
 ## [0.7.0] - 2026-12-22
 
 ### Added

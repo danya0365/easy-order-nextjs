@@ -8,6 +8,7 @@ import type {
   DeliveryStatus,
   OrderItem,
   OrderLineKind,
+  OrderPaymentMethod,
   OrderStatus,
   OrderWithItems,
 } from "@/src/domain/entities";
@@ -67,6 +68,8 @@ function toOrder(r: OrderRow, items: OrderItem[]): OrderWithItems {
     paymentStatus: r.paymentStatus,
     subtotalSatang: r.subtotalSatang,
     totalSatang: r.totalSatang,
+    discountSatang: r.discountSatang ?? 0,
+    shiftId: r.shiftId ?? null,
     depositSatang: r.depositSatang,
     channel: r.channel,
     fulfillmentType: r.fulfillmentType,
@@ -145,7 +148,13 @@ export class DrizzleOrderRepository implements IOrderRepository {
       lineTotalSatang: i.unitPriceSatang * i.quantity,
     }));
     const subtotalSatang = lines.reduce((s, l) => s + l.lineTotalSatang, 0);
-    const totalSatang = subtotalSatang + (input.deliveryFeeSatang ?? 0);
+    const discountSatang = input.discountSatang ?? 0;
+    if (!Number.isInteger(discountSatang) || discountSatang < 0) {
+      throw new Error("ส่วนลดไม่ถูกต้อง");
+    }
+    const gross = subtotalSatang + (input.deliveryFeeSatang ?? 0);
+    if (discountSatang > gross) throw new Error("ส่วนลดเกินยอดรวม");
+    const totalSatang = gross - discountSatang;
 
     // Order + items + retail stock deduction happen in ONE transaction: a
     // failed stock check rolls the whole sale back (never oversell).
@@ -171,6 +180,8 @@ export class DrizzleOrderRepository implements IOrderRepository {
           paymentMethod: input.paymentMethod,
           subtotalSatang,
           totalSatang,
+          discountSatang,
+          shiftId: input.shiftId ?? null,
           depositSatang: input.depositSatang ?? 0,
           note: input.note ?? null,
           customerId: input.customerId ?? null,
@@ -374,6 +385,21 @@ export class DrizzleOrderRepository implements IOrderRepository {
     return toOrder(r, items.get(r.id) ?? []);
   }
 
+  async setPaymentMethod(
+    shopId: string,
+    id: string,
+    method: OrderPaymentMethod,
+  ): Promise<OrderWithItems> {
+    const [r] = await db
+      .update(schema.orders)
+      .set({ paymentMethod: method })
+      .where(and(eq(schema.orders.shopId, shopId), eq(schema.orders.id, id)))
+      .returning();
+    if (!r) throw new Error("ไม่พบออเดอร์ในร้านนี้");
+    const items = await loadItems([r.id]);
+    return toOrder(r, items.get(r.id) ?? []);
+  }
+
   /**
    * Reopen a bill (used when a tab payment is voided). Loyalty points already
    * awarded are intentionally NOT clawed back.
@@ -387,6 +413,39 @@ export class DrizzleOrderRepository implements IOrderRepository {
     if (!r) throw new Error("ไม่พบออเดอร์ในร้านนี้");
     const items = await loadItems([r.id]);
     return toOrder(r, items.get(r.id) ?? []);
+  }
+
+  async listByCreatedRange(
+    shopId: string,
+    fromISO: string,
+    toISO: string,
+  ): Promise<OrderWithItems[]> {
+    const rows = await db.query.orders.findMany({
+      where: and(
+        eq(schema.orders.shopId, shopId),
+        gte(schema.orders.createdAt, fromISO),
+        lt(schema.orders.createdAt, toISO),
+      ),
+      orderBy: [asc(schema.orders.createdAt), asc(schema.orders.id)],
+      limit: 1000,
+    });
+    const items = await loadItems(rows.map((r) => r.id));
+    return rows.map((r) => toOrder(r, items.get(r.id) ?? []));
+  }
+
+  async countUnpaidByShift(shopId: string, shiftId: string): Promise<number> {
+    const [c] = await db
+      .select({ value: count() })
+      .from(schema.orders)
+      .where(
+        and(
+          eq(schema.orders.shopId, shopId),
+          eq(schema.orders.shiftId, shiftId),
+          eq(schema.orders.paymentStatus, "unpaid"),
+          ne(schema.orders.status, "cancelled"),
+        ),
+      );
+    return c?.value ?? 0;
   }
 
   async countBillableBetween(

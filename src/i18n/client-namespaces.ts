@@ -18,7 +18,7 @@ export const GROUP_NAMESPACES = {
   rider: ["rider"],
   shop: [
     "admin", "analytics", "auth", "billing", "channels", "credit", "customerDetail", "customersCrm", "kiosk", "loyalty", "map",
-    "menu", "menuBulk", "menuOptions", "order", "print", "promote", "promotions", "publicMenu", "qrHub", "rental", "retail", "reviews", "rider", "shop", "shopPages",
+    "menu", "menuBulk", "menuOptions", "order", "pos", "print", "promote", "promotions", "publicMenu", "qrHub", "rental", "retail", "reviews", "rider", "shift", "shop", "shopPages",
     "tabs",
   ],
   shopCustomer: ["loyalty", "map", "menuOptions", "order", "print", "publicMenu", "reviews", "shop", "shopPages"],

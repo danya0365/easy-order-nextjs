@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import {
   BookOpenCheck,
   Bell,
+  Clock,
   Building2,
   ClipboardList,
   Gamepad2,
@@ -32,6 +33,7 @@ import {
   type LucideIcon, KeyRound,
   Bike,
   QrCode,
+  ReceiptText,
   Wallet,
 } from "lucide-react";
 
@@ -43,6 +45,9 @@ type NavLabelKey =
   | "navQr"
   | "navOrders"
   | "navNewOrder"
+  | "navPos"
+  | "navShifts"
+  | "navDailyReport"
   | "navDashboard"
   | "navMenu"
   | "navCustomers"
@@ -85,12 +90,14 @@ interface NavItem {
 // primary tabs; the rest fold into the "more" sheet.
 const NAVS = {
   shop: [
-    // Primary (daily): the live order queue + opening orders are the core counter actions.
+    // Primary (daily): counter POS + live order queue + opening orders.
+    { href: "/shop/pos", label: "navPos", icon: ReceiptText },
     { href: "/shop/orders", label: "navOrders", icon: ClipboardList },
     { href: "/shop/new-order", label: "navNewOrder", icon: ShoppingCart },
     { href: "/shop/menu", label: "navMenu", icon: UtensilsCrossed },
-    // Printing QR is a frequent on-site task (visits, 14-day order-QR reprints) → primary tab.
     { href: "/shop/qr", label: "navQr", icon: QrCode },
+    { href: "/shop/shifts", label: "navShifts", icon: Clock },
+    { href: "/shop/reports/daily", label: "navDailyReport", icon: BarChart3 },
     { href: "/shop/kiosk", label: "navKiosk", icon: MonitorSmartphone },
     { href: "/shop/print", label: "navPrint", icon: Printer },
     { href: "/shop/products", label: "navProducts", icon: Package },

@@ -1,6 +1,7 @@
 import type {
   AnalyticsBreakdownRow,
   AnalyticsDailyPoint,
+  AnalyticsLineKindRow,
   AnalyticsSummary,
 } from "@/src/domain/entities";
 import type { IAnalyticsRepository } from "@/src/application/repositories/IAnalyticsRepository";
@@ -13,6 +14,8 @@ export interface ShopAnalytics {
   summary: AnalyticsSummary;
   daily: AnalyticsDailyPoint[];
   byStatus: AnalyticsBreakdownRow[];
+  bySaleType: AnalyticsBreakdownRow[];
+  byLineKind: AnalyticsLineKindRow[];
   topCustomers: AnalyticsBreakdownRow[];
 }
 
@@ -35,12 +38,29 @@ export class GetShopAnalyticsUseCase {
     const sinceISO = new Date(
       now.getTime() - rangeDays * 24 * 60 * 60 * 1000,
     ).toISOString();
-    const [summary, daily, byStatus, topCustomers] = await Promise.all([
+    const [
+      summary,
+      daily,
+      byStatus,
+      bySaleType,
+      byLineKind,
+      topCustomers,
+    ] = await Promise.all([
       this.analytics.summary(shopId, sinceISO),
       this.analytics.daily(shopId, sinceISO),
       this.analytics.byStatus(shopId, sinceISO),
+      this.analytics.bySaleType(shopId, sinceISO),
+      this.analytics.byLineKind(shopId, sinceISO),
       this.analytics.topCustomers(shopId, sinceISO),
     ]);
-    return { rangeDays, summary, daily, byStatus, topCustomers };
+    return {
+      rangeDays,
+      summary,
+      daily,
+      byStatus,
+      bySaleType,
+      byLineKind,
+      topCustomers,
+    };
   }
 }

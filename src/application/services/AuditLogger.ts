@@ -98,6 +98,11 @@ export const AUDIT_ACTIONS = {
   rentalSessionStopped: "rental_session_stopped",
   rentalSessionCancelled: "rental_session_cancelled",
   rentalSessionSettled: "rental_session_settled",
+  posCheckout: "pos_checkout",
+  posPaymentRecorded: "pos_payment_recorded",
+  posRefunded: "pos_refunded",
+  shiftOpened: "shift_opened",
+  shiftClosed: "shift_closed",
 } as const;
 
 /**

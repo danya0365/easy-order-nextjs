@@ -4,6 +4,7 @@ import { shops } from "./shops";
 import { customers } from "./customers";
 import { users } from "./users";
 import { riders } from "./riders";
+import { posShifts } from "./pos-shifts";
 
 export const DELIVERY_STATUSES = ["assigned", "picked_up", "delivered"] as const;
 
@@ -14,7 +15,13 @@ export const ORDER_STATUSES = [
   "completed",
   "cancelled",
 ] as const;
-export const ORDER_PAYMENT_METHODS = ["promptpay_qr", "cash", "tab"] as const;
+export const ORDER_PAYMENT_METHODS = [
+  "promptpay_qr",
+  "cash",
+  "tab",
+  "mixed",
+  "transfer",
+] as const;
 export const ORDER_PAYMENT_STATUSES = ["unpaid", "paid"] as const;
 export const ORDER_SALE_TYPES = ["food", "retail", "print", "rental", "mixed"] as const;
 export type OrderSaleType = (typeof ORDER_SALE_TYPES)[number];
@@ -56,6 +63,10 @@ export const orders = sqliteTable(
     deliveryLandmark: text(),
     subtotalSatang: integer().notNull(),
     totalSatang: integer().notNull(),
+    /** Bill-level discount (satang); total = subtotal - discount. */
+    discountSatang: integer().notNull().default(0),
+    /** Cashier shift that closed this sale (null when no shift was open). */
+    shiftId: text().references(() => posShifts.id, { onDelete: "set null" }),
     /** Credit ("tab") orders only: prepaid deposit collected at the counter. */
     depositSatang: integer().notNull().default(0),
     note: text(),
@@ -96,5 +107,6 @@ export const orders = sqliteTable(
     // Per-customer CRM aggregates / history.
     index("orders_shop_customer_idx").on(t.shopId, t.customerId, t.createdAt),
     index("orders_shop_rider_idx").on(t.shopId, t.riderId, t.deliveryStatus),
+    index("orders_shop_shift_idx").on(t.shopId, t.shiftId),
   ],
 );

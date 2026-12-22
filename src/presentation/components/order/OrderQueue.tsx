@@ -242,7 +242,11 @@ export function OrderCard({
               ? t("methodPromptpay")
               : order.paymentMethod === "tab"
                 ? t("methodTab")
-                : t("methodCash")}
+                : order.paymentMethod === "mixed"
+                  ? t("methodMixed")
+                  : order.paymentMethod === "transfer"
+                    ? t("methodTransfer")
+                    : t("methodCash")}
           </Badge>
         </span>
       </div>

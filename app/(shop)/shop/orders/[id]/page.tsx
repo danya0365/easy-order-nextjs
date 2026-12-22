@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { formatOrderLineOptions } from "@/src/domain/services/menu-options";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ReceiptText } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { requireShopAccess } from "@/src/infrastructure/auth/session";
 import { container } from "@/src/infrastructure/di/container";
 import { OrderCard } from "@/src/presentation/components/order/OrderQueue";
 import { OrderDetailExtras } from "@/src/presentation/components/order/OrderDetailExtras";
+import { OrderPosActions } from "@/src/presentation/components/pos/OrderPosActions";
 import { satangToBaht } from "@/src/presentation/lib/money";
 import { withCustomerNotes } from "@/src/presentation/lib/order-notes";
 
@@ -22,7 +23,12 @@ export default async function ShopOrderDetailPage({ params }: { params: Promise<
   const { id } = await params;
   const { shopId } = await requireShopAccess();
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) notFound();
-  const found = await container.orderRepository.findById(shopId, id);
+  const [found, shop, paidSatang, refundedSatang] = await Promise.all([
+    container.orderRepository.findById(shopId, id),
+    container.shopRepository.findById(shopId),
+    container.orderPaymentRepository.sumActivePaymentsByOrder(shopId, id),
+    container.orderPaymentRepository.sumRefundsByOrder(shopId, id),
+  ]);
   if (!found) notFound();
   const [order] = await withCustomerNotes(shopId, [found]);
   const t = await getTranslations("customerDetail");
@@ -53,7 +59,24 @@ export default async function ShopOrderDetailPage({ params }: { params: Promise<
         phone={order.customerPhone}
         customerHref={order.customerId ? `/shop/customers/${order.customerId}` : null}
       />
+      <Link
+        href={`/shop/orders/${order.id}/receipt`}
+        className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm font-medium text-foreground transition hover:bg-muted-surface print:hidden"
+      >
+        <ReceiptText className="size-4" />
+        {t("receipt")}
+      </Link>
       <OrderCard order={order} />
+      <OrderPosActions
+        orderId={order.id}
+        totalSatang={order.totalSatang}
+        paidSatang={paidSatang}
+        refundedSatang={refundedSatang}
+        paymentMethod={order.paymentMethod}
+        paymentStatus={order.paymentStatus}
+        status={order.status}
+        hasPromptpay={!!shop?.promptpayTarget}
+      />
     </div>
   );
 }

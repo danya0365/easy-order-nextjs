@@ -5,7 +5,9 @@ import { db, schema } from "@/src/infrastructure/db/client";
 import type {
   AnalyticsBreakdownRow,
   AnalyticsDailyPoint,
+  AnalyticsLineKindRow,
   AnalyticsSummary,
+  OrderLineKind,
 } from "@/src/domain/entities";
 import type { IAnalyticsRepository } from "@/src/application/repositories/IAnalyticsRepository";
 
@@ -77,6 +79,63 @@ export class DrizzleAnalyticsRepository implements IAnalyticsRepository {
       key: r.key,
       name: r.key,
       orders: Number(r.orders),
+      revenueSatang: Number(r.revenueSatang),
+    }));
+  }
+
+  async bySaleType(
+    shopId: string,
+    sinceISO: string,
+  ): Promise<AnalyticsBreakdownRow[]> {
+    const rows = await db
+      .select({
+        key: schema.orders.saleType,
+        orders: COUNT,
+        revenueSatang: REVENUE,
+      })
+      .from(schema.orders)
+      .where(
+        and(
+          eq(schema.orders.shopId, shopId),
+          gte(schema.orders.createdAt, sinceISO),
+        ),
+      )
+      .groupBy(schema.orders.saleType)
+      .orderBy(desc(REVENUE));
+    return rows.map((r) => ({
+      key: r.key ?? "food",
+      name: r.key ?? "food",
+      orders: Number(r.orders),
+      revenueSatang: Number(r.revenueSatang),
+    }));
+  }
+
+  async byLineKind(
+    shopId: string,
+    sinceISO: string,
+  ): Promise<AnalyticsLineKindRow[]> {
+    const rows = await db
+      .select({
+        key: schema.orderItems.lineKind,
+        quantity: sql<number>`coalesce(sum(${schema.orderItems.quantity}), 0)`,
+        revenueSatang: sql<number>`coalesce(sum(${schema.orderItems.lineTotalSatang}), 0)`,
+      })
+      .from(schema.orderItems)
+      .innerJoin(
+        schema.orders,
+        eq(schema.orderItems.orderId, schema.orders.id),
+      )
+      .where(
+        and(
+          eq(schema.orders.shopId, shopId),
+          gte(schema.orders.createdAt, sinceISO),
+        ),
+      )
+      .groupBy(schema.orderItems.lineKind)
+      .orderBy(desc(sql`coalesce(sum(${schema.orderItems.lineTotalSatang}), 0)`));
+    return rows.map((r) => ({
+      key: (r.key ?? "menu") as OrderLineKind,
+      quantity: Number(r.quantity),
       revenueSatang: Number(r.revenueSatang),
     }));
   }

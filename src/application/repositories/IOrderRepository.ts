@@ -55,6 +55,10 @@ export interface CreateOrderInput {
   deliveryLandmark?: string | null;
   /** Delivery charge (satang) the repo adds to the total. */
   deliveryFeeSatang?: number;
+  /** Bill-level discount (satang) subtracted from the total. */
+  discountSatang?: number;
+  /** Cashier shift that closed the sale (optional). */
+  shiftId?: string | null;
   items: CreateOrderItemInput[];
 }
 
@@ -86,8 +90,22 @@ export interface IOrderRepository {
   ): Promise<OrderWithItems>;
   /** Mark the order paid (stamps paidAt). */
   markPaid(shopId: string, id: string): Promise<OrderWithItems>;
+  /** Update the summary payment method (e.g. to "mixed" after split tenders). */
+  setPaymentMethod(
+    shopId: string,
+    id: string,
+    method: OrderPaymentMethod,
+  ): Promise<OrderWithItems>;
   /** Reopen a bill after a voided tab payment (points are not clawed back). */
   markUnpaid(shopId: string, id: string): Promise<OrderWithItems>;
+  /** All orders (with items) created in [fromISO, toISO), oldest first — reports. */
+  listByCreatedRange(
+    shopId: string,
+    fromISO: string,
+    toISO: string,
+  ): Promise<OrderWithItems[]>;
+  /** Unpaid, non-cancelled orders linked to a shift (blocks closing). */
+  countUnpaidByShift(shopId: string, shiftId: string): Promise<number>;
   /** Billable (non-cancelled) orders created in [fromISO, toISO). */
   countBillableBetween(shopId: string, fromISO: string, toISO: string): Promise<number>;
   /** Total orders ever placed at the shop (all statuses) — for billing thresholds. */

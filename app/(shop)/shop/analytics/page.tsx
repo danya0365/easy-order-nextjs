@@ -14,7 +14,11 @@ import { DailyTrendChart } from "@/src/presentation/components/analytics/DailyTr
 import { BreakdownList } from "@/src/presentation/components/analytics/BreakdownList";
 import { satangToBaht } from "@/src/presentation/lib/money";
 import { cn } from "@/src/presentation/components/ui/cn";
-import type { OrderStatus } from "@/src/domain/entities";
+import type {
+  OrderLineKind,
+  OrderSaleType,
+  OrderStatus,
+} from "@/src/domain/entities";
 import type { AgingBucket } from "@/src/domain/services/credit-tab";
 
 const AGING_KEY = {
@@ -33,6 +37,21 @@ const STATUS_KEY = {
   completed: "statusCompleted",
   cancelled: "statusCancelled",
 } as const;
+
+const SALE_TYPE_KEY = {
+  food: "saleTypeFood",
+  retail: "saleTypeRetail",
+  print: "saleTypePrint",
+  rental: "saleTypeRental",
+  mixed: "saleTypeMixed",
+} as const satisfies Record<OrderSaleType, string>;
+
+const LINE_KIND_KEY = {
+  menu: "lineKindMenu",
+  product: "lineKindProduct",
+  print: "lineKindPrint",
+  rental: "lineKindRental",
+} as const satisfies Record<OrderLineKind, string>;
 
 export default async function ShopAnalyticsPage({
   searchParams,
@@ -57,6 +76,10 @@ export default async function ShopAnalyticsPage({
   const statusRows = data.byStatus.map((r) => ({
     ...r,
     name: tOrder(STATUS_KEY[r.key as OrderStatus]),
+  }));
+  const saleTypeRows = data.bySaleType.map((r) => ({
+    ...r,
+    name: t(SALE_TYPE_KEY[r.key as OrderSaleType]),
   }));
 
   return (
@@ -105,6 +128,41 @@ export default async function ShopAnalyticsPage({
           <p className="text-sm text-muted">{t("noData")}</p>
         ) : (
           <BreakdownList rows={statusRows} />
+        )}
+      </Card>
+
+      <Card>
+        <CardHeader title={t("bySaleTypeTitle")} />
+        {saleTypeRows.length === 0 ? (
+          <p className="text-sm text-muted">{t("noData")}</p>
+        ) : (
+          <BreakdownList rows={saleTypeRows} />
+        )}
+      </Card>
+
+      <Card>
+        <CardHeader title={t("byLineKindTitle")} />
+        {data.byLineKind.length === 0 ? (
+          <p className="text-sm text-muted">{t("noData")}</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border">
+            {data.byLineKind.map((r) => (
+              <li
+                key={r.key}
+                className="flex items-center justify-between gap-2 py-2 text-sm"
+              >
+                <span className="text-foreground">
+                  {t(LINE_KIND_KEY[r.key])}
+                </span>
+                <span className="text-muted">
+                  {t("lineKindRow", {
+                    qty: r.quantity,
+                    revenue: satangToBaht(r.revenueSatang),
+                  })}
+                </span>
+              </li>
+            ))}
+          </ul>
         )}
       </Card>
 

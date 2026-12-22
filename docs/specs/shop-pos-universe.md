@@ -370,14 +370,14 @@ namespace ใหม่: `retail`, `rental`, `pos`, `shift` (เพิ่มใ�
 - [x] gate เขียว
 
 ### Phase 4 — Unified POS + shift + report
-- [ ] migration `0042`: `pos_shifts`, `order_payments`, `order_refunds`, `orders.sale_type/shift_id`,
+- [x] migration `0042`: `pos_shifts`, `order_payments`, `order_refunds`, `orders.sale_type/shift_id`,
       `order_items.line_kind/ref_id/metadata`, enum `mixed`
-- [ ] use-cases checkout ผสม / split payment / refund / open-close shift / daily report
-- [ ] UI `/shop/pos` (ตะกร้าผสมทุกประเภท), `/shop/shifts`, `/shop/reports/daily`
-- [ ] ใบเสร็จรวม (print view) + audit ครบ
-- [ ] analytics ขยายแยกตาม `sale_type`/`line_kind`
-- [ ] integration tests: split payment, refund, shift variance, mixed bill
-- [ ] gate เขียว
+- [x] use-cases checkout ผสม / split payment / refund / open-close shift / daily report
+- [x] UI `/shop/pos` (ตะกร้าผสมทุกประเภท), `/shop/shifts`, `/shop/reports/daily`
+- [x] ใบเสร็จรวม (print view) + audit ครบ
+- [x] analytics ขยายแยกตาม `sale_type`/`line_kind`
+- [x] integration tests: split payment, refund, shift variance, mixed bill
+- [x] gate เขียว
 
 ### Phase 5 — ต่อยอด (ยังไม่ล็อก)
 - [ ] จอง/คิว PS5 ล่วงหน้า + หน้าเช็คเครื่องว่างฝั่งลูกค้า

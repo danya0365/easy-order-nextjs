@@ -78,6 +78,13 @@ export interface AnalyticsBreakdownRow {
   revenueSatang: number;
 }
 
+/** Sales split by order line kind (menu/product/print/rental) — POS analytics. */
+export interface AnalyticsLineKindRow {
+  key: OrderLineKind;
+  quantity: number;
+  revenueSatang: number;
+}
+
 // --- Leads (admin shop-acquisition CRM) ---
 
 export type LeadStatus = "new" | "visited" | "interested" | "won" | "lost";
@@ -468,6 +475,106 @@ export interface RentalSession {
   updatedAt: string;
 }
 
+// --- POS payments / refunds / shifts (Phase 4) ---
+
+/** Tender method recorded on order_payments / order_refunds. */
+export type OrderPaymentTenderMethod =
+  | "cash"
+  | "promptpay_qr"
+  | "tab"
+  | "transfer";
+
+export type PosShiftStatus = "open" | "closed";
+
+/** A cashier shift (drawer session) with closing reconciliation snapshot. */
+export interface PosShift {
+  id: string;
+  shopId: string;
+  openedBy: string | null;
+  openedAt: string;
+  openingFloatSatang: number;
+  closedBy: string | null;
+  closedAt: string | null;
+  expectedCashSatang: number | null;
+  countedCashSatang: number | null;
+  varianceSatang: number | null;
+  status: PosShiftStatus;
+  note: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One tender row of a bill (append-only; wrong rows are voided, not deleted). */
+export interface OrderPayment {
+  id: string;
+  shopId: string;
+  orderId: string;
+  method: OrderPaymentTenderMethod;
+  amountSatang: number;
+  shiftId: string | null;
+  reference: string | null;
+  performedBy: string | null;
+  voidedAt: string | null;
+  voidedBy: string | null;
+  voidReason: string | null;
+  idempotencyKey: string;
+  createdAt: string;
+}
+
+/** One refund row of a bill (append-only). */
+export interface OrderRefund {
+  id: string;
+  shopId: string;
+  orderId: string;
+  amountSatang: number;
+  reason: string;
+  method: OrderPaymentTenderMethod;
+  shiftId: string | null;
+  performedBy: string | null;
+  createdAt: string;
+}
+
+export interface DailyReportSaleTypeRow {
+  saleType: OrderSaleType;
+  orders: number;
+  revenueSatang: number;
+}
+
+export interface DailyReportLineKindRow {
+  lineKind: OrderLineKind;
+  quantity: number;
+  revenueSatang: number;
+}
+
+export interface DailyReportPaymentRow {
+  method: OrderPaymentTenderMethod;
+  count: number;
+  amountSatang: number;
+}
+
+/** Z-report / daily close summary for one Asia/Bangkok calendar day. */
+export interface DailyReport {
+  /** "YYYY-MM-DD" (Asia/Bangkok). */
+  date: string;
+  fromISO: string;
+  toISO: string;
+  orderCount: number;
+  paidOrders: number;
+  unpaidOrders: number;
+  grossSalesSatang: number;
+  discountSatang: number;
+  refundsSatang: number;
+  netSalesSatang: number;
+  bySaleType: DailyReportSaleTypeRow[];
+  byLineKind: DailyReportLineKindRow[];
+  byPaymentMethod: DailyReportPaymentRow[];
+  refunds: OrderRefund[];
+  cashInSatang: number;
+  cashRefundSatang: number;
+  netCashSatang: number;
+  shifts: PosShift[];
+}
+
 /** A session plus the resource name/kind for board/history rendering. */
 export interface RentalSessionView extends RentalSession {
   resourceName: string;
@@ -482,7 +589,12 @@ export type OrderStatus =
   | "ready"
   | "completed"
   | "cancelled";
-export type OrderPaymentMethod = "promptpay_qr" | "cash" | "tab";
+export type OrderPaymentMethod =
+  | "promptpay_qr"
+  | "cash"
+  | "tab"
+  | "mixed"
+  | "transfer";
 export type OrderPaymentStatus = "unpaid" | "paid";
 export type OrderSaleType = "food" | "retail" | "print" | "rental" | "mixed";
 export type OrderLineKind = "menu" | "product" | "print" | "rental";
@@ -589,6 +701,10 @@ export interface Order {
   paymentStatus: OrderPaymentStatus;
   subtotalSatang: number;
   totalSatang: number;
+  /** Bill-level discount applied at checkout (satang). */
+  discountSatang: number;
+  /** Cashier shift that closed the sale, when one was open. */
+  shiftId: string | null;
   /** Credit ("tab") orders only: prepaid deposit collected at the counter. */
   depositSatang: number;
   /** Origin of the order (kiosk/counter/online). */

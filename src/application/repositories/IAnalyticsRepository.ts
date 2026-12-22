@@ -1,6 +1,7 @@
 import type {
   AnalyticsBreakdownRow,
   AnalyticsDailyPoint,
+  AnalyticsLineKindRow,
   AnalyticsSummary,
 } from "@/src/domain/entities";
 
@@ -14,6 +15,10 @@ export interface IAnalyticsRepository {
   daily(shopId: string, sinceISO: string): Promise<AnalyticsDailyPoint[]>;
   /** Order count + revenue grouped by order status. */
   byStatus(shopId: string, sinceISO: string): Promise<AnalyticsBreakdownRow[]>;
+  /** Order count + revenue grouped by sale_type (food/retail/print/rental/mixed). */
+  bySaleType(shopId: string, sinceISO: string): Promise<AnalyticsBreakdownRow[]>;
+  /** Quantity + revenue grouped by order line_kind (menu/product/print/rental). */
+  byLineKind(shopId: string, sinceISO: string): Promise<AnalyticsLineKindRow[]>;
   /** Top customers by spend (named/known customers only). */
   topCustomers(
     shopId: string,
