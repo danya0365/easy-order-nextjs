@@ -10,6 +10,13 @@ import {
 import { Input } from "@/src/presentation/components/ui/Input";
 import { Button } from "@/src/presentation/components/ui/Button";
 import { FormField } from "@/src/presentation/components/ui/FormField";
+import { STAFF_PERMISSIONS, type StaffPermission } from "@/src/domain/types/permissions";
+
+const LABEL_KEY = {
+  pos_sell: "permPosSell",
+  pos_refund: "permPosRefund",
+  pos_shift: "permPosShift",
+} as const satisfies Record<StaffPermission, string>;
 
 export function AddStaffForm({
   branches,
@@ -47,6 +54,26 @@ export function AddStaffForm({
       </FormField>
       <FormField label={t("staffPassword")} htmlFor="password" hint={t("staffPasswordHint")}>
         <Input id="password" name="password" type="text" required />
+      </FormField>
+      <FormField label={t("staffPermissionsLabel")}>
+        <input type="hidden" name="permissionsPresent" value="1" />
+        <div className="flex flex-wrap gap-2">
+          {STAFF_PERMISSIONS.map((permission) => (
+            <label
+              key={permission}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs text-foreground"
+            >
+              <input
+                type="checkbox"
+                name="permissions"
+                value={permission}
+                defaultChecked={permission === "pos_sell"}
+                className="accent-brand-500"
+              />
+              {t(LABEL_KEY[permission])}
+            </label>
+          ))}
+        </div>
       </FormField>
 
       {state.error && <p className="text-sm text-error">{state.error}</p>}

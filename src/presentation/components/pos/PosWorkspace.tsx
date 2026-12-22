@@ -96,6 +96,8 @@ export function PosWorkspace({
   hasPromptpay,
   tabEligiblePhones,
   openShift,
+  basePath = "/shop",
+  canManageShift = true,
 }: {
   sections: KioskMenuSection[];
   products: PosProductOption[];
@@ -105,6 +107,10 @@ export function PosWorkspace({
   hasPromptpay: boolean;
   tabEligiblePhones: string[];
   openShift: { openedAt: string; openingFloatSatang: number } | null;
+  /** Shell the POS is rendered in — drives receipt/shift links. */
+  basePath?: "/shop" | "/staff";
+  /** Hide the open/close-shift link when the operator lacks `pos_shift`. */
+  canManageShift?: boolean;
 }) {
   const t = useTranslations("pos");
   const toast = useToast();
@@ -386,7 +392,11 @@ export function PosWorkspace({
         </p>
         <div className="flex w-full flex-col gap-2">
           <Link
-            href={`/shop/orders/${result.orderId}/receipt`}
+            href={
+              basePath === "/staff"
+                ? `/staff/orders/${result.orderId}/receipt`
+                : `/shop/orders/${result.orderId}/receipt`
+            }
             className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-500 px-5 py-2.5 text-sm font-medium text-on-brand shadow-sm transition hover:bg-brand-600"
           >
             <ReceiptText className="size-4" />
@@ -417,13 +427,15 @@ export function PosWorkspace({
           </h1>
           <p className="mt-0.5 text-sm text-muted">{t("pageSubtitle")}</p>
         </div>
-        <Link
-          href="/shop/shifts"
-          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm font-medium text-foreground transition hover:bg-muted-surface"
-        >
-          <Clock className="size-4" />
-          {t("openShiftLink")}
-        </Link>
+        {canManageShift && (
+          <Link
+            href={basePath === "/staff" ? "/staff/shifts" : "/shop/shifts"}
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm font-medium text-foreground transition hover:bg-muted-surface"
+          >
+            <Clock className="size-4" />
+            {t("openShiftLink")}
+          </Link>
+        )}
       </div>
 
       <div

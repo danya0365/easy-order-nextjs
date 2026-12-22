@@ -8,6 +8,10 @@ import { container } from "@/src/infrastructure/di/container";
 import { isProd } from "@/src/infrastructure/config/env";
 import type { KnownAccount, User } from "@/src/domain/entities";
 import type { Role } from "@/src/domain/types/roles";
+import {
+  hasStaffPermission,
+  type StaffPermission,
+} from "@/src/domain/types/permissions";
 import { loginUrlFor } from "@/src/domain/services/safe-next";
 import { SHOP_HINT_COOKIE } from "@/src/infrastructure/auth/shop-hint";
 
@@ -175,6 +179,66 @@ export async function requireShopWrite(): Promise<ShopWriteAccess> {
     if (imp) return { actor: user, shopId: imp.shopId, impersonating: true };
   }
   throw new Error("ไม่มีสิทธิ์แก้ไขข้อมูลร้านนี้");
+}
+
+export interface ShopPermissionAccess {
+  /** The real authenticated user performing the action (audit actor). */
+  actor: User;
+  /** The shop being acted on (staff's own shop, or the impersonated shop). */
+  shopId: string;
+  /** The operator's branch (branch_staff only; null for owner/admin). */
+  branchId: string | null;
+  impersonating: boolean;
+  isStaff: boolean;
+}
+
+/**
+ * Authorize a POS/shift WRITE by permission: the shop owner / impersonating
+ * platform_admin (implicitly allowed everything), or a `branch_staff` who has
+ * been granted `permission`. Throws (not redirect) so actions return `{ error }`.
+ */
+export async function requireShopPermission(
+  permission: StaffPermission,
+): Promise<ShopPermissionAccess> {
+  const user = await getSession();
+  if (!user) throw new Error("กรุณาเข้าสู่ระบบ");
+  if (user.role === "branch_staff") {
+    if (!user.shopId) throw new Error("บัญชีนี้ไม่ได้ผูกกับร้านค้า");
+    if (!hasStaffPermission(user, permission)) {
+      throw new Error("ไม่มีสิทธิ์ใช้งานส่วนนี้");
+    }
+    return {
+      actor: user,
+      shopId: user.shopId,
+      branchId: user.branchId ?? null,
+      impersonating: false,
+      isStaff: true,
+    };
+  }
+  const { actor, shopId, impersonating } = await requireShopWrite();
+  return {
+    actor,
+    shopId,
+    branchId: actor.branchId ?? null,
+    impersonating,
+    isStaff: false,
+  };
+}
+
+/**
+ * Page guard for the (staff) route group: branch_staff only, and they must hold
+ * at least one of the given permissions (owner/admin never reach staff routes).
+ * Redirects to /staff when the permission is missing.
+ */
+export async function requireStaffPagePermission(
+  ...permissions: StaffPermission[]
+): Promise<{ user: User; shopId: string; branchId: string | null }> {
+  const user = await requireRole("branch_staff");
+  if (!user.shopId) redirect("/login");
+  if (!permissions.some((p) => hasStaffPermission(user, p))) {
+    redirect("/staff");
+  }
+  return { user, shopId: user.shopId, branchId: user.branchId ?? null };
 }
 
 export interface OperatorContext {

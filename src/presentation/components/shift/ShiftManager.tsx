@@ -48,9 +48,12 @@ function VarianceText({ value }: { value: number | null }) {
 export function ShiftManager({
   current,
   history,
+  canManage = true,
 }: {
   current: CurrentShiftSummary | null;
   history: PosShift[];
+  /** When false (no `pos_shift`), hide open/close controls and show read-only notice. */
+  canManage?: boolean;
 }) {
   const t = useTranslations("shift");
   const toast = useToast();
@@ -112,6 +115,11 @@ export function ShiftManager({
 
   return (
     <div className="flex flex-col gap-4">
+      {!canManage && (
+        <div className="rounded-xl bg-muted-surface px-3 py-2 text-sm text-muted">
+          {t("readOnlyNotice")}
+        </div>
+      )}
       {current ? (
         <Card>
           <CardHeader
@@ -142,6 +150,7 @@ export function ShiftManager({
             />
           </div>
 
+          {canManage && (
           <div className="mt-4 border-t border-border pt-4">
             <h3 className="mb-2 inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
               <LockKeyhole className="size-4" />
@@ -183,8 +192,9 @@ export function ShiftManager({
               {t("closeAction")}
             </Button>
           </div>
+          )}
         </Card>
-      ) : (
+      ) : canManage ? (
         <Card>
           <CardHeader
             title={
@@ -229,6 +239,10 @@ export function ShiftManager({
           >
             {t("openAction")}
           </Button>
+        </Card>
+      ) : (
+        <Card>
+          <p className="text-sm text-muted">{t("noOpenShift")}</p>
         </Card>
       )}
 

@@ -51,7 +51,7 @@ export default async function StaffLayout({
         )}
         <AppVersion />
       </main>
-      <AppTabBar nav="staff" />
+      <AppTabBar nav="staff" staffPermissions={user.permissions} />
     </div>
     </GroupIntlProvider>
   );

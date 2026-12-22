@@ -22,6 +22,11 @@ import { bahtToSatang } from "@/src/presentation/lib/money";
 import { CreateBranchUseCase } from "@/src/application/use-cases/shop/CreateBranchUseCase";
 import { UpdateBranchLocationUseCase } from "@/src/application/use-cases/shop/UpdateBranchLocationUseCase";
 import { CreateStaffUseCase } from "@/src/application/use-cases/shop/CreateStaffUseCase";
+import { UpdateStaffPermissionsUseCase } from "@/src/application/use-cases/shop/UpdateStaffPermissionsUseCase";
+import {
+  isStaffPermission,
+  type StaffPermission,
+} from "@/src/domain/types/permissions";
 import { PauseShopUseCase } from "@/src/application/use-cases/billing/PauseShopUseCase";
 import { ResumeShopUseCase } from "@/src/application/use-cases/billing/ResumeShopUseCase";
 import { ResetPasswordUseCase } from "@/src/application/use-cases/auth/ResetPasswordUseCase";
@@ -325,6 +330,11 @@ export async function createStaffAction(
     await assertShopActive(shopId);
     const password = String(formData.get("password") ?? "");
     await assertPasswordAcceptable(password, container.passwordBreachChecker);
+    const hasPermissionsField = formData.get("permissionsPresent") === "1";
+    const rawPermissions = formData.getAll("permissions").map((v) => String(v));
+    if (hasPermissionsField && rawPermissions.some((p) => !isStaffPermission(p))) {
+      throw new Error("สิทธิ์การใช้งานไม่ถูกต้อง");
+    }
     const staff = await new CreateStaffUseCase(
       container.userRepository,
       container.branchRepository,
@@ -334,6 +344,9 @@ export async function createStaffAction(
       branchId: String(formData.get("branchId") ?? ""),
       email: String(formData.get("email") ?? ""),
       password,
+      permissions: hasPermissionsField
+        ? ([...new Set(rawPermissions)] as StaffPermission[])
+        : undefined,
     });
     await container.auditLogger.record({
       actorUserId: actor.id,
@@ -343,10 +356,38 @@ export async function createStaffAction(
       targetId: staff.id,
       shopId,
       ip: await getClientIp(),
-      metadata: { email: staff.email },
+      metadata: { email: staff.email, permissions: staff.permissions },
     });
     revalidatePath("/shop/staff");
     return { success: "เพิ่มพนักงานแล้ว" };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}
+
+/** Owner replaces a staff member's POS permissions (sell / refund / shift). */
+export async function updateStaffPermissionsAction(
+  userId: string,
+  permissions: string[],
+): Promise<{ ok?: true; error?: string }> {
+  try {
+    const { actor, shopId } = await requireShopWrite();
+    await assertShopActive(shopId);
+    const updated = await new UpdateStaffPermissionsUseCase(
+      container.userRepository,
+    ).execute({ shopId, userId, permissions });
+    await container.auditLogger.record({
+      actorUserId: actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.staffPermissionsUpdated,
+      targetType: "user",
+      targetId: updated.id,
+      shopId,
+      ip: await getClientIp(),
+      metadata: { email: updated.email, permissions: updated.permissions },
+    });
+    revalidatePath("/shop/staff");
+    return { ok: true };
   } catch (e) {
     return { error: (e as Error).message };
   }

@@ -413,7 +413,14 @@
     "featCreditLabel": "เครดิต",
     "featCreditDesc": "เติมเครดิต ดูยอดคงเหลือและรายการหักรายวัน",
     "featTabsLabel": "บัญชีเงินเชื่อ",
-    "featTabsDesc": "ลูกค้าประจำสั่งก่อนจ่ายทีหลัง ติดตามยอดค้างและรับชำระ"
+    "featTabsDesc": "ลูกค้าประจำสั่งก่อนจ่ายทีหลัง ติดตามยอดค้างและรับชำระ",
+    "staffPermissionsLabel": "สิทธิ์การใช้งาน POS",
+    "permPosSell": "ขายหน้าร้าน",
+    "permPosRefund": "คืนเงิน",
+    "permPosShift": "เปิด-ปิดกะ",
+    "staffPermissionsSave": "บันทึกสิทธิ์",
+    "staffPermissionsSaved": "บันทึกสิทธิ์แล้ว",
+    "staffPermissionsSaveError": "บันทึกสิทธิ์ไม่สำเร็จ"
   },
   "admin": {
     "auditLoginSucceeded": "เข้าสู่ระบบสำเร็จ",
@@ -3122,7 +3129,12 @@
     "refundMethod": "วิธีคืนเงิน",
     "refundAction": "ยืนยันคืนเงิน",
     "refundDone": "บันทึกการคืนเงินแล้ว",
-    "refundedSoFar": "คืนไปแล้ว ฿{amount}"
+    "refundedSoFar": "คืนไปแล้ว ฿{amount}",
+    "staffOrdersTitle": "ออเดอร์ / ใบเสร็จ",
+    "staffOrdersSubtitle": "เปิดบิลเพื่อรับชำระหรือคืนเงิน",
+    "staffOrdersEmpty": "ยังไม่มีออเดอร์",
+    "staffOrderBack": "กลับรายการออเดอร์",
+    "staffOrderOpenReceipt": "ดูใบเสร็จ"
   },
   "shift": {
     "pageTitle": "กะแคชเชียร์",
@@ -3200,6 +3212,7 @@
       "active_rentals": "ปิดกะไม่ได้: ยังมีเซสชันเช่าที่เปิดอยู่หรือยังไม่ชำระ",
       "shift_not_found": "ไม่พบกะที่ระบุ",
       "rate_limited": "ทำรายการบ่อยเกินไป กรุณารอสักครู่"
-    }
+    },
+    "readOnlyNotice": "คุณไม่มีสิทธิ์เปิด-ปิดกะ — ดูประวัติกะได้อย่างเดียว"
   }
 }

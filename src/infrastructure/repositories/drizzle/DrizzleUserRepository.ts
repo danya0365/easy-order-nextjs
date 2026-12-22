@@ -4,6 +4,8 @@ import { and, asc, eq, gt, sql } from "drizzle-orm";
 import { db, schema } from "@/src/infrastructure/db/client";
 import type { User, UserWithSecret } from "@/src/domain/entities";
 import type { Role } from "@/src/domain/types/roles";
+import type { StaffPermission } from "@/src/domain/types/permissions";
+import { DEFAULT_STAFF_PERMISSIONS, normalizeStaffPermissions } from "@/src/domain/types/permissions";
 import type {
   CreateUserInput,
   IUserRepository,
@@ -22,6 +24,7 @@ function toUser(row: Row): User {
     lineUserId: row.lineUserId,
     totpEnabled: !!row.totpConfirmedAt,
     isSuperadmin: !!row.isSuperadmin,
+    permissions: normalizeStaffPermissions(row.permissions),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -37,6 +40,10 @@ export class DrizzleUserRepository implements IUserRepository {
         role: input.role,
         shopId: input.shopId ?? null,
         branchId: input.branchId ?? null,
+        permissions: JSON.stringify(
+          input.permissions ??
+            (input.role === "branch_staff" ? DEFAULT_STAFF_PERMISSIONS : []),
+        ),
       })
       .returning();
     return toUser(row);
@@ -84,6 +91,18 @@ export class DrizzleUserRepository implements IUserRepository {
     const [row] = await db
       .update(schema.users)
       .set({ isActive })
+      .where(eq(schema.users.id, id))
+      .returning();
+    return toUser(row);
+  }
+
+  async setPermissions(
+    id: string,
+    permissions: StaffPermission[],
+  ): Promise<User> {
+    const [row] = await db
+      .update(schema.users)
+      .set({ permissions: JSON.stringify(permissions) })
       .where(eq(schema.users.id, id))
       .returning();
     return toUser(row);

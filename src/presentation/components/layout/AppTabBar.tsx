@@ -37,6 +37,7 @@ import {
   Wallet,
 } from "lucide-react";
 
+import type { StaffPermission } from "@/src/domain/types/permissions";
 import { cn } from "@/src/presentation/components/ui/cn";
 
 /** A `layout`-namespace message key for a nav label (resolved with `t()`). */
@@ -81,6 +82,10 @@ interface NavItem {
   href: string;
   label: NavLabelKey;
   icon: LucideIcon;
+  /** Staff nav only: show when the operator holds this permission. */
+  staffPermission?: StaffPermission;
+  /** Staff nav only: show when the operator holds ANY of these permissions. */
+  staffAnyPermission?: readonly StaffPermission[];
 }
 
 // Nav config lives in this client component because lucide icons are functions
@@ -136,6 +141,19 @@ const NAVS = {
     { href: "/admin/settings", label: "navPlatformSettings", icon: Settings },
   ],
   staff: [
+    { href: "/staff/pos", label: "navPos", icon: ReceiptText, staffPermission: "pos_sell" },
+    {
+      href: "/staff/orders",
+      label: "navOrders",
+      icon: ClipboardList,
+      staffAnyPermission: ["pos_sell", "pos_refund", "pos_shift"],
+    },
+    {
+      href: "/staff/shifts",
+      label: "navShifts",
+      icon: Clock,
+      staffAnyPermission: ["pos_sell", "pos_refund", "pos_shift"],
+    },
     { href: "/staff", label: "navNewOrder", icon: ShoppingCart },
     { href: "/staff/loyalty", label: "navLoyalty", icon: Gift },
     { href: "/staff/customers", label: "navCustomers", icon: Users },
@@ -177,6 +195,7 @@ export function AppTabBar({
   showPrint = false,
   showRetail = false,
   showRental = false,
+  staffPermissions = [],
 }: {
   nav: keyof typeof NAVS;
   /** Hide the platform-admin settings link (kept for symmetry / future hinges). */
@@ -189,9 +208,20 @@ export function AppTabBar({
   showRetail?: boolean;
   /** Show the rental board link only when the rental module is effective. */
   showRental?: boolean;
+  /** Staff nav only: the branch_staff's granted POS permissions. */
+  staffPermissions?: readonly StaffPermission[];
 }) {
   const t = useTranslations("layout");
   let links: NavItem[] = NAVS[nav];
+  if (nav === "staff") {
+    links = links.filter((l) => {
+      if (l.staffPermission) return staffPermissions.includes(l.staffPermission);
+      if (l.staffAnyPermission) {
+        return l.staffAnyPermission.some((p) => staffPermissions.includes(p));
+      }
+      return true;
+    });
+  }
   if (!showPrint) links = links.filter((l) => l.href !== "/shop/print");
   if (!showRetail) links = links.filter((l) => l.href !== "/shop/products");
   if (!showRental) links = links.filter((l) => l.href !== "/shop/rental");

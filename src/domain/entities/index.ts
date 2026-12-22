@@ -3,6 +3,7 @@ import type { MemberPolicyOverrides } from "@/src/domain/services/member-policy"
 import type { AgingBucket } from "@/src/domain/services/credit-tab";
 import type { CreditAccountStatus } from "@/src/domain/services/credit-tab";
 import type { Role } from "../types/roles";
+import type { StaffPermission } from "../types/permissions";
 
 export type ShopStatus = "active" | "suspended_by_admin";
 export type SubscriptionStatus =
@@ -350,6 +351,8 @@ export interface User {
   totpEnabled: boolean;
   /** Platform superadmin flag (platform_admin only). */
   isSuperadmin?: boolean;
+  /** POS permissions for branch_staff (owner/admin implicitly have all). */
+  permissions: StaffPermission[];
   createdAt: string;
   updatedAt: string;
 }

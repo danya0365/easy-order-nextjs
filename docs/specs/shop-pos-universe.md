@@ -328,7 +328,9 @@ migration แรกของแต่ละเฟสเพิ่มคอลั�
 - เปิด rental session ซ้อนเครื่องเดียวกันไม่ได้ (transaction/unique constraint)
 - `StopRentalSession` ใช้เวลาจาก server clock เท่านั้น (client ส่งแค่ action "หยุด")
 - kiosk ยังใช้ `requireKioskShop()` เหมือนเดิม; POS counter ใช้ session เจ้าของ/พนักงาน
-- write ทุกตัว: `requireShopWrite()` + audit (`actor.id`) + `sensitiveActionGuard` สำหรับ
+- สิทธิ์พนักงาน (`users.permissions`): `pos_sell` (ขาย/รับชำระ), `pos_refund` (คืนเงิน),
+  `pos_shift` (เปิด-ปิดกะ) — เจ้าของ/แอดมิน impersonate ได้ทุกสิทธิ์; write POS/shift ใช้
+  `requireShopPermission()` + audit (`actor.id`) + `sensitiveActionGuard` สำหรับ
   รับเงิน/คืนเงิน/เปิด-ปิดกะ
 - PDPA: ข้อมูลลูกค้าใน rental/print ใช้ snapshot ชื่อ/เบอร์เหมือน order เดิม; ไม่เพิ่มข้อมูลอ่อนไหว
 - ไฟล์พิมพ์ยังผ่าน auth-gated route เดิม; ไม่ public URL
@@ -383,7 +385,7 @@ namespace ใหม่: `retail`, `rental`, `pos`, `shift` (เพิ่มใ�
 - [ ] จอง/คิว PS5 ล่วงหน้า + หน้าเช็คเครื่องว่างฝั่งลูกค้า
 - [ ] kiosk ขายสินค้าปลีก (ตู้เย็น self-pickup) — ต้องคิดเรื่อง trust/สต็อกก่อน
 - [ ] barcode scanner + เครื่องพิมพ์ใบเสร็จ ESC/POS
-- [ ] สิทธิ์พนักงานรายโมดูล (ขาย/คืนเงิน/ปิดกะ)
+- [x] สิทธิ์พนักงานรายโมดูล (ขาย/คืนเงิน/ปิดกะ)
 - [ ] รายงานกำไร (ใช้ `cost_satang`) + มูลค่าสต็อก
 
 ## Decisions ที่ยังต้องยืนยันก่อนลงโค้ดแต่ละเฟส

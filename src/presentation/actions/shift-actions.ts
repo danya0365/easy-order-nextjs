@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 
 import { container } from "@/src/infrastructure/di/container";
-import { requireShopWrite } from "@/src/infrastructure/auth/session";
+import { requireShopPermission } from "@/src/infrastructure/auth/session";
 import { getClientIp } from "@/src/presentation/lib/request-ip";
 import { AUDIT_ACTIONS } from "@/src/application/services/AuditLogger";
 import { OpenShiftUseCase } from "@/src/application/use-cases/shift/OpenShiftUseCase";
@@ -51,7 +51,7 @@ export async function openShiftAction(
   const parsed = openShiftSchema.safeParse(input);
   if (!parsed.success) return { error: t("errors.invalid_input") };
   try {
-    const { actor, shopId } = await requireShopWrite();
+    const { actor, shopId } = await requireShopPermission("pos_shift");
     const ip = await getClientIp();
     const guard = await container.sensitiveActionGuard.check({
       key: `shift_open:${shopId}:${actor.id}`,
@@ -104,7 +104,7 @@ export async function closeShiftAction(
   const parsed = closeShiftSchema.safeParse(input);
   if (!parsed.success) return { error: t("errors.invalid_input") };
   try {
-    const { actor, shopId } = await requireShopWrite();
+    const { actor, shopId } = await requireShopPermission("pos_shift");
     const ip = await getClientIp();
     const guard = await container.sensitiveActionGuard.check({
       key: `shift_close:${shopId}:${actor.id}`,

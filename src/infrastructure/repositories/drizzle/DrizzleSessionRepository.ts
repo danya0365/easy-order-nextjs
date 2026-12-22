@@ -3,6 +3,7 @@ import "server-only";
 import { and, desc, eq, gt, lt } from "drizzle-orm";
 import { db, schema } from "@/src/infrastructure/db/client";
 import type { Session, User } from "@/src/domain/entities";
+import { normalizeStaffPermissions } from "@/src/domain/types/permissions";
 import type {
   CreateSessionInput,
   ISessionRepository,
@@ -32,6 +33,8 @@ function toUser(row: UserRow): User {
     isActive: row.isActive,
     lineUserId: row.lineUserId,
     totpEnabled: !!row.totpConfirmedAt,
+    isSuperadmin: !!row.isSuperadmin,
+    permissions: normalizeStaffPermissions(row.permissions),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

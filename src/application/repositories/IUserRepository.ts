@@ -1,5 +1,6 @@
 import type { User, UserWithSecret } from "@/src/domain/entities";
 import type { Role } from "@/src/domain/types/roles";
+import type { StaffPermission } from "@/src/domain/types/permissions";
 
 export interface CreateUserInput {
   email: string;
@@ -7,6 +8,8 @@ export interface CreateUserInput {
   role: Role;
   shopId?: string | null;
   branchId?: string | null;
+  /** Staff POS permissions (branch_staff only; defaults to pos_sell). */
+  permissions?: StaffPermission[];
 }
 
 export interface IUserRepository {
@@ -21,6 +24,8 @@ export interface IUserRepository {
   /** All users, oldest first. Used by the dev-only login switcher. */
   list(): Promise<User[]>;
   setActive(id: string, isActive: boolean): Promise<User>;
+  /** Replace a staff member's POS permissions. */
+  setPermissions(id: string, permissions: StaffPermission[]): Promise<User>;
   updatePassword(id: string, passwordHash: string): Promise<User>;
   /** LINE account linking. */
   setLineUserId(id: string, lineUserId: string | null): Promise<User>;

@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 
 import { container } from "@/src/infrastructure/di/container";
-import { requireShopWrite } from "@/src/infrastructure/auth/session";
+import { requireShopPermission } from "@/src/infrastructure/auth/session";
 import { assertShopActive } from "@/src/infrastructure/auth/billing-guard";
 import { getClientIp } from "@/src/presentation/lib/request-ip";
 import { AUDIT_ACTIONS } from "@/src/application/services/AuditLogger";
@@ -112,7 +112,7 @@ export async function posCheckoutAction(
   const parsed = checkoutSchema.safeParse(input);
   if (!parsed.success) return { error: t("errors.invalid_input") };
   try {
-    const { actor, shopId } = await requireShopWrite();
+    const { actor, shopId } = await requireShopPermission("pos_sell");
     await assertShopActive(shopId);
     const ip = await getClientIp();
     const guard = await container.sensitiveActionGuard.check({
@@ -220,7 +220,7 @@ export async function recordPosPaymentAction(
   const parsed = recordPaymentSchema.safeParse(input);
   if (!parsed.success) return { error: t("errors.invalid_input") };
   try {
-    const { actor, shopId } = await requireShopWrite();
+    const { actor, shopId } = await requireShopPermission("pos_sell");
     const ip = await getClientIp();
     const guard = await container.sensitiveActionGuard.check({
       key: `pos_payment:${shopId}:${actor.id}`,
@@ -286,7 +286,7 @@ export async function splitPosPaymentAction(
   const parsed = splitPaymentSchema.safeParse(input);
   if (!parsed.success) return { error: t("errors.invalid_input") };
   try {
-    const { actor, shopId } = await requireShopWrite();
+    const { actor, shopId } = await requireShopPermission("pos_sell");
     const ip = await getClientIp();
     const guard = await container.sensitiveActionGuard.check({
       key: `pos_payment:${shopId}:${actor.id}`,
@@ -358,7 +358,7 @@ export async function refundOrderAction(
   const parsed = refundSchema.safeParse(input);
   if (!parsed.success) return { error: t("errors.invalid_input") };
   try {
-    const { actor, shopId } = await requireShopWrite();
+    const { actor, shopId } = await requireShopPermission("pos_refund");
     const ip = await getClientIp();
     const guard = await container.sensitiveActionGuard.check({
       key: `pos_refund:${shopId}:${actor.id}`,

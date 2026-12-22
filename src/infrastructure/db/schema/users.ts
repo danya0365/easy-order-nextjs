@@ -30,6 +30,9 @@ export const users = sqliteTable(
     // Superadmin (platform_admin only): cannot be suspended/demoted; only a
     // superadmin may grant/revoke admin or superadmin. At least one must exist.
     isSuperadmin: integer({ mode: "boolean" }).notNull().default(false),
+    // Per-staff POS permissions (JSON array of StaffPermission). Ignored for
+    // owner/admin (they implicitly have every permission). Default: pos_sell.
+    permissions: text().notNull().default('["pos_sell"]'),
     // LINE Messaging API push target, set once the operator links their LINE
     // (via the webhook flow). lineLinkCode is the transient code they send in
     // chat to prove ownership; cleared on successful link. lineLinkCodeExpiresAt

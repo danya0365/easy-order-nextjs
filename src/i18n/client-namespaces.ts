@@ -22,7 +22,7 @@ export const GROUP_NAMESPACES = {
     "tabs",
   ],
   shopCustomer: ["loyalty", "map", "menuOptions", "order", "print", "publicMenu", "reviews", "shop", "shopPages"],
-  staff: ["auth", "channels", "customerDetail", "customersCrm", "loyalty", "order", "retail", "shop", "shopPages", "tabs"],
+  staff: ["auth", "channels", "customerDetail", "customersCrm", "loyalty", "order", "pos", "retail", "shift", "shop", "shopPages", "tabs"],
 } as const;
 
 export type ClientGroup = keyof typeof GROUP_NAMESPACES;

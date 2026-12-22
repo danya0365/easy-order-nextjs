@@ -5,6 +5,33 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-22
+
+### Added
+- **สิทธิ์พนักงานรายโมดูล POS + หน้าขาย/กะสำหรับพนักงาน (Phase 5)** — เจ้าของกำหนดสิทธิ์
+  `pos_sell` (ขายหน้าร้าน/รับชำระ), `pos_refund` (คืนเงิน), `pos_shift` (เปิด-ปิดกะ) รายพนักงาน
+  ที่ `/shop/staff` (และเลือกตอนเพิ่มพนักงาน; ค่าเริ่มต้น `pos_sell`) · พนักงานเข้าใช้งาน
+  `/staff/pos`, `/staff/orders`, `/staff/orders/[id]`, `/staff/orders/[id]/receipt`,
+  `/staff/shifts` ได้ตามสิทธิ์ · แถบนำทางพนักงานแสดงเฉพาะโมดูลที่มีสิทธิ์ · ปุ่ม/ฟอร์มที่ไม่มีสิทธิ์
+  ถูกซ่อน (ปุ่มเปิด-ปิดกะ, รับชำระ, คืนเงิน) · หน้าออเดอร์/ใบเสร็จใช้ร่วมกับเจ้าของผ่าน view กลาง.
+
+### Technical
+- schema migration `0043`: `users.permissions` JSON array (default `["pos_sell"]`),
+  `domain/types/permissions.ts` (`STAFF_PERMISSIONS`, `hasStaffPermission`, normalize).
+- `IUserRepository.setPermissions`, `CreateStaffUseCase` accepts permissions,
+  `UpdateStaffPermissionsUseCase` (owner-only, tenant-scoped, validates keys), audit
+  `staff_permissions_updated`.
+- `requireShopPermission()` / `requireStaffPagePermission()` in `session.ts`; `pos-actions.ts`
+  (`pos_sell` / `pos_refund`) and `shift-actions.ts` (`pos_shift`) now allow permitted branch_staff
+  while keeping owner/impersonating-admin access and audit attribution.
+- shared views `PosPageView`, `ShiftPageView`, `OrderReceiptView`; staff routes `/staff/pos`,
+  `/staff/shifts`, `/staff/orders`, `/staff/orders/[id]`, `/staff/orders/[id]/receipt`;
+  `OrderPosActions`/`ShiftManager`/`PosWorkspace` permission props; i18n keys for permissions +
+  staff POS/orders + read-only shift notice.
+- integration tests `pos-actions.integration.test.ts` (staff permission matrix allow/deny,
+  cross-shop isolation, owner implicit access, impersonating admin audit attribution, rate limit +
+  velocity audit, permission update audit/validation).
+
 ## [0.8.0] - 2026-12-22
 
 ### Added

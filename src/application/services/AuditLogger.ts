@@ -13,6 +13,7 @@ export const AUDIT_ACTIONS = {
   passwordChanged: "password_changed",
   passwordResetByAdmin: "password_reset_by_admin",
   staffCreated: "staff_created",
+  staffPermissionsUpdated: "staff_permissions_updated",
   shopStatusChanged: "shop_status_changed",
   shopPaused: "shop_paused",
   shopResumed: "shop_resumed",

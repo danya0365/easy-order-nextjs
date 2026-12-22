@@ -54,6 +54,8 @@ export function OrderPosActions({
   paymentStatus,
   status,
   hasPromptpay,
+  canCollect: canCollectAllowed = true,
+  canRefund: canRefundAllowed = true,
 }: {
   orderId: string;
   totalSatang: number;
@@ -63,6 +65,9 @@ export function OrderPosActions({
   paymentStatus: OrderPaymentStatus;
   status: OrderStatus;
   hasPromptpay: boolean;
+  /** Permission gate (defaults true for owners/admins). */
+  canCollect?: boolean;
+  canRefund?: boolean;
 }) {
   const t = useTranslations("pos");
   const toast = useToast();
@@ -88,12 +93,16 @@ export function OrderPosActions({
   const remaining = Math.max(0, totalSatang - paidSatang);
   const refundable = Math.max(0, totalSatang - refundedSatang);
   const canCollect =
+    canCollectAllowed &&
     paymentStatus === "unpaid" &&
     status !== "cancelled" &&
     paymentMethod !== "tab" &&
     remaining > 0;
   const canRefund =
-    paymentStatus === "paid" && refundable > 0 && refundedSatang >= 0;
+    canRefundAllowed &&
+    paymentStatus === "paid" &&
+    refundable > 0 &&
+    refundedSatang >= 0;
 
   function collect(method: "cash" | "promptpay_qr", amountSatang: number) {
     start(async () => {
