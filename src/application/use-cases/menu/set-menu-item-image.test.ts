@@ -27,6 +27,7 @@ function makeItem(over: Partial<MenuItem> = {}): MenuItem {
     name: "ชาเย็น",
     description: null,
     priceSatang: 5000,
+    costSatang: null,
     imageUrl: null,
     isAvailable: true,
     isRecommended: false,

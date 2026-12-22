@@ -18,7 +18,7 @@ const cat = (id: string, over: Partial<MenuCategory> = {}): MenuCategory => ({
   id, shopId: "s1", name: id, sortOrder: 0, isActive: true, createdAt: T, updatedAt: T, ...over,
 });
 const item = (id: string, categoryId: string, over: Partial<MenuItem> = {}): MenuItem => ({
-  id, shopId: "s1", categoryId, name: id, description: null, priceSatang: 1000, imageUrl: null,
+  id, shopId: "s1", categoryId, name: id, description: null, priceSatang: 1000, costSatang: null, imageUrl: null,
   isAvailable: true, isRecommended: false, bonusPointsEnabled: false, bonusPoints: 0,
   bonusStartsAt: null, bonusEndsAt: null, sortOrder: 0, createdAt: T, updatedAt: T, ...over,
 });

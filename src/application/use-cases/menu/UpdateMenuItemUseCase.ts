@@ -45,6 +45,11 @@ export class UpdateMenuItemUseCase {
         throw new Error("ราคาไม่ถูกต้อง");
       }
     }
+    if (input.costSatang !== undefined && input.costSatang !== null) {
+      if (!Number.isInteger(input.costSatang) || input.costSatang < 0) {
+        throw new Error("ต้นทุนไม่ถูกต้อง");
+      }
+    }
     if (input.categoryId !== undefined) {
       const cat = await this.categories.findById(input.categoryId);
       if (!cat || cat.shopId !== shopId) throw new Error("ไม่พบหมวดหมู่ในร้านนี้");

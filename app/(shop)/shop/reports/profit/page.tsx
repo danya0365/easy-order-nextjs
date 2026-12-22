@@ -40,6 +40,7 @@ export default async function ShopProfitReportPage({
       container.orderRepository,
       container.orderPaymentRepository,
       container.productRepository,
+      container.menuItemRepository,
     ).execute({ shopId, from: from ?? null, to: to ?? null }),
     new GetInventoryValuationUseCase(container.productRepository).execute(
       shopId,
@@ -165,15 +166,16 @@ export default async function ShopProfitReportPage({
       </Card>
 
       <Card>
-        <CardHeader title={t("byProductTitle")} />
-        {report.byProduct.length === 0 ? (
+        <CardHeader title={t("byItemTitle")} />
+        {report.byItem.length === 0 ? (
           <p className="text-sm text-muted">{t("noData")}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="text-xs text-muted">
                 <tr className="border-b border-border">
-                  <th className="py-2 pr-3 font-medium">{t("colProduct")}</th>
+                  <th className="py-2 pr-3 font-medium">{t("colKind")}</th>
+                  <th className="py-2 pr-3 font-medium">{t("colItem")}</th>
                   <th className="py-2 pr-3 text-right font-medium">
                     {t("colQty")}
                   </th>
@@ -189,8 +191,11 @@ export default async function ShopProfitReportPage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {report.byProduct.map((row) => (
-                  <tr key={row.productId ?? row.name}>
+                {report.byItem.map((row) => (
+                  <tr key={`${row.lineKind}:${row.itemId ?? row.name}`}>
+                    <td className="py-2 pr-3 text-xs text-muted">
+                      {t(LINE_KIND_KEY[row.lineKind])}
+                    </td>
                     <td className="py-2 pr-3 text-foreground">
                       {row.name}
                       {row.missingCost && (

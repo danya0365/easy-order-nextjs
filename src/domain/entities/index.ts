@@ -582,16 +582,18 @@ export interface ProfitLineKindRow {
   lineKind: OrderLineKind;
   quantity: number;
   revenueSatang: number;
-  /** Cost of goods sold (known costs only; non-retail lines have no cost data). */
+  /** Cost of goods sold (known costs only; print/rental lines have no cost data). */
   cogsSatang: number;
   profitSatang: number;
-  /** Retail units sold without a cost (excluded from COGS). */
+  /** Menu/retail units sold without a cost (excluded from COGS). */
   missingCostQuantity: number;
 }
 
-export interface ProfitProductRow {
-  /** Product id (or null when the source product was removed). */
-  productId: string | null;
+export interface ProfitItemRow {
+  /** menu = menu item; product = retail product. */
+  lineKind: Extract<OrderLineKind, "menu" | "product">;
+  /** Menu item / product id (or null when the source row was removed). */
+  itemId: string | null;
   name: string;
   quantity: number;
   revenueSatang: number;
@@ -613,11 +615,11 @@ export interface ProfitReport {
   netSalesSatang: number;
   cogsSatang: number;
   grossProfitSatang: number;
-  /** Retail quantity/revenue missing a cost value (not included in COGS). */
+  /** Menu/retail quantity/revenue missing a cost value (not included in COGS). */
   missingCostQuantity: number;
   missingCostRevenueSatang: number;
   byLineKind: ProfitLineKindRow[];
-  byProduct: ProfitProductRow[];
+  byItem: ProfitItemRow[];
 }
 
 export interface InventoryValuationRow {
@@ -687,6 +689,8 @@ export interface MenuItem {
   description: string | null;
   /** Unit price in satang. */
   priceSatang: number;
+  /** Optional unit cost in satang (for profit reports; omitted from public views). */
+  costSatang?: number | null;
   imageUrl: string | null;
   isAvailable: boolean;
   /** Owner-marked for the public recommended section. */

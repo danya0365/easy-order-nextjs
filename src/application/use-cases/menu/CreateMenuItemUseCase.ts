@@ -10,6 +10,7 @@ export interface CreateMenuItemUseCaseInput {
   name: string;
   description?: string | null;
   priceSatang: number;
+  costSatang?: number | null;
   imageUrl?: string | null;
   bonusPointsEnabled?: boolean;
   bonusPoints?: number;
@@ -33,6 +34,13 @@ export class CreateMenuItemUseCase {
     if (!Number.isInteger(input.priceSatang) || input.priceSatang < 0) {
       throw new Error("ราคาไม่ถูกต้อง");
     }
+    const costSatang = input.costSatang ?? null;
+    if (
+      costSatang !== null &&
+      (!Number.isInteger(costSatang) || costSatang < 0)
+    ) {
+      throw new Error("ต้นทุนไม่ถูกต้อง");
+    }
     const cat = await this.categories.findById(input.categoryId);
     if (!cat || cat.shopId !== input.shopId) {
       throw new Error("ไม่พบหมวดหมู่ในร้านนี้");
@@ -50,6 +58,7 @@ export class CreateMenuItemUseCase {
       name,
       description: input.description?.trim() || null,
       priceSatang: input.priceSatang,
+      costSatang,
       imageUrl: input.imageUrl ?? null,
       ...bonus,
       sortOrder: existing.length,

@@ -5,6 +5,28 @@
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-22
+
+### Added
+- **ต้นทุนเมนูอาหาร + กำไรครบทุกประเภท (Phase 5)** — เพิ่มช่องต้นทุนต่อหน่วยในฟอร์มเพิ่ม/แก้เมนู
+  (`/shop/menu`) และแสดงต้นทุนในรายการเมนู · รายงานกำไร `/shop/reports/profit` คำนวณ COGS
+  ของเมนูอาหารจากต้นทุน ณ เวลาที่ขาย รวมตาราง "กำไรต่อเมนู / สินค้าปลีก" ที่มีคอลัมน์ประเภท ·
+  ต้นทุนเมนูถูก snapshot ลง `order_items.unit_cost_satang` เหมือนสินค้าปลีก.
+
+### Technical
+- schema migration `0045`: `menu_items.cost_satang` (nullable integer, satang).
+- `MenuItem.costSatang` (optional, satang) + `IMenuItemRepository` create/update, validation in
+  `CreateMenuItemUseCase`/`UpdateMenuItemUseCase` (non-negative integer), `menu-actions` parse
+  optional `costBaht` (empty = clear).
+- `DrizzleOrderRepository.create` snapshots menu item cost into `order_items.unit_cost_satang`
+  inside the order transaction (product + menu); profit report falls back to current menu cost
+  for pre-snapshot rows, tracks missing-cost menu lines, and returns `byItem` (menu + product)
+  instead of retail-only `byProduct`.
+- public/kiosk read models (`GetKioskMenuUseCase`, `GetPublicMenuItemUseCase`) strip internal
+  `costSatang` so cost never reaches customer clients.
+- tests updated/added: menu cost snapshot stability, menu fallback cost, validation, cost stripped
+  from public read models, profit byItem assertions.
+
 ## [0.10.0] - 2026-12-22
 
 ### Added

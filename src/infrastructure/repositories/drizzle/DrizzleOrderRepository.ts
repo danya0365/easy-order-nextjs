@@ -224,6 +224,34 @@ export class DrizzleOrderRepository implements IOrderRepository {
           );
         for (const row of productRows) productMap.set(row.id, row);
       }
+      const menuItemIds = [
+        ...new Set(
+          lines
+            .filter(
+              (l) =>
+                (l.lineKind ?? "menu") === "menu" && !!l.menuItemId,
+            )
+            .map((l) => l.menuItemId as string),
+        ),
+      ];
+      const menuCostMap = new Map<string, number | null>();
+      if (menuItemIds.length > 0) {
+        const menuRows = await tx
+          .select({
+            id: schema.menuItems.id,
+            costSatang: schema.menuItems.costSatang,
+          })
+          .from(schema.menuItems)
+          .where(
+            and(
+              eq(schema.menuItems.shopId, input.shopId),
+              inArray(schema.menuItems.id, menuItemIds),
+            ),
+          );
+        for (const row of menuRows) {
+          menuCostMap.set(row.id, row.costSatang ?? null);
+        }
+      }
 
       const itemRows = await tx
         .insert(schema.orderItems)
@@ -242,7 +270,9 @@ export class DrizzleOrderRepository implements IOrderRepository {
             unitCostSatang:
               l.lineKind === "product" && l.refId
                 ? (productMap.get(l.refId)?.costSatang ?? null)
-                : null,
+                : (l.lineKind ?? "menu") === "menu" && l.menuItemId
+                  ? (menuCostMap.get(l.menuItemId) ?? null)
+                  : null,
             bonusPointsSnapshot: l.bonusPointsSnapshot ?? 0,
             optionsJson: l.options?.length ? JSON.stringify(l.options) : null,
           })),

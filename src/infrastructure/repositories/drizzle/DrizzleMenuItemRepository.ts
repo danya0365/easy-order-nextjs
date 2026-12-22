@@ -19,6 +19,7 @@ function toItem(r: Row): MenuItem {
     name: r.name,
     description: r.description,
     priceSatang: r.priceSatang,
+    costSatang: r.costSatang ?? null,
     imageUrl: r.imageUrl,
     isAvailable: r.isAvailable,
     isRecommended: r.isRecommended,
@@ -42,6 +43,7 @@ export class DrizzleMenuItemRepository implements IMenuItemRepository {
         name: input.name,
         description: input.description ?? null,
         priceSatang: input.priceSatang,
+        costSatang: input.costSatang ?? null,
         imageUrl: input.imageUrl ?? null,
         bonusPointsEnabled: input.bonusPointsEnabled ?? false,
         bonusPoints: input.bonusPoints ?? 0,
@@ -98,6 +100,9 @@ export class DrizzleMenuItemRepository implements IMenuItemRepository {
           : {}),
         ...(input.priceSatang !== undefined
           ? { priceSatang: input.priceSatang }
+          : {}),
+        ...(input.costSatang !== undefined
+          ? { costSatang: input.costSatang }
           : {}),
         ...(input.imageUrl !== undefined ? { imageUrl: input.imageUrl } : {}),
         ...(input.isAvailable !== undefined

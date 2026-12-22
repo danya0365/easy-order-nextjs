@@ -1,12 +1,13 @@
 import type {
   OrderLineKind,
+  ProfitItemRow,
   ProfitLineKindRow,
-  ProfitProductRow,
   ProfitReport,
 } from "@/src/domain/entities";
 import type { IOrderRepository } from "@/src/application/repositories/IOrderRepository";
 import type { IOrderPaymentRepository } from "@/src/application/repositories/IOrderPaymentRepository";
 import type { IProductRepository } from "@/src/application/repositories/IProductRepository";
+import type { IMenuItemRepository } from "@/src/application/repositories/IMenuItemRepository";
 import {
   creditDayOf,
   creditDayWindow,
@@ -52,7 +53,7 @@ function normalizeRange(
 
 /**
  * Profit & margin report for a Bangkok date range:
- * revenue (after bill discounts and refunds) minus COGS of retail lines.
+ * revenue (after bill discounts and refunds) minus COGS of menu + retail lines.
  * Cancelled bills are excluded; partial refunds reduce revenue but not COGS.
  */
 export class GetProfitReportUseCase {
@@ -60,6 +61,7 @@ export class GetProfitReportUseCase {
     private readonly orders: IOrderRepository,
     private readonly payments: IOrderPaymentRepository,
     private readonly products: IProductRepository,
+    private readonly menuItems: IMenuItemRepository,
   ) {}
 
   async execute(input: GetProfitReportInput): Promise<ProfitReport> {
@@ -73,12 +75,12 @@ export class GetProfitReportUseCase {
       this.payments.listRefundsBetween(input.shopId, fromISO, toISO),
     ]);
     const salesOrders = orders.filter((o) => o.status !== "cancelled");
+    const allItems = salesOrders.flatMap((o) => o.items);
 
-    // Fallback costs for historical product lines that predate cost snapshots.
-    const missingCostRefIds = [
+    // Fallback costs for historical lines that predate cost snapshots.
+    const missingProductIds = [
       ...new Set(
-        salesOrders
-          .flatMap((o) => o.items)
+        allItems
           .filter(
             (it) =>
               it.lineKind === "product" &&
@@ -88,12 +90,31 @@ export class GetProfitReportUseCase {
           .map((it) => it.refId as string),
       ),
     ];
-    const fallbackProducts =
-      missingCostRefIds.length > 0
-        ? await this.products.listByIds(input.shopId, missingCostRefIds)
-        : [];
-    const fallbackCostById = new Map(
+    const missingMenuItemIds = new Set(
+      allItems
+        .filter(
+          (it) =>
+            it.lineKind === "menu" &&
+            it.menuItemId &&
+            it.unitCostSatang === null,
+        )
+        .map((it) => it.menuItemId as string),
+    );
+    const [fallbackProducts, allMenuItems] = await Promise.all([
+      missingProductIds.length > 0
+        ? this.products.listByIds(input.shopId, missingProductIds)
+        : Promise.resolve([]),
+      missingMenuItemIds.size > 0
+        ? this.menuItems.listByShop(input.shopId)
+        : Promise.resolve([]),
+    ]);
+    const fallbackProductCost = new Map(
       fallbackProducts.map((p) => [p.id, p.costSatang]),
+    );
+    const fallbackMenuCost = new Map(
+      allMenuItems
+        .filter((m) => missingMenuItemIds.has(m.id))
+        .map((m) => [m.id, m.costSatang]),
     );
 
     let grossSalesSatang = 0;
@@ -111,10 +132,11 @@ export class GetProfitReportUseCase {
         missingCostQuantity: number;
       }
     >();
-    const productMap = new Map<
+    const itemMap = new Map<
       string,
       {
-        productId: string | null;
+        lineKind: "menu" | "product";
+        itemId: string | null;
         name: string;
         quantity: number;
         revenueSatang: number;
@@ -137,13 +159,23 @@ export class GetProfitReportUseCase {
         line.quantity += it.quantity;
         line.revenueSatang += it.lineTotalSatang;
 
+        const tracksCost = it.lineKind === "product" || it.lineKind === "menu";
         let unitCost: number | null = null;
         let lineCogs = 0;
         if (it.lineKind === "product") {
           unitCost = effectiveUnitCostSatang(
             it.unitCostSatang,
-            it.refId ? fallbackCostById.get(it.refId) ?? null : null,
+            it.refId ? fallbackProductCost.get(it.refId) ?? null : null,
           );
+        } else if (it.lineKind === "menu") {
+          unitCost = effectiveUnitCostSatang(
+            it.unitCostSatang,
+            it.menuItemId
+              ? fallbackMenuCost.get(it.menuItemId) ?? null
+              : null,
+          );
+        }
+        if (tracksCost) {
           if (unitCost === null) {
             line.missingCostQuantity += it.quantity;
             missingCostQuantity += it.quantity;
@@ -156,22 +188,24 @@ export class GetProfitReportUseCase {
         line.cogsSatang += lineCogs;
         lineMap.set(it.lineKind, line);
 
-        if (it.lineKind === "product") {
-          const key = it.refId ?? `name:${it.nameSnapshot}`;
-          const prod = productMap.get(key) ?? {
-            productId: it.refId,
+        if (it.lineKind === "product" || it.lineKind === "menu") {
+          const sourceId = it.lineKind === "product" ? it.refId : it.menuItemId;
+          const key = `${it.lineKind}:${sourceId ?? `name:${it.nameSnapshot}`}`;
+          const row = itemMap.get(key) ?? {
+            lineKind: it.lineKind,
+            itemId: sourceId,
             name: it.nameSnapshot,
             quantity: 0,
             revenueSatang: 0,
             cogsSatang: 0,
             missingCost: false,
           };
-          prod.name = it.nameSnapshot;
-          prod.quantity += it.quantity;
-          prod.revenueSatang += it.lineTotalSatang;
-          prod.cogsSatang += lineCogs;
-          if (unitCost === null) prod.missingCost = true;
-          productMap.set(key, prod);
+          row.name = it.nameSnapshot;
+          row.quantity += it.quantity;
+          row.revenueSatang += it.lineTotalSatang;
+          row.cogsSatang += lineCogs;
+          if (unitCost === null) row.missingCost = true;
+          itemMap.set(key, row);
         }
       }
     }
@@ -191,7 +225,7 @@ export class GetProfitReportUseCase {
       }))
       .sort((a, b) => b.revenueSatang - a.revenueSatang);
 
-    const byProduct: ProfitProductRow[] = [...productMap.values()]
+    const byItem: ProfitItemRow[] = [...itemMap.values()]
       .map((p) => ({
         ...p,
         profitSatang: p.revenueSatang - p.cogsSatang,
@@ -213,7 +247,7 @@ export class GetProfitReportUseCase {
       missingCostQuantity,
       missingCostRevenueSatang,
       byLineKind,
-      byProduct,
+      byItem,
     };
   }
 }

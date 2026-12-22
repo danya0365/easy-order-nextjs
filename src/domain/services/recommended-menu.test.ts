@@ -24,6 +24,7 @@ function item(
     name: over.id,
     description: null,
     priceSatang: 1000,
+    costSatang: null,
     imageUrl: null,
     isAvailable: true,
     isRecommended: false,

@@ -5,6 +5,8 @@ import { migrateTestDb, seedShop } from "@/src/test/helpers";
 import { container } from "@/src/infrastructure/di/container";
 import { CreateMenuCategoryUseCase } from "@/src/application/use-cases/menu/CreateMenuCategoryUseCase";
 import { CreateMenuItemUseCase } from "@/src/application/use-cases/menu/CreateMenuItemUseCase";
+import { UpdateMenuItemUseCase } from "@/src/application/use-cases/menu/UpdateMenuItemUseCase";
+import { GetKioskMenuUseCase } from "@/src/application/use-cases/menu/GetKioskMenuUseCase";
 import { CreateProductUseCase } from "@/src/application/use-cases/retail/CreateProductUseCase";
 import { UpdateProductUseCase } from "@/src/application/use-cases/retail/UpdateProductUseCase";
 import { UpdateRetailModuleSettingsUseCase } from "@/src/application/use-cases/retail/UpdateRetailModuleSettingsUseCase";
@@ -43,6 +45,7 @@ function profitUseCase() {
     c.orderRepository,
     c.orderPaymentRepository,
     c.productRepository,
+    c.menuItemRepository,
   );
 }
 
@@ -81,7 +84,11 @@ async function createProduct(
   });
 }
 
-async function createMenu(shopId: string, priceSatang: number) {
+async function createMenu(
+  shopId: string,
+  priceSatang: number,
+  costSatang: number | null = null,
+) {
   const cat = await new CreateMenuCategoryUseCase(c.menuCategoryRepository).execute(
     shopId,
     "เครื่องดื่ม",
@@ -94,6 +101,7 @@ async function createMenu(shopId: string, priceSatang: number) {
     categoryId: cat.id,
     name: "ชาเย็น",
     priceSatang,
+    costSatang,
   });
 }
 
@@ -118,7 +126,7 @@ test("profit report: snapshots cost at sale time, tracks COGS/missing cost, excl
     costSatang: 300,
     stockQty: 10,
   });
-  const menu = await createMenu(shop.id, 5000);
+  const menu = await createMenu(shop.id, 5000, 2000);
 
   // Bill 1: 2 x A + 1 x B + 1 x menu.
   const bill1 = await checkoutUseCase().execute({
@@ -147,6 +155,14 @@ test("profit report: snapshots cost at sale time, tracks COGS/missing cost, excl
 
   const bill2Item = bill2.order.items.find((it) => it.lineKind === "product");
   assert.equal(bill2Item?.unitCostSatang, 300, "cost snapshot persisted");
+
+  // Change the menu cost afterwards — snapshot must stay 2000.
+  await new UpdateMenuItemUseCase(
+    c.menuItemRepository,
+    c.menuCategoryRepository,
+  ).execute(shop.id, menu.id, { costSatang: 4000 });
+  const bill1MenuLine = bill1.order.items.find((it) => it.lineKind === "menu");
+  assert.equal(bill1MenuLine?.unitCostSatang, 2000);
 
   // Partial refund on bill 1 reduces revenue but not COGS.
   await c.orderPaymentRepository.createRefund({
@@ -187,9 +203,9 @@ test("profit report: snapshots cost at sale time, tracks COGS/missing cost, excl
   assert.equal(report.discountSatang, 0);
   assert.equal(report.refundsSatang, 500);
   assert.equal(report.netSalesSatang, 7800);
-  // COGS: 2*400 + 1*300 = 1100 (B has no cost; C uses snapshot 300 not 900).
-  assert.equal(report.cogsSatang, 1100);
-  assert.equal(report.grossProfitSatang, 6700);
+  // COGS: 2*400 + 1*300 + 1*2000(menu snapshot) = 3100.
+  assert.equal(report.cogsSatang, 3100);
+  assert.equal(report.grossProfitSatang, 4700);
   assert.equal(report.missingCostQuantity, 1);
   assert.equal(report.missingCostRevenueSatang, 500);
 
@@ -205,10 +221,11 @@ test("profit report: snapshots cost at sale time, tracks COGS/missing cost, excl
   const menuLine = report.byLineKind.find((r) => r.lineKind === "menu");
   assert.equal(menuLine?.quantity, 1);
   assert.equal(menuLine?.revenueSatang, 5000);
-  assert.equal(menuLine?.cogsSatang, 0);
-  assert.equal(menuLine?.profitSatang, 5000);
+  assert.equal(menuLine?.cogsSatang, 2000);
+  assert.equal(menuLine?.profitSatang, 3000);
+  assert.equal(menuLine?.missingCostQuantity, 0);
 
-  const byName = new Map(report.byProduct.map((p) => [p.name, p]));
+  const byName = new Map(report.byItem.map((p) => [p.name, p]));
   assert.equal(byName.get("น้ำเปล่า")?.quantity, 2);
   assert.equal(byName.get("น้ำเปล่า")?.cogsSatang, 800);
   assert.equal(byName.get("น้ำเปล่า")?.profitSatang, 1200);
@@ -216,6 +233,9 @@ test("profit report: snapshots cost at sale time, tracks COGS/missing cost, excl
   assert.equal(byName.get("ขนมไม่มีต้นทุน")?.profitSatang, 500);
   assert.equal(byName.get("กาแฟกระป๋อง")?.cogsSatang, 300);
   assert.equal(byName.get("กาแฟกระป๋อง")?.profitSatang, 500);
+  assert.equal(byName.get("ชาเย็น")?.lineKind, "menu");
+  assert.equal(byName.get("ชาเย็น")?.cogsSatang, 2000);
+  assert.equal(byName.get("ชาเย็น")?.profitSatang, 3000);
 });
 
 test("profit report: Bangkok date range filters, tenant-scoped, caps range", async () => {
@@ -255,8 +275,8 @@ test("profit report: Bangkok date range filters, tenant-scoped, caps range", asy
   assert.equal(today.netSalesSatang, 2000);
   assert.equal(today.grossProfitSatang, 1000);
   // Shop B's order never leaks into shop A.
-  assert.equal(today.byProduct.length, 1);
-  assert.equal(today.byProduct[0]?.name, "สินค้า A");
+  assert.equal(today.byItem.length, 1);
+  assert.equal(today.byItem[0]?.name, "สินค้า A");
 
   const yesterday = await profitUseCase().execute({
     shopId: a.shop.id,
@@ -353,7 +373,7 @@ test("inventory valuation: tracks value at current cost, missing cost, low stock
   assert.equal(byName.has("สินค้าร้านอื่น"), false);
 });
 
-test("profit report: legacy line without cost snapshot falls back to current product cost", async () => {
+test("profit report: legacy lines without cost snapshot fall back to current product/menu cost", async () => {
   const { shop, ownerId } = await enableRetail("profit-fallback");
   const product = await createProduct(shop.id, {
     name: "น้ำผลไม้",
@@ -361,9 +381,13 @@ test("profit report: legacy line without cost snapshot falls back to current pro
     costSatang: 600,
     stockQty: 10,
   });
+  const menu = await createMenu(shop.id, 1000, 200);
   const bill = await checkoutUseCase().execute({
     shopId: shop.id,
-    cart: [{ productId: product.id, quantity: 2 }],
+    cart: [
+      { productId: product.id, quantity: 2 },
+      { menuItemId: menu.id, quantity: 1 },
+    ],
     paymentMethod: "cash",
     performedBy: ownerId,
   });
@@ -377,7 +401,43 @@ test("profit report: legacy line without cost snapshot falls back to current pro
     shopId: shop.id,
     now: new Date(),
   });
-  assert.equal(report.cogsSatang, 1200);
-  assert.equal(report.grossProfitSatang, 1800);
+  assert.equal(report.cogsSatang, 1400);
+  assert.equal(report.grossProfitSatang, 2600);
   assert.equal(report.missingCostQuantity, 0);
+});
+
+test("menu cost: validated on create/update and stripped from public/kiosk read models", async () => {
+  const { shop } = await enableRetail("profit-menu-cost");
+  const cat = await new CreateMenuCategoryUseCase(
+    c.menuCategoryRepository,
+  ).execute(shop.id, "อาหาร");
+  await assert.rejects(
+    new CreateMenuItemUseCase(
+      c.menuItemRepository,
+      c.menuCategoryRepository,
+    ).execute({
+      shopId: shop.id,
+      categoryId: cat.id,
+      name: "ข้าวผัด",
+      priceSatang: 5000,
+      costSatang: -1,
+    }),
+    /ต้นทุนไม่ถูกต้อง/,
+  );
+  const menu = await createMenu(shop.id, 5000, 2000);
+  await assert.rejects(
+    new UpdateMenuItemUseCase(
+      c.menuItemRepository,
+      c.menuCategoryRepository,
+    ).execute(shop.id, menu.id, { costSatang: -5 }),
+    /ต้นทุนไม่ถูกต้อง/,
+  );
+
+  const sections = await new GetKioskMenuUseCase(
+    c.menuCategoryRepository,
+    c.menuItemRepository,
+  ).execute(shop.id);
+  const item = sections.flatMap((s) => s.items).find((i) => i.id === menu.id);
+  assert.ok(item, "menu item visible in kiosk read model");
+  assert.equal("costSatang" in (item as unknown as Record<string, unknown>), false);
 });

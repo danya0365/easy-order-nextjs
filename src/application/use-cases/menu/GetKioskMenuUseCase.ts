@@ -3,14 +3,39 @@ import type { IMenuCategoryRepository } from "@/src/application/repositories/IMe
 import type { IMenuItemRepository } from "@/src/application/repositories/IMenuItemRepository";
 import { activeBonusPoints } from "@/src/domain/services/menu-item-bonus";
 
+/** Public-facing menu item shape — never includes internal fields like cost. */
+export type PublicMenuItem = Omit<MenuItem, "costSatang">;
+
 /** Menu item plus the bonus points that are live right now (0 = none). */
-export interface KioskMenuItem extends MenuItem {
+export type KioskMenuItem = PublicMenuItem & {
   bonusPointsActive: number;
-}
+};
 
 export interface KioskMenuSection {
   category: MenuCategory;
   items: KioskMenuItem[];
+}
+
+/** Strip internal fields (cost) before a menu item leaves the server. */
+export function toPublicMenuItem(item: MenuItem): PublicMenuItem {
+  return {
+    id: item.id,
+    shopId: item.shopId,
+    categoryId: item.categoryId,
+    name: item.name,
+    description: item.description,
+    priceSatang: item.priceSatang,
+    imageUrl: item.imageUrl,
+    isAvailable: item.isAvailable,
+    isRecommended: item.isRecommended,
+    bonusPointsEnabled: item.bonusPointsEnabled,
+    bonusPoints: item.bonusPoints,
+    bonusStartsAt: item.bonusStartsAt,
+    bonusEndsAt: item.bonusEndsAt,
+    sortOrder: item.sortOrder,
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+  };
 }
 
 /**
@@ -41,7 +66,10 @@ export class GetKioskMenuUseCase {
     const byCategory = new Map<string, KioskMenuItem[]>();
     for (const item of items) {
       const list = byCategory.get(item.categoryId) ?? [];
-      list.push({ ...item, bonusPointsActive: activeBonusPoints(item, now) });
+      list.push({
+        ...toPublicMenuItem(item),
+        bonusPointsActive: activeBonusPoints(item, now),
+      });
       byCategory.set(item.categoryId, list);
     }
     return categories

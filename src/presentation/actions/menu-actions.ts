@@ -32,6 +32,15 @@ function parsePriceSatang(raw: string): number {
   return bahtToSatang(baht);
 }
 
+/** Optional unit cost: empty clears it (null); otherwise a non-negative baht value. */
+function parseOptionalCostSatang(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const baht = Number(trimmed);
+  if (!Number.isFinite(baht) || baht < 0) throw new Error("ต้นทุนไม่ถูกต้อง");
+  return bahtToSatang(baht);
+}
+
 /** Read the optional per-item bonus fields from the item form. */
 function readBonusForm(formData: FormData) {
   const pointsRaw = String(formData.get("bonusPoints") ?? "").trim();
@@ -160,6 +169,9 @@ export async function createItemAction(
       name: String(formData.get("name") ?? ""),
       description: String(formData.get("description") ?? ""),
       priceSatang: parsePriceSatang(String(formData.get("priceBaht") ?? "")),
+      costSatang: parseOptionalCostSatang(
+        String(formData.get("costBaht") ?? ""),
+      ),
       ...readBonusForm(formData),
     });
     await saveItemImageIfPresent(shopId, item.id, formData);
@@ -185,6 +197,9 @@ export async function updateItemAction(
       name: String(formData.get("name") ?? ""),
       description: String(formData.get("description") ?? ""),
       priceSatang: parsePriceSatang(String(formData.get("priceBaht") ?? "")),
+      costSatang: parseOptionalCostSatang(
+        String(formData.get("costBaht") ?? ""),
+      ),
       ...readBonusForm(formData),
     });
     await saveItemImageIfPresent(shopId, itemId, formData);

@@ -17,6 +17,8 @@ export const menuItems = sqliteTable(
     name: text().notNull(),
     description: text(),
     priceSatang: integer().notNull(),
+    /** Optional unit cost in satang (used for profit reports). */
+    costSatang: integer(),
     imageUrl: text(),
     isAvailable: integer({ mode: "boolean" }).notNull().default(true),
     isRecommended: integer({ mode: "boolean" }).notNull().default(false),

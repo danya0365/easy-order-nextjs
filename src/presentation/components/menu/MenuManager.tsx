@@ -335,6 +335,11 @@ function ItemRow({ item }: { item: MenuItem }) {
           )}
           <p className="text-sm text-muted">
             {t("baht", { amount: satangToBaht(item.priceSatang) })}
+            {typeof item.costSatang === "number" && (
+              <span className="ml-2 text-xs">
+                {t("costBaht", { amount: satangToBaht(item.costSatang) })}
+              </span>
+            )}
           </p>
           {item.bonusPointsEnabled && item.bonusPoints > 0 && (
             <p className="mt-1 flex flex-wrap items-center gap-2">
@@ -486,6 +491,20 @@ function EditItemModal({
             step="0.01"
             defaultValue={item.priceSatang / 100}
             required
+          />
+        </FormField>
+        <FormField label={t("itemCostLabel")} htmlFor="editCost" hint={t("itemCostHint")}>
+          <Input
+            id="editCost"
+            name="costBaht"
+            type="number"
+            min={0}
+            step="0.01"
+            defaultValue={
+              typeof item.costSatang === "number"
+                ? item.costSatang / 100
+                : ""
+            }
           />
         </FormField>
         <FormField label={t("itemDescLabel")} htmlFor="editDesc">
@@ -646,6 +665,15 @@ function AddItemForm({ categories }: { categories: MenuCategory[] }) {
             min={0}
             step="0.01"
             required
+          />
+        </FormField>
+        <FormField label={t("itemCostLabel")} htmlFor="newCost" hint={t("itemCostHint")}>
+          <Input
+            id="newCost"
+            name="costBaht"
+            type="number"
+            min={0}
+            step="0.01"
           />
         </FormField>
         <FormField label={t("itemDescLabel")} htmlFor="newDesc">

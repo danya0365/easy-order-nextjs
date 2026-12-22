@@ -6,6 +6,7 @@ export interface CreateMenuItemInput {
   name: string;
   description?: string | null;
   priceSatang: number;
+  costSatang?: number | null;
   imageUrl?: string | null;
   bonusPointsEnabled?: boolean;
   bonusPoints?: number;
@@ -19,6 +20,7 @@ export interface UpdateMenuItemInput {
   name?: string;
   description?: string | null;
   priceSatang?: number;
+  costSatang?: number | null;
   imageUrl?: string | null;
   isAvailable?: boolean;
   isRecommended?: boolean;
