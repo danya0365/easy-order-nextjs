@@ -62,6 +62,13 @@ export const shops = sqliteTable(
     // Rental (PS5 / hourly equipment) module gates. Effective = allowed && enabled.
     rentalAllowedByAdmin: integer({ mode: "boolean" }).notNull().default(true),
     rentalEnabled: integer({ mode: "boolean" }).notNull().default(false),
+    // Public booking workflow: require shop approval before a booking is confirmed.
+    rentalBookingRequireApproval: integer({ mode: "boolean" })
+      .notNull()
+      .default(false),
+    // Public booking deposit in satang (0 = no deposit). Paid via PromptPay QR
+    // and confirmed by staff before the booking is confirmed.
+    rentalBookingDepositSatang: integer().notNull().default(0),
     // Per-kind toggles (only meaningful when the module is effective).
     stampCardEnabled: integer({ mode: "boolean" }).notNull().default(false),
     spendPointsEnabled: integer({ mode: "boolean" }).notNull().default(false),

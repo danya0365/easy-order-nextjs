@@ -3,7 +3,10 @@ import type { IShopRepository } from "@/src/application/repositories/IShopReposi
 import type { IRentalRepository } from "@/src/application/repositories/IRentalRepository";
 import type { ICustomerRepository } from "@/src/application/repositories/ICustomerRepository";
 import { isRentalEffective } from "@/src/domain/services/rental-gates";
-import { validateBookingWindow } from "@/src/domain/services/rental-booking";
+import {
+  RENTAL_DEPOSIT_PAYMENT_WINDOW_MINUTES,
+  validateBookingWindow,
+} from "@/src/domain/services/rental-booking";
 import { RentalServiceError } from "./rental-errors";
 
 export interface CreateRentalBookingInput {
@@ -18,6 +21,11 @@ export interface CreateRentalBookingInput {
   createdBy?: string | null;
   /** When true (and no customerId given), find/create the shop customer by phone. */
   linkCustomer?: boolean;
+  /** Apply the shop's public booking policy (approval + deposit snapshot). */
+  applyShopBookingPolicy?: boolean;
+  /** Explicit workflow overrides (used by tests / callers without shop policy). */
+  approvalRequired?: boolean;
+  depositSatang?: number;
   /** Server clock (tests may pin it). */
   now?: Date;
 }
@@ -70,6 +78,27 @@ export class CreateRentalBookingUseCase {
       throw new RentalServiceError("invalid_input", "บันทึกยาวเกินไป");
     }
 
+    let approvalRequired = input.approvalRequired ?? false;
+    let depositSatang = Math.trunc(input.depositSatang ?? 0);
+    if (input.applyShopBookingPolicy) {
+      approvalRequired = shop.rentalBookingRequireApproval;
+      depositSatang = shop.rentalBookingDepositSatang;
+    }
+    if (!Number.isFinite(depositSatang) || depositSatang < 0) {
+      throw new RentalServiceError("invalid_input", "จำนวนมัดจำไม่ถูกต้อง");
+    }
+    depositSatang = Math.max(0, depositSatang);
+    if (depositSatang > 0 && input.applyShopBookingPolicy && !shop.promptpayTarget) {
+      throw new RentalServiceError("promptpay_unavailable");
+    }
+    const needsDeposit = depositSatang > 0;
+    const pending = approvalRequired || needsDeposit;
+    const paymentDueAt = needsDeposit
+      ? new Date(
+          now.getTime() + RENTAL_DEPOSIT_PAYMENT_WINDOW_MINUTES * 60_000,
+        ).toISOString()
+      : null;
+
     let customerId = input.customerId?.trim() || null;
     if (customerId && this.customers) {
       const customer = await this.customers.findById(input.shopId, customerId);
@@ -95,6 +124,11 @@ export class CreateRentalBookingUseCase {
         durationMinutes: window.durationMinutes,
         note,
         createdBy: input.createdBy ?? null,
+        status: pending ? "pending" : "booked",
+        approvalRequired,
+        depositSatang,
+        depositStatus: needsDeposit ? "unpaid" : "none",
+        paymentDueAt,
         now,
       });
     } catch (e) {

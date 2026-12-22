@@ -15,6 +15,7 @@ export const NOTIFICATION_TYPES = [
   "credit_tab_overdue",
   "rental_booking_created",
   "rental_booking_reminder",
+  "rental_waitlist_joined",
   "security_alert",
 ] as const;
 

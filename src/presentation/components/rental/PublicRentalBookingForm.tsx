@@ -6,12 +6,18 @@ import { useTranslations } from "next-intl";
 import {
   CalendarPlus,
   CheckCircle2,
+  Clock,
   Gamepad2,
+  QrCode,
 } from "lucide-react";
 
-import { createPublicRentalBookingAction } from "@/src/presentation/actions/public-rental-actions";
+import {
+  createPublicRentalBookingAction,
+  joinPublicRentalWaitlistAction,
+} from "@/src/presentation/actions/public-rental-actions";
+import { RENTAL_DEPOSIT_PAYMENT_WINDOW_MINUTES } from "@/src/domain/services/rental-booking";
 import { satangToBaht } from "@/src/presentation/lib/money";
-import { formatDate, formatTime } from "@/src/presentation/lib/format-date";
+import { formatDate, formatDateTime, formatTime } from "@/src/presentation/lib/format-date";
 import {
   estimateRentalChargeSatang,
   findFirstFreeSlot,
@@ -35,6 +41,21 @@ const SELECT_CLASS =
   "w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200";
 
 interface BookingSuccess {
+  id: string;
+  resourceName: string;
+  startsAt: string;
+  endsAt: string;
+  durationMinutes: number;
+  status: "pending" | "booked" | "seated" | "cancelled" | "rejected" | "expired" | "no_show";
+  approvalRequired: boolean;
+  depositSatang: number;
+  depositStatus: "none" | "unpaid" | "paid";
+  paymentDueAt: string | null;
+  qrDataUrl?: string;
+  memberLinked?: boolean;
+}
+
+interface WaitlistSuccess {
   resourceName: string;
   startsAt: string;
   endsAt: string;
@@ -49,6 +70,8 @@ export function PublicRentalBookingForm({
   initialDate,
   initialDay,
   nowISO,
+  requireApproval,
+  depositSatang,
 }: {
   slug: string;
   today: string;
@@ -56,6 +79,8 @@ export function PublicRentalBookingForm({
   initialDate: string;
   initialDay: PublicRentalDay;
   nowISO: string;
+  requireApproval: boolean;
+  depositSatang: number;
 }) {
   const t = useTranslations("rental");
   const toast = useToast();
@@ -81,6 +106,8 @@ export function PublicRentalBookingForm({
   const [customerPhone, setCustomerPhone] = useState("");
   const [note, setNote] = useState("");
   const [success, setSuccess] = useState<BookingSuccess | null>(null);
+  const [waitlistSuccess, setWaitlistSuccess] =
+    useState<WaitlistSuccess | null>(null);
 
   const selectedResource =
     initialDay.resources.find((r) => r.id === resourceId) ??
@@ -93,6 +120,11 @@ export function PublicRentalBookingForm({
     !!selectedResource &&
     !!selectedWindow &&
     isSlotFreeForResource(selectedResource, selectedWindow, nowMs);
+  const selectedBusyForWaitlist =
+    !!selectedResource &&
+    !!selectedWindow &&
+    !selectedFree &&
+    Date.parse(selectedWindow.startsAt) > nowMs;
 
   // Slots that haven't started yet for the selected day (30-minute grid).
   const visibleSlots = PUBLIC_SLOT_TIMES.filter((slotTime) => {
@@ -126,6 +158,7 @@ export function PublicRentalBookingForm({
   function handleDateChange(next: string) {
     if (!next || next === initialDate) return;
     setSuccess(null);
+    setWaitlistSuccess(null);
     startLoadingDay(() => {
       router.replace(`/s/${slug}/rental?date=${encodeURIComponent(next)}`, {
         scroll: false,
@@ -144,7 +177,37 @@ export function PublicRentalBookingForm({
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!selectedResource || !selectedFree || !selectedWindow) return;
+    if (!selectedResource || !selectedWindow || !time) return;
+
+    if (!selectedFree) {
+      if (!selectedBusyForWaitlist) return;
+      start(async () => {
+        const res = await joinPublicRentalWaitlistAction({
+          slug,
+          resourceId: selectedResource.id,
+          date: initialDay.date,
+          time,
+          durationMinutes,
+          customerName,
+          customerPhone,
+          note: note || null,
+        });
+        if (res.error || !res.waitlist) {
+          toast.error(res.error ?? t("errors.invalid_input"));
+          return;
+        }
+        setWaitlistSuccess({
+          ...res.waitlist,
+          memberLinked: res.memberLinked,
+        });
+        setCustomerName("");
+        setCustomerPhone("");
+        setNote("");
+        router.refresh();
+      });
+      return;
+    }
+
     start(async () => {
       const res = await createPublicRentalBookingAction({
         slug,
@@ -160,7 +223,11 @@ export function PublicRentalBookingForm({
         toast.error(res.error ?? t("errors.invalid_input"));
         return;
       }
-      setSuccess({ ...res.booking, memberLinked: res.memberLinked });
+      setSuccess({
+        ...res.booking,
+        qrDataUrl: res.qrDataUrl,
+        memberLinked: res.memberLinked,
+      });
       setCustomerName("");
       setCustomerPhone("");
       setNote("");
@@ -168,6 +235,45 @@ export function PublicRentalBookingForm({
       router.refresh();
     });
   }
+
+  const pendingApprovalSuccess =
+    success &&
+    success.status === "pending" &&
+    success.depositStatus !== "unpaid" &&
+    success.approvalRequired;
+  const pendingDepositSuccess =
+    success && success.status === "pending" && success.depositStatus === "unpaid";
+  const successTitle = pendingDepositSuccess
+    ? t("publicDepositSuccessTitle")
+    : pendingApprovalSuccess
+      ? t("publicPendingSuccessTitle")
+      : t("publicSuccessTitle");
+  const successDesc = success
+    ? pendingDepositSuccess
+      ? t("publicDepositSuccessDesc", {
+          resource: success.resourceName,
+          date: formatDate(success.startsAt),
+          start: formatTime(success.startsAt),
+          end: formatTime(success.endsAt),
+          amount: satangToBaht(success.depositSatang),
+          time: success.paymentDueAt
+            ? formatDateTime(success.paymentDueAt)
+            : "",
+        })
+      : pendingApprovalSuccess
+        ? t("publicPendingSuccessDesc", {
+            resource: success.resourceName,
+            date: formatDate(success.startsAt),
+            start: formatTime(success.startsAt),
+            end: formatTime(success.endsAt),
+          })
+        : t("publicSuccessDesc", {
+            resource: success.resourceName,
+            date: formatDate(success.startsAt),
+            start: formatTime(success.startsAt),
+            end: formatTime(success.endsAt),
+          })
+    : "";
 
   return (
     <>
@@ -274,20 +380,53 @@ export function PublicRentalBookingForm({
         </div>
       </Card>
 
-      {success ? (
-        <Card className="flex flex-col items-center gap-2 border-brand-200 bg-brand-50 py-6 text-center">
-          <CheckCircle2 className="size-10 text-brand-600" />
+      {waitlistSuccess ? (
+        <Card className="flex flex-col items-center gap-2 border-warning/40 bg-warning-surface py-6 text-center">
+          <Clock className="size-10 text-warning" />
           <h2 className="text-base font-bold text-foreground">
-            {t("publicSuccessTitle")}
+            {t("waitlistJoinSuccessTitle")}
           </h2>
           <p className="text-sm text-foreground">
-            {t("publicSuccessDesc", {
-              resource: success.resourceName,
-              date: formatDate(success.startsAt),
-              start: formatTime(success.startsAt),
-              end: formatTime(success.endsAt),
+            {t("waitlistJoinSuccessDesc", {
+              resource: waitlistSuccess.resourceName,
+              date: formatDate(waitlistSuccess.startsAt),
+              start: formatTime(waitlistSuccess.startsAt),
+              end: formatTime(waitlistSuccess.endsAt),
             })}
           </p>
+          {waitlistSuccess.memberLinked && (
+            <p className="text-xs text-muted">{t("publicManageHint")}</p>
+          )}
+          <Button
+            size="sm"
+            variant="outline"
+            className="mt-2"
+            onClick={() => setWaitlistSuccess(null)}
+          >
+            {t("publicBookAnother")}
+          </Button>
+        </Card>
+      ) : success ? (
+        <Card className="flex flex-col items-center gap-2 border-brand-200 bg-brand-50 py-6 text-center">
+          <CheckCircle2 className="size-10 text-brand-600" />
+          <h2 className="text-base font-bold text-foreground">{successTitle}</h2>
+          <p className="text-sm text-foreground">{successDesc}</p>
+          {pendingDepositSuccess && success.qrDataUrl && (
+            <div className="mt-2 flex flex-col items-center gap-1.5">
+              <QrCode className="size-4 text-muted" />
+              {/* eslint-disable-next-line @next/next/no-img-element -- data URL QR from server */}
+              <img
+                src={success.qrDataUrl}
+                alt={t("depositQrTitle", {
+                  amount: satangToBaht(success.depositSatang),
+                })}
+                className="size-44 rounded-lg bg-card p-1"
+              />
+              <p className="max-w-xs text-xs text-muted">
+                {t("depositQrHint")}
+              </p>
+            </div>
+          )}
           {success.memberLinked && (
             <p className="text-xs text-muted">{t("publicManageHint")}</p>
           )}
@@ -346,7 +485,7 @@ export function PublicRentalBookingForm({
                   )}
                 </div>
               )}
-              {slotOptions.length === 0 || freeCount === 0 ? (
+              {slotOptions.length === 0 ? (
                 <p className="rounded-lg bg-warning-surface px-3 py-2 text-xs text-warning">
                   {t("publicNoSlots")}
                 </p>
@@ -356,17 +495,19 @@ export function PublicRentalBookingForm({
                     <button
                       key={s.time}
                       type="button"
-                      disabled={!s.free || pending}
+                      disabled={pending}
                       aria-pressed={time === s.time}
-                      title={s.free ? undefined : t("publicSlotBusy")}
+                      title={s.free ? undefined : t("publicWaitlistCta")}
                       onClick={() => setTime(s.time)}
                       className={cn(
                         "rounded-lg border px-2 py-1.5 text-xs font-medium transition",
                         time === s.time && s.free
                           ? "border-brand-500 bg-brand-500 text-on-brand"
-                          : s.free
-                            ? "border-border bg-card text-foreground hover:border-brand-300 hover:bg-brand-50"
-                            : "cursor-not-allowed border-border bg-muted-surface text-muted line-through opacity-60",
+                          : time === s.time && !s.free
+                            ? "border-warning bg-warning-surface text-warning"
+                            : s.free
+                              ? "border-border bg-card text-foreground hover:border-brand-300 hover:bg-brand-50"
+                              : "border-border bg-muted-surface text-muted line-through opacity-60 hover:border-warning hover:opacity-100",
                       )}
                     >
                       {s.time}
@@ -374,10 +515,16 @@ export function PublicRentalBookingForm({
                   ))}
                 </div>
               )}
-              {time && !selectedFree && (
-                <p className="rounded-lg bg-warning-surface px-3 py-2 text-xs text-warning">
-                  {t("publicSlotConflict")}
+              {slotOptions.length > 0 && freeCount < slotOptions.length && (
+                <p className="text-xs text-muted">
+                  {t("publicWaitlistSelectHint")}
                 </p>
+              )}
+              {selectedBusyForWaitlist && (
+                <div className="rounded-lg border border-warning/40 bg-warning-surface px-3 py-2 text-xs text-warning">
+                  <p className="font-medium">{t("waitlistJoinTitle")}</p>
+                  <p className="mt-0.5">{t("waitlistJoinHint")}</p>
+                </div>
               )}
               {!time && slotOptions.length > 0 && freeCount > 0 && (
                 <p className="text-xs text-muted">{t("publicSelectSlot")}</p>
@@ -422,6 +569,19 @@ export function PublicRentalBookingForm({
                     ),
                   })}
                 </p>
+                {(requireApproval || depositSatang > 0) && (
+                  <div className="mt-1.5 flex flex-col gap-0.5 text-xs text-warning">
+                    {requireApproval && <p>{t("publicPendingNote")}</p>}
+                    {depositSatang > 0 && (
+                      <p>
+                        {t("publicDepositNote", {
+                          amount: satangToBaht(depositSatang),
+                          time: `${RENTAL_DEPOSIT_PAYMENT_WINDOW_MINUTES} นาที`,
+                        })}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
@@ -456,9 +616,20 @@ export function PublicRentalBookingForm({
             <Button
               type="submit"
               loading={pending}
-              disabled={!selectedResource || !selectedFree || loadingDay}
+              disabled={
+                !selectedResource ||
+                !selectedWindow ||
+                (!selectedFree && !selectedBusyForWaitlist) ||
+                loadingDay
+              }
             >
-              {pending ? t("publicSubmitting") : t("publicSubmit")}
+              {pending
+                ? selectedFree
+                  ? t("publicSubmitting")
+                  : t("waitlistJoinSubmitting")
+                : selectedFree
+                  ? t("publicSubmit")
+                  : t("waitlistJoinSubmit")}
             </Button>
           </form>
         </Card>

@@ -177,7 +177,11 @@ export default async function ShopSettingsPage() {
                 title={tRental("moduleTitle")}
                 subtitle={tRental("moduleSubtitle")}
               />
-              <RentalModuleForm rentalEnabled={shop.rentalEnabled} />
+              <RentalModuleForm
+                rentalEnabled={shop.rentalEnabled}
+                requireApproval={shop.rentalBookingRequireApproval}
+                depositSatang={shop.rentalBookingDepositSatang}
+              />
             </Card>
           )}
 

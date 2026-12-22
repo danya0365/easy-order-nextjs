@@ -330,6 +330,13 @@
       "when": 1798275600000,
       "tag": "0046_rental_bookings",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1798362000000,
+      "tag": "0047_rental_booking_workflow",
+      "breakpoints": true
     }
   ]
 }

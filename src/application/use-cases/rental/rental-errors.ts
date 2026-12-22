@@ -12,6 +12,7 @@ export type RentalErrorCode =
   | "promptpay_unavailable"
   | "slot_taken"
   | "slot_unavailable"
+  | "slot_available"
   | "invalid_transition";
 
 export class RentalServiceError extends Error {

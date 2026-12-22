@@ -32,7 +32,9 @@ export class CancelRentalBookingUseCase {
     if (booking.status === "cancelled" && input.status === "cancelled") {
       return booking;
     }
-    if (booking.status !== "booked") {
+    const allowedFrom: ("pending" | "booked")[] =
+      input.status === "cancelled" ? ["pending", "booked"] : ["booked"];
+    if (!allowedFrom.includes(booking.status as "pending" | "booked")) {
       throw new RentalServiceError("invalid_transition");
     }
     try {
@@ -40,7 +42,7 @@ export class CancelRentalBookingUseCase {
         input.shopId,
         booking.id,
         input.status,
-        { updatedBy: input.performedBy ?? null },
+        { updatedBy: input.performedBy ?? null, allowedFrom },
       );
     } catch (e) {
       const message = e instanceof Error ? e.message : "";

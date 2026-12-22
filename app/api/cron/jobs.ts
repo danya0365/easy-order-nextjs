@@ -3,6 +3,8 @@ import { CleanOrphanedFilesUseCase } from "@/src/application/use-cases/maintenan
 import { ListDueFollowUpsUseCase } from "@/src/application/use-cases/lead/ListDueFollowUpsUseCase";
 import { SuspendOverdueCreditAccountsUseCase } from "@/src/application/use-cases/credit-tab/SuspendOverdueCreditAccountsUseCase";
 import { ListUpcomingRentalBookingsUseCase } from "@/src/application/use-cases/rental/ListUpcomingRentalBookingsUseCase";
+import { ExpireRentalBookingsUseCase } from "@/src/application/use-cases/rental/ExpireRentalBookingsUseCase";
+import { ExpireRentalWaitlistUseCase } from "@/src/application/use-cases/rental/ExpireRentalWaitlistUseCase";
 import { formatDateTime, formatTime } from "@/src/presentation/lib/format-date";
 
 /**
@@ -137,6 +139,29 @@ async function runRentalBookingReminders(): Promise<{ reminded: number }> {
   return { reminded };
 }
 
+/**
+ * Rental workflow holds: expire pending bookings whose deposit deadline passed
+ * (or whose slot started while still pending) and waitlist entries whose window
+ * already ended, freeing the calendar slots.
+ */
+async function runRentalBookingExpiry(): Promise<{
+  expiredBookings: number;
+  expiredWaitlist: number;
+}> {
+  const now = new Date();
+  const bookings = await new ExpireRentalBookingsUseCase(
+    container.shopRepository,
+    container.rentalRepository,
+  ).execute(now);
+  const waitlist = await new ExpireRentalWaitlistUseCase(
+    container.rentalRepository,
+  ).execute(now);
+  return {
+    expiredBookings: bookings.expired,
+    expiredWaitlist: waitlist.expired,
+  };
+}
+
 /** Housekeeping: purge expired sessions so the table doesn't grow unbounded. */
 async function runCleanup(): Promise<{ deletedSessions: number }> {
   const deletedSessions = await container.sessionRepository.deleteExpired(
@@ -178,6 +203,12 @@ export const CRON_JOBS: CronJob[] = [
     envKey: "CRON_RENTAL_REMINDERS",
     defaultOn: true,
     run: runRentalBookingReminders,
+  },
+  {
+    id: "rental-booking-expiry",
+    envKey: "CRON_RENTAL_EXPIRY",
+    defaultOn: true,
+    run: runRentalBookingExpiry,
   },
   {
     id: "cleanup",

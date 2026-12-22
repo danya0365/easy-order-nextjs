@@ -2,11 +2,16 @@ import type {
   RentalBooking,
   RentalBookingStatus,
   RentalBookingView,
+  RentalDepositPaymentMethod,
+  RentalDepositStatus,
   RentalResource,
   RentalResourceKind,
   RentalSession,
   RentalSessionStatus,
   RentalSessionView,
+  RentalWaitlistEntry,
+  RentalWaitlistStatus,
+  RentalWaitlistView,
 } from "@/src/domain/entities";
 
 export interface CreateRentalResourceInput {
@@ -64,9 +69,34 @@ export interface CreateRentalBookingInput {
   durationMinutes: number;
   note?: string | null;
   createdBy?: string | null;
+  /** Workflow snapshot (defaults to an immediately-confirmed `booked` slot). */
+  status?: Extract<RentalBookingStatus, "pending" | "booked">;
+  approvalRequired?: boolean;
+  depositSatang?: number;
+  depositStatus?: RentalDepositStatus;
+  paymentDueAt?: string | null;
   /** Server clock (tests pass a fixed instant). */
   now?: Date;
 }
+
+export interface CreateWaitlistEntryInput {
+  shopId: string;
+  resourceId: string;
+  customerId?: string | null;
+  customerName: string;
+  customerPhone: string;
+  startsAt: string;
+  endsAt: string;
+  durationMinutes: number;
+  note?: string | null;
+}
+
+export interface ListWaitlistOpts {
+  statuses?: RentalWaitlistStatus[];
+  limit?: number;
+}
+
+export type SlotConflictKind = "booking" | "session";
 
 export interface ListRentalBookingsOpts {
   /** When both fromISO and toISO are given, returns bookings overlapping the range. */
@@ -167,12 +197,18 @@ export interface IRentalRepository {
     fromISO: string,
     toISO: string,
   ): Promise<RentalBookingView[]>;
-  /** Move a `booked` booking to cancelled / no_show (fails if already handled). */
+  /**
+   * Move a booking to cancelled / no_show / rejected / expired. Fails when the
+   * current status is not in `allowedFrom` (defaults to `["booked"]`).
+   */
   updateBookingStatus(
     shopId: string,
     id: string,
-    status: Extract<RentalBookingStatus, "cancelled" | "no_show">,
-    opts?: { updatedBy?: string | null },
+    status: Extract<
+      RentalBookingStatus,
+      "cancelled" | "no_show" | "rejected" | "expired"
+    >,
+    opts?: { updatedBy?: string | null; allowedFrom?: RentalBookingStatus[] },
   ): Promise<RentalBooking>;
   /** Link a started session to its booking; null when the booking was already handled. */
   attachBookingSession(
@@ -181,4 +217,67 @@ export interface IRentalRepository {
     sessionId: string,
     opts?: { updatedBy?: string | null },
   ): Promise<RentalBooking | null>;
+
+  /** Shop confirms approval on a pending booking (moves to booked if no unpaid deposit). */
+  confirmBooking(
+    shopId: string,
+    id: string,
+    opts?: { performedBy?: string | null; now?: Date },
+  ): Promise<RentalBooking>;
+  /** Shop records that a pending booking's deposit was received. */
+  markBookingDepositPaid(
+    shopId: string,
+    id: string,
+    opts: {
+      method: RentalDepositPaymentMethod;
+      performedBy?: string | null;
+      now?: Date;
+    },
+  ): Promise<RentalBooking>;
+  /** Pending bookings across shops whose hold has expired (cron). */
+  listBookingsForExpiry(nowISO: string): Promise<RentalBookingView[]>;
+
+  /** Current conflict on a slot (`pending`/`booked` booking or active session). */
+  findSlotConflict(input: {
+    shopId: string;
+    resourceId: string;
+    startsAt: string;
+    endsAt: string;
+    now?: Date;
+  }): Promise<SlotConflictKind | null>;
+
+  // --- Waitlist ---
+
+  createWaitlistEntry(input: CreateWaitlistEntryInput): Promise<RentalWaitlistEntry>;
+  findWaitlistEntryById(
+    shopId: string,
+    id: string,
+  ): Promise<RentalWaitlistEntry | null>;
+  findActiveWaitlistDuplicate(
+    shopId: string,
+    resourceId: string,
+    customerPhone: string,
+    startsAt: string,
+  ): Promise<RentalWaitlistEntry | null>;
+  listWaitlistByShop(
+    shopId: string,
+    opts?: ListWaitlistOpts,
+  ): Promise<RentalWaitlistView[]>;
+  listWaitlistByCustomer(
+    shopId: string,
+    customerId: string,
+    opts?: ListWaitlistOpts,
+  ): Promise<RentalWaitlistView[]>;
+  updateWaitlistStatus(
+    shopId: string,
+    id: string,
+    status: RentalWaitlistStatus,
+    opts?: {
+      notifiedAt?: string | null;
+      convertedBookingId?: string | null;
+      allowedFrom?: RentalWaitlistStatus[];
+    },
+  ): Promise<RentalWaitlistEntry>;
+  /** Mark active waitlist entries whose window already ended as expired (cron). */
+  expireWaitlistBefore(cutoffISO: string): Promise<number>;
 }

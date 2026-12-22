@@ -3,16 +3,31 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { CalendarPlus, CheckCircle2, UserX, XCircle } from "lucide-react";
+import {
+  BellRing,
+  CalendarPlus,
+  CheckCircle2,
+  Clock,
+  UserX,
+  Wallet,
+  XCircle,
+} from "lucide-react";
 
 import type {
   RentalBookingView,
   RentalResource,
+  RentalWaitlistView,
 } from "@/src/domain/entities";
 import {
   cancelRentalBookingAction,
+  cancelRentalWaitlistAction,
   checkInRentalBookingAction,
+  confirmRentalBookingAction,
+  convertRentalWaitlistAction,
   createRentalBookingAction,
+  markRentalBookingDepositPaidAction,
+  notifyRentalWaitlistAction,
+  rejectRentalBookingAction,
 } from "@/src/presentation/actions/rental-actions";
 import { satangToBaht } from "@/src/presentation/lib/money";
 import { formatDateTime, formatTime } from "@/src/presentation/lib/format-date";
@@ -27,12 +42,16 @@ const DURATIONS = [30, 60, 90, 120, 150, 180, 240, 300, 360, 420, 480];
 const SELECT_CLASS =
   "w-full rounded-lg border border-border bg-card px-3 py-2 text-foreground outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200";
 
+type WaitlistEntry = RentalWaitlistView & { slotFree: boolean };
+
 function statusTone(status: RentalBookingView["status"]) {
   switch (status) {
     case "booked":
       return "brand" as const;
     case "seated":
       return "success" as const;
+    case "pending":
+      return "warning" as const;
     case "no_show":
       return "warning" as const;
     default:
@@ -43,11 +62,13 @@ function statusTone(status: RentalBookingView["status"]) {
 export function RentalBookingsManager({
   upcoming,
   history,
+  waitlist,
   resources,
   today,
 }: {
   upcoming: RentalBookingView[];
   history: RentalBookingView[];
+  waitlist: WaitlistEntry[];
   resources: RentalResource[];
   today: string;
 }) {
@@ -66,12 +87,18 @@ export function RentalBookingsManager({
 
   function statusLabel(status: RentalBookingView["status"]): string {
     switch (status) {
+      case "pending":
+        return t("bookingStatusPending");
       case "booked":
         return t("bookingStatusBooked");
       case "seated":
         return t("bookingStatusSeated");
       case "cancelled":
         return t("bookingStatusCancelled");
+      case "rejected":
+        return t("bookingStatusRejected");
+      case "expired":
+        return t("bookingStatusExpired");
       default:
         return t("bookingStatusNoShow");
     }
@@ -122,6 +149,80 @@ export function RentalBookingsManager({
       if (res.error) toast.error(res.error);
       else {
         toast.success(noShow ? t("bookingNoShowToast") : t("bookingCancelledToast"));
+        router.refresh();
+      }
+    });
+  }
+
+  function handleConfirm(b: RentalBookingView) {
+    if (!window.confirm(t("bookingConfirmConfirm"))) return;
+    start(async () => {
+      const res = await confirmRentalBookingAction(b.id);
+      if (res.error) toast.error(res.error);
+      else {
+        toast.success(t("bookingConfirmedToast"));
+        router.refresh();
+      }
+    });
+  }
+
+  function handleReject(b: RentalBookingView) {
+    if (!window.confirm(t("bookingRejectConfirm"))) return;
+    start(async () => {
+      const res = await rejectRentalBookingAction(b.id);
+      if (res.error) toast.error(res.error);
+      else {
+        toast.success(t("bookingRejectedToast"));
+        router.refresh();
+      }
+    });
+  }
+
+  function handleDepositPaid(b: RentalBookingView) {
+    if (!window.confirm(t("depositConfirmPaid") + "?")) return;
+    start(async () => {
+      const res = await markRentalBookingDepositPaidAction(b.id, {
+        method: "promptpay_qr",
+      });
+      if (res.error) toast.error(res.error);
+      else {
+        toast.success(t("depositConfirmPaidToast"));
+        router.refresh();
+      }
+    });
+  }
+
+  function handleNotifyWaitlist(w: WaitlistEntry) {
+    if (!window.confirm(t("waitlistNotifyConfirm"))) return;
+    start(async () => {
+      const res = await notifyRentalWaitlistAction(w.id);
+      if (res.error) toast.error(res.error);
+      else {
+        toast.success(t("waitlistNotifiedToast"));
+        router.refresh();
+      }
+    });
+  }
+
+  function handleConvertWaitlist(w: WaitlistEntry) {
+    if (!window.confirm(t("waitlistConvertConfirm"))) return;
+    start(async () => {
+      const res = await convertRentalWaitlistAction(w.id);
+      if (res.error) toast.error(res.error);
+      else {
+        toast.success(t("waitlistConvertedToast"));
+        router.refresh();
+      }
+    });
+  }
+
+  function handleCancelWaitlist(w: WaitlistEntry) {
+    if (!window.confirm(t("waitlistCancelConfirm"))) return;
+    start(async () => {
+      const res = await cancelRentalWaitlistAction(w.id);
+      if (res.error) toast.error(res.error);
+      else {
+        toast.success(t("waitlistCancelledToast"));
         router.refresh();
       }
     });
@@ -257,11 +358,89 @@ export function RentalBookingsManager({
                     {b.note && (
                       <p className="mt-1 text-xs text-muted">{b.note}</p>
                     )}
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+                      {b.status === "pending" &&
+                        b.approvalRequired &&
+                        !b.confirmedAt && (
+                          <Badge tone="warning">{t("bookingPendingHint")}</Badge>
+                        )}
+                      {b.depositSatang > 0 && (
+                        <Badge
+                          tone={
+                            b.depositStatus === "paid" ? "success" : "warning"
+                          }
+                        >
+                          {b.depositStatus === "paid"
+                            ? t("depositPaid", {
+                                amount: satangToBaht(b.depositSatang),
+                              })
+                            : t("depositUnpaid", {
+                                amount: satangToBaht(b.depositSatang),
+                              })}
+                        </Badge>
+                      )}
+                      {b.status === "pending" &&
+                        b.depositStatus === "unpaid" &&
+                        b.paymentDueAt && (
+                          <span className="flex items-center gap-1 text-muted">
+                            <Clock className="size-3" />
+                            {t("depositDueLabel", {
+                              time: formatDateTime(b.paymentDueAt),
+                            })}
+                          </span>
+                        )}
+                    </div>
                   </div>
                   <Badge tone={statusTone(b.status)}>
                     {statusLabel(b.status)}
                   </Badge>
                 </div>
+
+                {b.status === "pending" && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {b.approvalRequired && !b.confirmedAt && (
+                      <Button
+                        size="sm"
+                        disabled={pending}
+                        onClick={() => handleConfirm(b)}
+                      >
+                        <CheckCircle2 className="size-3.5" />
+                        {t("bookingConfirm")}
+                      </Button>
+                    )}
+                    {b.depositStatus === "unpaid" && (
+                      <Button
+                        size="sm"
+                        disabled={pending}
+                        onClick={() => handleDepositPaid(b)}
+                      >
+                        <Wallet className="size-3.5" />
+                        {t("depositConfirmPaid")}
+                      </Button>
+                    )}
+                    {b.approvalRequired && !b.confirmedAt && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={pending}
+                        onClick={() => handleReject(b)}
+                      >
+                        <XCircle className="size-3.5" />
+                        {t("bookingReject")}
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={pending}
+                      onClick={() => handleCancel(b, false)}
+                    >
+                      <XCircle className="size-3.5" />
+                      {t("bookingCancel")}
+                    </Button>
+                  </div>
+                )}
+
                 {b.status === "booked" && (
                   <div className="flex flex-wrap gap-1.5">
                     <Button
@@ -292,6 +471,97 @@ export function RentalBookingsManager({
                     </Button>
                   </div>
                 )}
+              </Card>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <div>
+          <h2 className="text-base font-semibold text-foreground">
+            {t("waitlistTitle")}
+          </h2>
+          <p className="mt-0.5 text-xs text-muted">{t("waitlistSubtitle")}</p>
+        </div>
+        {waitlist.length === 0 ? (
+          <Card>
+            <p className="py-6 text-center text-sm text-muted">
+              {t("waitlistEmpty")}
+            </p>
+          </Card>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {waitlist.map((w) => (
+              <Card key={w.id} className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-base font-semibold text-foreground">
+                      {w.resourceName}
+                    </p>
+                    <p className="mt-0.5 text-sm text-muted">
+                      {formatDateTime(w.startsAt)} – {formatTime(w.endsAt)} ·{" "}
+                      {t("bookingDurationOption", {
+                        minutes: w.durationMinutes,
+                      })}
+                    </p>
+                    <p className="mt-1 text-sm text-foreground">
+                      {w.customerName} ·{" "}
+                      <span className="text-muted">
+                        {t("bookingPhoneLabel", { phone: w.customerPhone })}
+                      </span>
+                    </p>
+                    {w.note && (
+                      <p className="mt-1 text-xs text-muted">{w.note}</p>
+                    )}
+                    <p
+                      className={
+                        w.slotFree
+                          ? "mt-1.5 text-xs font-medium text-success"
+                          : "mt-1.5 text-xs text-muted"
+                      }
+                    >
+                      {w.slotFree
+                        ? t("waitlistSlotFree")
+                        : t("waitlistSlotStillBusy")}
+                    </p>
+                  </div>
+                  <Badge tone={w.status === "notified" ? "brand" : "warning"}>
+                    {w.status === "notified"
+                      ? t("waitlistStatusNotified")
+                      : t("waitlistStatusWaiting")}
+                  </Badge>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {w.status === "waiting" && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={pending}
+                      onClick={() => handleNotifyWaitlist(w)}
+                    >
+                      <BellRing className="size-3.5" />
+                      {t("waitlistNotify")}
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    disabled={pending || !w.slotFree}
+                    onClick={() => handleConvertWaitlist(w)}
+                  >
+                    <CalendarPlus className="size-3.5" />
+                    {t("waitlistConvert")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={pending}
+                    onClick={() => handleCancelWaitlist(w)}
+                  >
+                    <XCircle className="size-3.5" />
+                    {t("waitlistCancel")}
+                  </Button>
+                </div>
               </Card>
             ))}
           </div>

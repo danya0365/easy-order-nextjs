@@ -26,6 +26,7 @@ export type NotificationType =
   | "credit_tab_overdue"
   | "rental_booking_created"
   | "rental_booking_reminder"
+  | "rental_waitlist_joined"
   | "security_alert";
 export type ContactRequestStatus = "open" | "resolved";
 
@@ -241,6 +242,10 @@ export interface Shop {
   rentalAllowedByAdmin: boolean;
   /** Shop toggle for the rental module. Effective = allowed && enabled. */
   rentalEnabled: boolean;
+  /** Public rental bookings need shop approval before they become confirmed. */
+  rentalBookingRequireApproval: boolean;
+  /** Required public booking deposit in satang (0 = no deposit). */
+  rentalBookingDepositSatang: number;
   /** Stamp-card kind toggle (requires effective module). */
   stampCardEnabled: boolean;
   /** Spend-points kind toggle (requires effective module). */
@@ -651,7 +656,16 @@ export interface RentalSessionView extends RentalSession {
   resourceKind: RentalResourceKind;
 }
 
-export type RentalBookingStatus = "booked" | "seated" | "cancelled" | "no_show";
+export type RentalBookingStatus =
+  | "pending"
+  | "booked"
+  | "seated"
+  | "cancelled"
+  | "rejected"
+  | "expired"
+  | "no_show";
+export type RentalDepositStatus = "none" | "unpaid" | "paid";
+export type RentalDepositPaymentMethod = "promptpay_qr" | "cash";
 
 /** A customer's advance booking for a rentable resource (times are UTC ISO). */
 export interface RentalBooking {
@@ -666,6 +680,14 @@ export interface RentalBooking {
   durationMinutes: number;
   status: RentalBookingStatus;
   note: string | null;
+  /** Snapshot of the shop policy at booking time. */
+  approvalRequired: boolean;
+  confirmedAt: string | null;
+  depositSatang: number;
+  depositStatus: RentalDepositStatus;
+  depositPaidAt: string | null;
+  depositPaymentMethod: RentalDepositPaymentMethod | null;
+  paymentDueAt: string | null;
   sessionId: string | null;
   createdBy: string | null;
   updatedBy: string | null;
@@ -674,6 +696,37 @@ export interface RentalBooking {
 }
 
 export interface RentalBookingView extends RentalBooking {
+  resourceName: string;
+  resourceKind: RentalResourceKind;
+}
+
+export type RentalWaitlistStatus =
+  | "waiting"
+  | "notified"
+  | "converted"
+  | "cancelled"
+  | "expired";
+
+/** A request to be contacted when a busy rental slot becomes available. */
+export interface RentalWaitlistEntry {
+  id: string;
+  shopId: string;
+  resourceId: string;
+  customerId: string | null;
+  customerName: string;
+  customerPhone: string;
+  startsAt: string;
+  endsAt: string;
+  durationMinutes: number;
+  status: RentalWaitlistStatus;
+  note: string | null;
+  notifiedAt: string | null;
+  convertedBookingId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RentalWaitlistView extends RentalWaitlistEntry {
   resourceName: string;
   resourceKind: RentalResourceKind;
 }

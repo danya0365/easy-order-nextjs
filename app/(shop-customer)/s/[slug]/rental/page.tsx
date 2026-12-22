@@ -61,11 +61,14 @@ export default async function ShopRentalPage({
       </div>
 
       {myBookings &&
-        (myBookings.upcoming.length > 0 || myBookings.history.length > 0) && (
+        (myBookings.upcoming.length > 0 ||
+          myBookings.history.length > 0 ||
+          myBookings.waitlist.length > 0) && (
           <CustomerRentalBookings
             slug={slug}
             upcoming={myBookings.upcoming}
             history={myBookings.history}
+            waitlist={myBookings.waitlist}
             canCancelIds={canCancelIds}
           />
         )}
@@ -77,6 +80,8 @@ export default async function ShopRentalPage({
         initialDate={availability.date}
         initialDay={toPublicRentalDay(availability)}
         nowISO={now.toISOString()}
+        requireApproval={shop.rentalBookingRequireApproval}
+        depositSatang={shop.rentalBookingDepositSatang}
       />
     </main>
   );

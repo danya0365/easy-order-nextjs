@@ -157,3 +157,104 @@ test("public booking: links member device, notifies owner, and customer can canc
     "booked",
   );
 });
+
+test("public booking with deposit returns PromptPay QR and member can re-fetch it", async () => {
+  const { shop, resource, date } = await setup("public-rental-deposit");
+  await container.shopRepository.updateSettings(shop.id, {
+    promptpayTarget: "0812345678",
+  });
+  await new UpdateRentalModuleSettingsUseCase(container.shopRepository).execute(
+    shop.id,
+    { rentalEnabled: true, rentalBookingDepositSatang: 5_000 },
+  );
+
+  const res = await actions.createPublicRentalBookingAction({
+    slug: shop.slug,
+    resourceId: resource.id,
+    date,
+    time: "14:00",
+    durationMinutes: 60,
+    customerName: "สมชาย มัดจำ",
+    customerPhone: "0812345678",
+  });
+  assert.equal(res.error, undefined);
+  assert.equal(res.success, true);
+  assert.equal(res.booking?.status, "pending");
+  assert.equal(res.booking?.depositStatus, "unpaid");
+  assert.equal(res.booking?.depositSatang, 5_000);
+  assert.ok(res.booking?.paymentDueAt);
+  assert.ok(res.qrDataUrl?.startsWith("data:image/png;base64,"));
+
+  const bookingId = res.booking!.id;
+  const qr = await actions.getPublicRentalDepositQrAction({
+    slug: shop.slug,
+    bookingId,
+  });
+  assert.equal(qr.error, undefined);
+  assert.equal(qr.depositSatang, 5_000);
+  assert.ok(qr.qrDataUrl?.startsWith("data:image/png;base64,"));
+
+  // Without the member cookie the QR cannot be fetched.
+  cookiesMap.delete(`eo_member_${shop.slug}`);
+  const denied = await actions.getPublicRentalDepositQrAction({
+    slug: shop.slug,
+    bookingId,
+  });
+  assert.ok(denied.error);
+});
+
+test("public waitlist: joins a busy slot, rejects a free slot, and customer can cancel", async () => {
+  const { shop, ownerId, resource, date } = await setup("public-rental-waitlist");
+  const booking = await actions.createPublicRentalBookingAction({
+    slug: shop.slug,
+    resourceId: resource.id,
+    date,
+    time: "14:00",
+    durationMinutes: 60,
+    customerName: "คนจองก่อน",
+    customerPhone: "0899999999",
+  });
+  assert.equal(booking.success, true);
+
+  const busy = await actions.joinPublicRentalWaitlistAction({
+    slug: shop.slug,
+    resourceId: resource.id,
+    date,
+    time: "14:00",
+    durationMinutes: 60,
+    customerName: "สมหญิง รอคิว",
+    customerPhone: "0822222222",
+  });
+  assert.equal(busy.error, undefined);
+  assert.equal(busy.success, true);
+  assert.equal(busy.waitlist?.resourceName, "PS5 เครื่อง 1");
+
+  const notes = await container.notificationRepository.listByUser(ownerId);
+  assert.equal(
+    notes.filter((n) => n.type === "rental_waitlist_joined").length,
+    1,
+  );
+
+  const free = await actions.joinPublicRentalWaitlistAction({
+    slug: shop.slug,
+    resourceId: resource.id,
+    date,
+    time: "16:00",
+    durationMinutes: 60,
+    customerName: "สมหญิง รอคิว",
+    customerPhone: "0822222222",
+  });
+  assert.ok(free.error);
+
+  const cancel = await actions.cancelPublicRentalWaitlistAction({
+    slug: shop.slug,
+    waitlistId: busy.waitlist!.id,
+  });
+  assert.equal(cancel.error, undefined);
+  assert.equal(cancel.success, true);
+  const entries = await container.rentalRepository.listWaitlistByShop(shop.id);
+  assert.equal(
+    entries.find((e) => e.id === busy.waitlist!.id)?.status,
+    "cancelled",
+  );
+});

@@ -1,6 +1,7 @@
 import type {
   Customer,
   RentalBookingView,
+  RentalWaitlistView,
   Shop,
 } from "@/src/domain/entities";
 import type { IShopRepository } from "@/src/application/repositories/IShopRepository";
@@ -12,6 +13,7 @@ export interface CustomerRentalBookings {
   customer: Customer;
   upcoming: RentalBookingView[];
   history: RentalBookingView[];
+  waitlist: RentalWaitlistView[];
 }
 
 /**
@@ -37,15 +39,20 @@ export class GetCustomerRentalBookingsUseCase {
     const found = await this.devices.findByToken(token);
     if (!found || found.customer.shopId !== shop.id) return null;
 
-    const all = await this.rental.listBookingsByCustomer(
-      shop.id,
-      found.customer.id,
-    );
+    const [all, waitlist] = await Promise.all([
+      this.rental.listBookingsByCustomer(shop.id, found.customer.id),
+      this.rental.listWaitlistByCustomer(shop.id, found.customer.id, {
+        statuses: ["waiting", "notified"],
+        limit: 50,
+      }),
+    ]);
     const nowMs = now.getTime();
     const upcoming = all
       .filter(
         (b) =>
-          (b.status === "booked" || b.status === "seated") &&
+          (b.status === "pending" ||
+            b.status === "booked" ||
+            b.status === "seated") &&
           Date.parse(b.endsAt) >= nowMs,
       )
       .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
@@ -54,6 +61,16 @@ export class GetCustomerRentalBookingsUseCase {
       .filter((b) => !upcomingIds.has(b.id))
       .sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt));
 
-    return { shop, customer: found.customer, upcoming, history };
+    const activeWaitlist = waitlist.filter(
+      (w) => Date.parse(w.endsAt) >= nowMs,
+    );
+
+    return {
+      shop,
+      customer: found.customer,
+      upcoming,
+      history,
+      waitlist: activeWaitlist,
+    };
   }
 }

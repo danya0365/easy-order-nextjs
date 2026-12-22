@@ -21,6 +21,12 @@ import { SettleRentalSessionUseCase } from "@/src/application/use-cases/rental/S
 import { CreateRentalBookingUseCase } from "@/src/application/use-cases/rental/CreateRentalBookingUseCase";
 import { CheckInRentalBookingUseCase } from "@/src/application/use-cases/rental/CheckInRentalBookingUseCase";
 import { CancelRentalBookingUseCase } from "@/src/application/use-cases/rental/CancelRentalBookingUseCase";
+import { ConfirmRentalBookingUseCase } from "@/src/application/use-cases/rental/ConfirmRentalBookingUseCase";
+import { RejectRentalBookingUseCase } from "@/src/application/use-cases/rental/RejectRentalBookingUseCase";
+import { MarkRentalBookingDepositPaidUseCase } from "@/src/application/use-cases/rental/MarkRentalBookingDepositPaidUseCase";
+import { NotifyRentalWaitlistUseCase } from "@/src/application/use-cases/rental/NotifyRentalWaitlistUseCase";
+import { ConvertRentalWaitlistUseCase } from "@/src/application/use-cases/rental/ConvertRentalWaitlistUseCase";
+import { CancelRentalWaitlistUseCase } from "@/src/application/use-cases/rental/CancelRentalWaitlistUseCase";
 import { EarnPointsFromOrderUseCase } from "@/src/application/use-cases/loyalty/EarnPointsFromOrderUseCase";
 import {
   RentalServiceError,
@@ -79,10 +85,19 @@ export async function updateRentalModuleAction(
       const t = await getTranslations("rental");
       return { error: t("errors.rate_limited") };
     }
+    const depositRaw = String(formData.get("rentalBookingDepositBaht") ?? "").trim();
+    const depositBaht = depositRaw === "" ? 0 : Number(depositRaw);
+    if (!Number.isFinite(depositBaht) || depositBaht < 0 || depositBaht > 100_000) {
+      const t = await getTranslations("rental");
+      return { error: t("moduleDepositInvalid") };
+    }
     const shop = await new UpdateRentalModuleSettingsUseCase(
       container.shopRepository,
     ).execute(shopId, {
       rentalEnabled: formData.get("rentalEnabled") === "on",
+      rentalBookingRequireApproval:
+        formData.get("rentalBookingRequireApproval") === "on",
+      rentalBookingDepositSatang: bahtToSatang(depositBaht),
     });
     await container.auditLogger.record({
       actorUserId: actor.id,
@@ -92,7 +107,11 @@ export async function updateRentalModuleAction(
       targetId: shopId,
       shopId,
       ip: await getClientIp(),
-      metadata: { rentalEnabled: shop.rentalEnabled },
+      metadata: {
+        rentalEnabled: shop.rentalEnabled,
+        rentalBookingRequireApproval: shop.rentalBookingRequireApproval,
+        rentalBookingDepositSatang: shop.rentalBookingDepositSatang,
+      },
     });
     revalidatePath("/shop/settings");
     revalidatePath("/shop/rental");
@@ -652,6 +671,236 @@ export async function cancelRentalBookingAction(
       },
     });
     revalidatePath("/shop/rental");
+    revalidatePath("/shop/rental/bookings");
+    return { success: "saved" };
+  } catch (e) {
+    return { error: await rentalErrorMessage(e) };
+  }
+}
+
+/** Shop: approve a pending public booking. */
+export async function confirmRentalBookingAction(
+  bookingId: string,
+): Promise<RentalActionState> {
+  const t = await getTranslations("rental");
+  const parsed = z.string().min(1).safeParse(bookingId);
+  if (!parsed.success) return { error: t("errors.invalid_input") };
+  try {
+    const { actor, shopId } = await requireShopWrite();
+    if (!(await guardRentalWrite(shopId, actor.id))) {
+      return { error: t("errors.rate_limited") };
+    }
+    const booking = await new ConfirmRentalBookingUseCase(
+      container.shopRepository,
+      container.rentalRepository,
+    ).execute({
+      shopId,
+      bookingId: parsed.data,
+      performedBy: actor.id,
+    });
+    await container.auditLogger.record({
+      actorUserId: actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.rentalBookingConfirmed,
+      targetType: "rental_booking",
+      targetId: booking.id,
+      shopId,
+      ip: await getClientIp(),
+      metadata: { status: booking.status },
+    });
+    revalidatePath("/shop/rental");
+    revalidatePath("/shop/rental/bookings");
+    return { success: "saved" };
+  } catch (e) {
+    return { error: await rentalErrorMessage(e) };
+  }
+}
+
+/** Shop: reject a pending public booking. */
+export async function rejectRentalBookingAction(
+  bookingId: string,
+): Promise<RentalActionState> {
+  const t = await getTranslations("rental");
+  const parsed = z.string().min(1).safeParse(bookingId);
+  if (!parsed.success) return { error: t("errors.invalid_input") };
+  try {
+    const { actor, shopId } = await requireShopWrite();
+    if (!(await guardRentalWrite(shopId, actor.id))) {
+      return { error: t("errors.rate_limited") };
+    }
+    const booking = await new RejectRentalBookingUseCase(
+      container.shopRepository,
+      container.rentalRepository,
+    ).execute({
+      shopId,
+      bookingId: parsed.data,
+      performedBy: actor.id,
+    });
+    await container.auditLogger.record({
+      actorUserId: actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.rentalBookingRejected,
+      targetType: "rental_booking",
+      targetId: booking.id,
+      shopId,
+      ip: await getClientIp(),
+      metadata: { status: booking.status },
+    });
+    revalidatePath("/shop/rental");
+    revalidatePath("/shop/rental/bookings");
+    return { success: "saved" };
+  } catch (e) {
+    return { error: await rentalErrorMessage(e) };
+  }
+}
+
+/** Shop: confirm receipt of a pending booking's deposit (QR / cash). */
+export async function markRentalBookingDepositPaidAction(
+  bookingId: string,
+  opts: { method?: "promptpay_qr" | "cash" } = {},
+): Promise<RentalActionState> {
+  const t = await getTranslations("rental");
+  const parsed = z
+    .object({
+      bookingId: z.string().min(1),
+      method: z.enum(["promptpay_qr", "cash"]).optional(),
+    })
+    .safeParse({ bookingId, method: opts.method });
+  if (!parsed.success) return { error: t("errors.invalid_input") };
+  try {
+    const { actor, shopId } = await requireShopWrite();
+    if (!(await guardRentalWrite(shopId, actor.id))) {
+      return { error: t("errors.rate_limited") };
+    }
+    const booking = await new MarkRentalBookingDepositPaidUseCase(
+      container.shopRepository,
+      container.rentalRepository,
+    ).execute({
+      shopId,
+      bookingId: parsed.data.bookingId,
+      method: parsed.data.method ?? "promptpay_qr",
+      performedBy: actor.id,
+    });
+    await container.auditLogger.record({
+      actorUserId: actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.rentalBookingDepositPaid,
+      targetType: "rental_booking",
+      targetId: booking.id,
+      shopId,
+      ip: await getClientIp(),
+      metadata: {
+        method: booking.depositPaymentMethod,
+        depositSatang: booking.depositSatang,
+        status: booking.status,
+      },
+    });
+    revalidatePath("/shop/rental");
+    revalidatePath("/shop/rental/bookings");
+    return { success: "saved" };
+  } catch (e) {
+    return { error: await rentalErrorMessage(e) };
+  }
+}
+
+/** Shop: mark a waitlist entry as notified (customer contacted). */
+export async function notifyRentalWaitlistAction(
+  waitlistId: string,
+): Promise<RentalActionState> {
+  const t = await getTranslations("rental");
+  const parsed = z.string().min(1).safeParse(waitlistId);
+  if (!parsed.success) return { error: t("errors.invalid_input") };
+  try {
+    const { actor, shopId } = await requireShopWrite();
+    if (!(await guardRentalWrite(shopId, actor.id))) {
+      return { error: t("errors.rate_limited") };
+    }
+    const entry = await new NotifyRentalWaitlistUseCase(
+      container.shopRepository,
+      container.rentalRepository,
+    ).execute({ shopId, waitlistId: parsed.data });
+    await container.auditLogger.record({
+      actorUserId: actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.rentalWaitlistNotified,
+      targetType: "rental_waitlist",
+      targetId: entry.id,
+      shopId,
+      ip: await getClientIp(),
+      metadata: { status: entry.status },
+    });
+    revalidatePath("/shop/rental/bookings");
+    return { success: "saved" };
+  } catch (e) {
+    return { error: await rentalErrorMessage(e) };
+  }
+}
+
+/** Shop: convert a waitlist entry into a confirmed booking. */
+export async function convertRentalWaitlistAction(
+  waitlistId: string,
+): Promise<RentalActionState> {
+  const t = await getTranslations("rental");
+  const parsed = z.string().min(1).safeParse(waitlistId);
+  if (!parsed.success) return { error: t("errors.invalid_input") };
+  try {
+    const { actor, shopId } = await requireShopWrite();
+    if (!(await guardRentalWrite(shopId, actor.id))) {
+      return { error: t("errors.rate_limited") };
+    }
+    const result = await new ConvertRentalWaitlistUseCase(
+      container.shopRepository,
+      container.rentalRepository,
+      container.customerRepository,
+    ).execute({
+      shopId,
+      waitlistId: parsed.data,
+      performedBy: actor.id,
+    });
+    await container.auditLogger.record({
+      actorUserId: actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.rentalWaitlistConverted,
+      targetType: "rental_waitlist",
+      targetId: result.waitlist.id,
+      shopId,
+      ip: await getClientIp(),
+      metadata: { bookingId: result.booking.id },
+    });
+    revalidatePath("/shop/rental");
+    revalidatePath("/shop/rental/bookings");
+    return { success: "saved" };
+  } catch (e) {
+    return { error: await rentalErrorMessage(e) };
+  }
+}
+
+/** Shop: cancel a waitlist entry. */
+export async function cancelRentalWaitlistAction(
+  waitlistId: string,
+): Promise<RentalActionState> {
+  const t = await getTranslations("rental");
+  const parsed = z.string().min(1).safeParse(waitlistId);
+  if (!parsed.success) return { error: t("errors.invalid_input") };
+  try {
+    const { actor, shopId } = await requireShopWrite();
+    if (!(await guardRentalWrite(shopId, actor.id))) {
+      return { error: t("errors.rate_limited") };
+    }
+    const entry = await new CancelRentalWaitlistUseCase(
+      container.shopRepository,
+      container.rentalRepository,
+    ).execute({ shopId, waitlistId: parsed.data });
+    await container.auditLogger.record({
+      actorUserId: actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.rentalWaitlistCancelled,
+      targetType: "rental_waitlist",
+      targetId: entry.id,
+      shopId,
+      ip: await getClientIp(),
+      metadata: { status: entry.status },
+    });
     revalidatePath("/shop/rental/bookings");
     return { success: "saved" };
   } catch (e) {

@@ -34,6 +34,10 @@ export interface UpdateShopSettingsInput {
   retailEnabled?: boolean;
   /** Rental (PS5 / hourly equipment) module shop toggle. */
   rentalEnabled?: boolean;
+  /** Public booking workflow: require shop approval. */
+  rentalBookingRequireApproval?: boolean;
+  /** Public booking deposit in satang (0 = none). */
+  rentalBookingDepositSatang?: number;
   /** Shop toggle for OTP verification on static member registration. Default false. */
   memberOtpEnabled?: boolean;
   /** Pause new static-QR member signups. */

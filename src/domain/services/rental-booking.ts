@@ -7,6 +7,12 @@ export const RENTAL_BOOKING_MAX_MINUTES = 480;
 export const RENTAL_BOOKING_MAX_ADVANCE_DAYS = 30;
 /** Cron reminder window: bookings starting within this many minutes get a heads-up. */
 export const RENTAL_BOOKING_REMINDER_WINDOW_MINUTES = 24 * 60;
+/** How long an unpaid public booking deposit holds the slot before expiry. */
+export const RENTAL_DEPOSIT_PAYMENT_WINDOW_MINUTES = 60;
+/** Statuses that reserve the calendar slot. */
+export const BLOCKING_BOOKING_STATUSES = ["pending", "booked"] as const;
+/** Waitlist entries still eligible for notification/conversion. */
+export const ACTIVE_WAITLIST_STATUSES = ["waiting", "notified"] as const;
 
 export interface BookingWindowInput {
   startsAt: string;
@@ -103,13 +109,75 @@ export function effectiveSessionEnd(
     : nowMs + session.minimumMinutesSnapshot * 60_000;
 }
 
-/** A customer may self-cancel only a still-`booked` slot that hasn't started. */
+/** A customer may self-cancel a still-pending/booked slot that hasn't started. */
 export function canCustomerCancelBooking(
   booking: { status: string; startsAt: string },
   now: Date,
 ): boolean {
   return (
-    booking.status === "booked" &&
+    (booking.status === "pending" || booking.status === "booked") &&
     Date.parse(booking.startsAt) > now.getTime()
   );
+}
+
+/** Whether a booking still needs the shop to approve it. */
+export function bookingNeedsApproval(booking: {
+  status: string;
+  approvalRequired: boolean;
+  confirmedAt: string | null;
+}): boolean {
+  return (
+    booking.status === "pending" &&
+    booking.approvalRequired &&
+    !booking.confirmedAt
+  );
+}
+
+/** Whether a booking still has an unpaid required deposit. */
+export function bookingNeedsDeposit(booking: {
+  status: string;
+  depositSatang: number;
+  depositStatus: string;
+}): boolean {
+  return (
+    booking.status === "pending" &&
+    booking.depositSatang > 0 &&
+    booking.depositStatus === "unpaid"
+  );
+}
+
+/** A pending hold expires when its deposit deadline passes or the slot starts. */
+export function shouldExpirePendingBooking(
+  booking: {
+    status: string;
+    startsAt: string;
+    paymentDueAt: string | null;
+  },
+  now: Date,
+): boolean {
+  if (booking.status !== "pending") return false;
+  const nowMs = now.getTime();
+  if (booking.paymentDueAt && Date.parse(booking.paymentDueAt) <= nowMs) {
+    return true;
+  }
+  return Date.parse(booking.startsAt) <= nowMs;
+}
+
+/** Whether a waitlist entry can still be notified / converted. */
+export function canUseWaitlistEntry(
+  entry: { status: string; endsAt: string },
+  now: Date,
+): boolean {
+  return (
+    (entry.status === "waiting" || entry.status === "notified") &&
+    Date.parse(entry.endsAt) > now.getTime()
+  );
+}
+
+/** A customer may self-cancel an active waitlist entry before its window ends. */
+export function canCustomerCancelWaitlist(
+  entry: { status: string; endsAt: string },
+  now: Date,
+): boolean {
+  return canUseWaitlistEntry(entry, now);
 }

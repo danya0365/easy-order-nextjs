@@ -5,6 +5,54 @@
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-22
+
+### Added
+- **คิวรอจอง + รอยืนยันจากร้าน + มัดจำ PromptPay QR (ต่อยอด PS5 booking รอบ 2)** —
+  หน้าจองลูกค้าเลือกช่องเวลาที่ไม่ว่างเพื่อ "เข้าคิวรอ" ได้ (ฝากชื่อ/เบอร์ ร้านเห็นคิวจองรอ
+  ที่ `/shop/rental/bookings` แจ้งลูกค้าแล้ว หรือแปลงเป็นการจองเมื่อช่วงเวลาว่าง) ·
+  ร้านตั้งนโยบายการจองล่วงหน้าในหน้าตั้งค่า: ต้องรอยืนยันจากร้าน และ/หรือเก็บมัดจำผ่าน
+  PromptPay QR (ลูกค้าเห็น QR + เดดไลน์ชำระ 60 นาที) · การจองที่รอชำระ/รอยืนยันกันช่วงเวลาไว้
+  และหมดอายุอัตโนมัติผ่าน cron เมื่อเลยกำหนดหรือถึงเวลาเริ่ม · ร้านกดยืนยัน/ปฏิเสธ/
+  ยืนยันรับมัดจำได้ และลูกค้าเห็นสถานะใน "การจองของฉัน" + คิวรอของฉัน.
+
+### Technical
+- migration `0047`: shop policy `rental_booking_require_approval` /
+  `rental_booking_deposit_satang`; booking workflow snapshot `approval_required`,
+  `confirmed_at`, `deposit_satang`, `deposit_status`, `deposit_paid_at`,
+  `deposit_payment_method`, `payment_due_at`; table `rental_waitlist_entries`
+  (status `waiting|notified|converted|cancelled|expired`, indexes).
+- domain: `pending|booked|seated|cancelled|rejected|expired|no_show`,
+  `RENTAL_DEPOSIT_PAYMENT_WINDOW_MINUTES`, `BLOCKING_BOOKING_STATUSES`,
+  `ACTIVE_WAITLIST_STATUSES`, helpers for approval/deposit/expiry/waitlist.
+- repository: blocking statuses include `pending`; `confirmBooking`,
+  `markBookingDepositPaid`, `listBookingsForExpiry`, `findSlotConflict`, waitlist
+  CRUD/list/expiry; reminders remain `booked` only.
+- use cases: `ConfirmRentalBookingUseCase`, `RejectRentalBookingUseCase`,
+  `MarkRentalBookingDepositPaidUseCase`, `ExpireRentalBookingsUseCase`,
+  `JoinRentalWaitlistUseCase`, `NotifyRentalWaitlistUseCase`,
+  `ConvertRentalWaitlistUseCase`, `CancelRentalWaitlistUseCase`,
+  `CancelCustomerRentalWaitlistUseCase`, `ExpireRentalWaitlistUseCase`,
+  `GetCustomerRentalDepositUseCase`; `CreateRentalBookingUseCase` applies shop
+  booking policy; `UpdateRentalModuleSettingsUseCase` handles approval/deposit.
+- actions: public booking returns pending/deposit + QR; `joinPublicRentalWaitlistAction`,
+  `cancelPublicRentalWaitlistAction`, `getPublicRentalDepositQrAction`; shop actions
+  `confirmRentalBookingAction`, `rejectRentalBookingAction`,
+  `markRentalBookingDepositPaidAction`, `notifyRentalWaitlistAction`,
+  `convertRentalWaitlistAction`, `cancelRentalWaitlistAction`; audit actions +
+  notification type `rental_waitlist_joined`.
+- cron job `rental-booking-expiry` (`CRON_RENTAL_EXPIRY`) expires overdue pending
+  bookings + stale waitlist entries.
+- UI: `RentalModuleForm` policy fields; `PublicRentalBookingForm` busy-slot
+  waitlist selection, pending/deposit success + QR; `CustomerRentalBookings`
+  deposit QR + waitlist list/cancel; `RentalBookingsManager` pending confirm/reject/
+  deposit-paid + waitlist notify/convert/cancel; i18n `rental` keys.
+- tests: `rental-workflow.integration.test.ts` (approval, deposit + expiry,
+  combined flow, waitlist notify/convert/cancel/expiry/tenant isolation) and public
+  action deposit QR + waitlist flow; `eslint.config.mjs` ignores `.cloudflare/**`.
+
+## [0.14.0] - 2026-12-22
+
 ### Added
 - **หน้าจองลูกค้าแบบ slot picker ผูกกับตารางว่าง** — วันที่ในตารางเครื่องว่างเปลี่ยนแล้ว
   อัปเดตทั้งตารางและฟอร์มทันทีผ่าน URL (`?date=`) · เลือกเวลาเริ่มจากช่องเวลา 30 นาทีที่

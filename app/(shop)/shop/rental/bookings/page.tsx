@@ -42,6 +42,7 @@ export default async function ShopRentalBookingsPage() {
       <RentalBookingsManager
         upcoming={data.upcoming}
         history={data.history}
+        waitlist={data.waitlist}
         resources={data.resources}
         today={creditDayOf(new Date(), "00:00")}
       />

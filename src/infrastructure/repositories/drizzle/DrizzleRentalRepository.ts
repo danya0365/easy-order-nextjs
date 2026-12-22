@@ -1,22 +1,46 @@
 import "server-only";
 
-import { and, asc, desc, eq, gt, gte, isNull, inArray, lt } from "drizzle-orm";
-import { effectiveSessionEnd } from "@/src/domain/services/rental-booking";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  gte,
+  isNull,
+  inArray,
+  lt,
+  lte,
+  isNotNull,
+  or,
+} from "drizzle-orm";
+import {
+  ACTIVE_WAITLIST_STATUSES,
+  BLOCKING_BOOKING_STATUSES,
+  effectiveSessionEnd,
+} from "@/src/domain/services/rental-booking";
 import { db, schema } from "@/src/infrastructure/db/client";
 import type {
   RentalBooking,
+  RentalBookingStatus,
   RentalBookingView,
   RentalResource,
   RentalSession,
   RentalSessionView,
+  RentalWaitlistEntry,
+  RentalWaitlistStatus,
+  RentalWaitlistView,
 } from "@/src/domain/entities";
 import type {
   CreateRentalBookingInput,
   CreateRentalResourceInput,
+  CreateWaitlistEntryInput,
   FinishRentalSessionInput,
   IRentalRepository,
   ListRentalBookingsOpts,
   ListRentalSessionsOpts,
+  ListWaitlistOpts,
+  SlotConflictKind,
   StartRentalSessionInput,
   UpdateRentalResourceInput,
 } from "@/src/application/repositories/IRentalRepository";
@@ -24,6 +48,7 @@ import type {
 type ResourceRow = typeof schema.rentalResources.$inferSelect;
 type SessionRow = typeof schema.rentalSessions.$inferSelect;
 type BookingRow = typeof schema.rentalBookings.$inferSelect;
+type WaitlistRow = typeof schema.rentalWaitlistEntries.$inferSelect;
 
 function toResource(r: ResourceRow): RentalResource {
   return {
@@ -83,9 +108,36 @@ function toBooking(r: BookingRow): RentalBooking {
     durationMinutes: r.durationMinutes,
     status: r.status,
     note: r.note ?? null,
+    approvalRequired: r.approvalRequired,
+    confirmedAt: r.confirmedAt ?? null,
+    depositSatang: r.depositSatang,
+    depositStatus: r.depositStatus,
+    depositPaidAt: r.depositPaidAt ?? null,
+    depositPaymentMethod: r.depositPaymentMethod ?? null,
+    paymentDueAt: r.paymentDueAt ?? null,
     sessionId: r.sessionId ?? null,
     createdBy: r.createdBy ?? null,
     updatedBy: r.updatedBy ?? null,
+    createdAt: r.createdAt,
+    updatedAt: r.updatedAt,
+  };
+}
+
+function toWaitlist(r: WaitlistRow): RentalWaitlistEntry {
+  return {
+    id: r.id,
+    shopId: r.shopId,
+    resourceId: r.resourceId,
+    customerId: r.customerId ?? null,
+    customerName: r.customerName,
+    customerPhone: r.customerPhone,
+    startsAt: r.startsAt,
+    endsAt: r.endsAt,
+    durationMinutes: r.durationMinutes,
+    status: r.status,
+    note: r.note ?? null,
+    notifiedAt: r.notifiedAt ?? null,
+    convertedBookingId: r.convertedBookingId ?? null,
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
   };
@@ -503,7 +555,9 @@ export class DrizzleRentalRepository implements IRentalRepository {
           and(
             eq(schema.rentalBookings.shopId, input.shopId),
             eq(schema.rentalBookings.resourceId, input.resourceId),
-            eq(schema.rentalBookings.status, "booked"),
+            inArray(schema.rentalBookings.status, [
+              ...BLOCKING_BOOKING_STATUSES,
+            ]),
             lt(schema.rentalBookings.startsAt, input.endsAt),
             gt(schema.rentalBookings.endsAt, input.startsAt),
           ),
@@ -544,8 +598,12 @@ export class DrizzleRentalRepository implements IRentalRepository {
           startsAt: input.startsAt,
           endsAt: input.endsAt,
           durationMinutes: input.durationMinutes,
-          status: "booked",
+          status: input.status ?? "booked",
           note: input.note ?? null,
+          approvalRequired: input.approvalRequired ?? false,
+          depositSatang: input.depositSatang ?? 0,
+          depositStatus: input.depositStatus ?? "none",
+          paymentDueAt: input.paymentDueAt ?? null,
           createdBy: input.createdBy ?? null,
         })
         .returning();
@@ -673,9 +731,10 @@ export class DrizzleRentalRepository implements IRentalRepository {
   async updateBookingStatus(
     shopId: string,
     id: string,
-    status: "cancelled" | "no_show",
-    opts: { updatedBy?: string | null } = {},
+    status: "cancelled" | "no_show" | "rejected" | "expired",
+    opts: { updatedBy?: string | null; allowedFrom?: RentalBookingStatus[] } = {},
   ): Promise<RentalBooking> {
+    const allowedFrom = opts.allowedFrom ?? ["booked"];
     const [r] = await db
       .update(schema.rentalBookings)
       .set({
@@ -687,7 +746,7 @@ export class DrizzleRentalRepository implements IRentalRepository {
         and(
           eq(schema.rentalBookings.shopId, shopId),
           eq(schema.rentalBookings.id, id),
-          eq(schema.rentalBookings.status, "booked"),
+          inArray(schema.rentalBookings.status, allowedFrom),
         ),
       )
       .returning();
@@ -722,5 +781,366 @@ export class DrizzleRentalRepository implements IRentalRepository {
       )
       .returning();
     return r ? toBooking(r) : null;
+  }
+
+  async confirmBooking(
+    shopId: string,
+    id: string,
+    opts: { performedBy?: string | null; now?: Date } = {},
+  ): Promise<RentalBooking> {
+    const nowISO = (opts.now ?? new Date()).toISOString();
+    return db.transaction(async (tx) => {
+      const [row] = await tx
+        .select()
+        .from(schema.rentalBookings)
+        .where(
+          and(
+            eq(schema.rentalBookings.shopId, shopId),
+            eq(schema.rentalBookings.id, id),
+          ),
+        )
+        .limit(1);
+      if (!row) throw new Error("ไม่พบการจอง");
+      if (row.status !== "pending") {
+        throw new Error("การจองนี้ถูกดำเนินการไปแล้ว");
+      }
+      if (row.confirmedAt) return toBooking(row);
+      const nextStatus =
+        row.depositStatus === "unpaid" ? "pending" : "booked";
+      const [updated] = await tx
+        .update(schema.rentalBookings)
+        .set({
+          confirmedAt: nowISO,
+          status: nextStatus,
+          updatedBy: opts.performedBy ?? null,
+          updatedAt: nowISO,
+        })
+        .where(
+          and(
+            eq(schema.rentalBookings.shopId, shopId),
+            eq(schema.rentalBookings.id, id),
+            eq(schema.rentalBookings.status, "pending"),
+            isNull(schema.rentalBookings.confirmedAt),
+          ),
+        )
+        .returning();
+      if (!updated) throw new Error("การจองนี้ถูกดำเนินการไปแล้ว");
+      return toBooking(updated);
+    });
+  }
+
+  async markBookingDepositPaid(
+    shopId: string,
+    id: string,
+    opts: {
+      method: "promptpay_qr" | "cash";
+      performedBy?: string | null;
+      now?: Date;
+    },
+  ): Promise<RentalBooking> {
+    const nowISO = (opts.now ?? new Date()).toISOString();
+    return db.transaction(async (tx) => {
+      const [row] = await tx
+        .select()
+        .from(schema.rentalBookings)
+        .where(
+          and(
+            eq(schema.rentalBookings.shopId, shopId),
+            eq(schema.rentalBookings.id, id),
+          ),
+        )
+        .limit(1);
+      if (!row) throw new Error("ไม่พบการจอง");
+      if (row.status !== "pending" || row.depositStatus !== "unpaid") {
+        throw new Error("การจองนี้ถูกดำเนินการไปแล้ว");
+      }
+      const nextStatus =
+        !row.approvalRequired || row.confirmedAt ? "booked" : "pending";
+      const [updated] = await tx
+        .update(schema.rentalBookings)
+        .set({
+          depositStatus: "paid",
+          depositPaidAt: nowISO,
+          depositPaymentMethod: opts.method,
+          paymentDueAt: null,
+          status: nextStatus,
+          updatedBy: opts.performedBy ?? null,
+          updatedAt: nowISO,
+        })
+        .where(
+          and(
+            eq(schema.rentalBookings.shopId, shopId),
+            eq(schema.rentalBookings.id, id),
+            eq(schema.rentalBookings.status, "pending"),
+            eq(schema.rentalBookings.depositStatus, "unpaid"),
+          ),
+        )
+        .returning();
+      if (!updated) throw new Error("การจองนี้ถูกดำเนินการไปแล้ว");
+      return toBooking(updated);
+    });
+  }
+
+  async listBookingsForExpiry(nowISO: string): Promise<RentalBookingView[]> {
+    const rows = await db
+      .select({
+        booking: schema.rentalBookings,
+        resourceName: schema.rentalResources.name,
+        resourceKind: schema.rentalResources.kind,
+      })
+      .from(schema.rentalBookings)
+      .innerJoin(
+        schema.rentalResources,
+        eq(schema.rentalBookings.resourceId, schema.rentalResources.id),
+      )
+      .where(
+        and(
+          eq(schema.rentalBookings.status, "pending"),
+          or(
+            and(
+              isNotNull(schema.rentalBookings.paymentDueAt),
+              lte(schema.rentalBookings.paymentDueAt, nowISO),
+            ),
+            lte(schema.rentalBookings.startsAt, nowISO),
+          ),
+        ),
+      )
+      .orderBy(asc(schema.rentalBookings.startsAt))
+      .limit(500);
+    return rows.map((r) => ({
+      ...toBooking(r.booking),
+      resourceName: r.resourceName,
+      resourceKind: r.resourceKind,
+    }));
+  }
+
+  async findSlotConflict(input: {
+    shopId: string;
+    resourceId: string;
+    startsAt: string;
+    endsAt: string;
+    now?: Date;
+  }): Promise<SlotConflictKind | null> {
+    const startMs = Date.parse(input.startsAt);
+    const endMs = Date.parse(input.endsAt);
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return null;
+    const [overlappingBooking] = await db
+      .select({ id: schema.rentalBookings.id })
+      .from(schema.rentalBookings)
+      .where(
+        and(
+          eq(schema.rentalBookings.shopId, input.shopId),
+          eq(schema.rentalBookings.resourceId, input.resourceId),
+          inArray(schema.rentalBookings.status, [...BLOCKING_BOOKING_STATUSES]),
+          lt(schema.rentalBookings.startsAt, input.endsAt),
+          gt(schema.rentalBookings.endsAt, input.startsAt),
+        ),
+      )
+      .limit(1);
+    if (overlappingBooking) return "booking";
+
+    const [activeSession] = await db
+      .select()
+      .from(schema.rentalSessions)
+      .where(
+        and(
+          eq(schema.rentalSessions.shopId, input.shopId),
+          eq(schema.rentalSessions.resourceId, input.resourceId),
+          eq(schema.rentalSessions.status, "active"),
+        ),
+      )
+      .limit(1);
+    if (activeSession) {
+      const sessionStart = Date.parse(activeSession.startedAt);
+      const sessionEnd = effectiveSessionEnd(
+        activeSession,
+        input.now ?? new Date(),
+      );
+      if (sessionStart < endMs && startMs < sessionEnd) return "session";
+    }
+    return null;
+  }
+
+  // --- Waitlist ---
+
+  async createWaitlistEntry(
+    input: CreateWaitlistEntryInput,
+  ): Promise<RentalWaitlistEntry> {
+    return db.transaction(async (tx) => {
+      const [resource] = await tx
+        .select()
+        .from(schema.rentalResources)
+        .where(
+          and(
+            eq(schema.rentalResources.shopId, input.shopId),
+            eq(schema.rentalResources.id, input.resourceId),
+          ),
+        )
+        .limit(1);
+      if (!resource) throw new Error("ไม่พบเครื่องให้เช่า");
+      if (!resource.isActive) throw new Error("เครื่องนี้ปิดให้บริการอยู่");
+      const [row] = await tx
+        .insert(schema.rentalWaitlistEntries)
+        .values({
+          shopId: input.shopId,
+          resourceId: input.resourceId,
+          customerId: input.customerId ?? null,
+          customerName: input.customerName,
+          customerPhone: input.customerPhone,
+          startsAt: input.startsAt,
+          endsAt: input.endsAt,
+          durationMinutes: input.durationMinutes,
+          note: input.note ?? null,
+        })
+        .returning();
+      return toWaitlist(row);
+    });
+  }
+
+  async findWaitlistEntryById(
+    shopId: string,
+    id: string,
+  ): Promise<RentalWaitlistEntry | null> {
+    const r = await db.query.rentalWaitlistEntries.findFirst({
+      where: and(
+        eq(schema.rentalWaitlistEntries.shopId, shopId),
+        eq(schema.rentalWaitlistEntries.id, id),
+      ),
+    });
+    return r ? toWaitlist(r) : null;
+  }
+
+  async findActiveWaitlistDuplicate(
+    shopId: string,
+    resourceId: string,
+    customerPhone: string,
+    startsAt: string,
+  ): Promise<RentalWaitlistEntry | null> {
+    const r = await db.query.rentalWaitlistEntries.findFirst({
+      where: and(
+        eq(schema.rentalWaitlistEntries.shopId, shopId),
+        eq(schema.rentalWaitlistEntries.resourceId, resourceId),
+        eq(schema.rentalWaitlistEntries.customerPhone, customerPhone),
+        eq(schema.rentalWaitlistEntries.startsAt, startsAt),
+        inArray(schema.rentalWaitlistEntries.status, [
+          ...ACTIVE_WAITLIST_STATUSES,
+        ]),
+      ),
+    });
+    return r ? toWaitlist(r) : null;
+  }
+
+  private async listWaitlistViews(
+    where: ReturnType<typeof and>,
+    limit: number,
+  ): Promise<RentalWaitlistView[]> {
+    const rows = await db
+      .select({
+        entry: schema.rentalWaitlistEntries,
+        resourceName: schema.rentalResources.name,
+        resourceKind: schema.rentalResources.kind,
+      })
+      .from(schema.rentalWaitlistEntries)
+      .innerJoin(
+        schema.rentalResources,
+        eq(schema.rentalWaitlistEntries.resourceId, schema.rentalResources.id),
+      )
+      .where(where)
+      .orderBy(asc(schema.rentalWaitlistEntries.startsAt))
+      .limit(limit);
+    return rows.map((r) => ({
+      ...toWaitlist(r.entry),
+      resourceName: r.resourceName,
+      resourceKind: r.resourceKind,
+    }));
+  }
+
+  async listWaitlistByShop(
+    shopId: string,
+    opts: ListWaitlistOpts = {},
+  ): Promise<RentalWaitlistView[]> {
+    const limit = Math.min(500, Math.max(1, opts.limit ?? 200));
+    return this.listWaitlistViews(
+      and(
+        eq(schema.rentalWaitlistEntries.shopId, shopId),
+        ...(opts.statuses && opts.statuses.length > 0
+          ? [inArray(schema.rentalWaitlistEntries.status, opts.statuses)]
+          : []),
+      ),
+      limit,
+    );
+  }
+
+  async listWaitlistByCustomer(
+    shopId: string,
+    customerId: string,
+    opts: ListWaitlistOpts = {},
+  ): Promise<RentalWaitlistView[]> {
+    const limit = Math.min(500, Math.max(1, opts.limit ?? 100));
+    return this.listWaitlistViews(
+      and(
+        eq(schema.rentalWaitlistEntries.shopId, shopId),
+        eq(schema.rentalWaitlistEntries.customerId, customerId),
+        ...(opts.statuses && opts.statuses.length > 0
+          ? [inArray(schema.rentalWaitlistEntries.status, opts.statuses)]
+          : []),
+      ),
+      limit,
+    );
+  }
+
+  async updateWaitlistStatus(
+    shopId: string,
+    id: string,
+    status: RentalWaitlistStatus,
+    opts: {
+      notifiedAt?: string | null;
+      convertedBookingId?: string | null;
+      allowedFrom?: RentalWaitlistStatus[];
+    } = {},
+  ): Promise<RentalWaitlistEntry> {
+    const allowedFrom = opts.allowedFrom ?? [...ACTIVE_WAITLIST_STATUSES];
+    const [r] = await db
+      .update(schema.rentalWaitlistEntries)
+      .set({
+        status,
+        ...(opts.notifiedAt !== undefined
+          ? { notifiedAt: opts.notifiedAt }
+          : {}),
+        ...(opts.convertedBookingId !== undefined
+          ? { convertedBookingId: opts.convertedBookingId }
+          : {}),
+        updatedAt: new Date().toISOString(),
+      })
+      .where(
+        and(
+          eq(schema.rentalWaitlistEntries.shopId, shopId),
+          eq(schema.rentalWaitlistEntries.id, id),
+          inArray(schema.rentalWaitlistEntries.status, allowedFrom),
+        ),
+      )
+      .returning();
+    if (!r) {
+      const existing = await this.findWaitlistEntryById(shopId, id);
+      if (!existing) throw new Error("ไม่พบคิวรอ");
+      throw new Error("คิวรอนี้ถูกดำเนินการไปแล้ว");
+    }
+    return toWaitlist(r);
+  }
+
+  async expireWaitlistBefore(cutoffISO: string): Promise<number> {
+    const rows = await db
+      .update(schema.rentalWaitlistEntries)
+      .set({ status: "expired", updatedAt: new Date().toISOString() })
+      .where(
+        and(
+          inArray(schema.rentalWaitlistEntries.status, [
+            ...ACTIVE_WAITLIST_STATUSES,
+          ]),
+          lte(schema.rentalWaitlistEntries.endsAt, cutoffISO),
+        ),
+      )
+      .returning({ id: schema.rentalWaitlistEntries.id });
+    return rows.length;
   }
 }

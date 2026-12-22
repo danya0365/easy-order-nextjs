@@ -42,6 +42,8 @@ function toShop(r: Row): Shop {
     retailEnabled: r.retailEnabled,
     rentalAllowedByAdmin: r.rentalAllowedByAdmin,
     rentalEnabled: r.rentalEnabled,
+    rentalBookingRequireApproval: r.rentalBookingRequireApproval,
+    rentalBookingDepositSatang: r.rentalBookingDepositSatang,
     stampCardEnabled: r.stampCardEnabled,
     spendPointsEnabled: r.spendPointsEnabled,
     memberOtpEnabled: r.memberOtpEnabled,
@@ -144,6 +146,12 @@ export class DrizzleShopRepository implements IShopRepository {
           : {}),
         ...(input.rentalEnabled !== undefined
           ? { rentalEnabled: input.rentalEnabled }
+          : {}),
+        ...(input.rentalBookingRequireApproval !== undefined
+          ? { rentalBookingRequireApproval: input.rentalBookingRequireApproval }
+          : {}),
+        ...(input.rentalBookingDepositSatang !== undefined
+          ? { rentalBookingDepositSatang: input.rentalBookingDepositSatang }
           : {}),
         ...(input.stampCardEnabled !== undefined
           ? { stampCardEnabled: input.stampCardEnabled }

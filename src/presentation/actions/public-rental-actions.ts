@@ -6,9 +6,17 @@ import { z } from "zod";
 
 import { container } from "@/src/infrastructure/di/container";
 import { isRentalEffective } from "@/src/domain/services/rental-gates";
+import type {
+  RentalBookingStatus,
+  RentalDepositStatus,
+} from "@/src/domain/entities";
 import { CreateRentalBookingUseCase } from "@/src/application/use-cases/rental/CreateRentalBookingUseCase";
 import { CancelCustomerRentalBookingUseCase } from "@/src/application/use-cases/rental/CancelCustomerRentalBookingUseCase";
+import { JoinRentalWaitlistUseCase } from "@/src/application/use-cases/rental/JoinRentalWaitlistUseCase";
+import { CancelCustomerRentalWaitlistUseCase } from "@/src/application/use-cases/rental/CancelCustomerRentalWaitlistUseCase";
+import { GetCustomerRentalDepositUseCase } from "@/src/application/use-cases/rental/GetCustomerRentalDepositUseCase";
 import { LinkOrderCustomerDeviceUseCase } from "@/src/application/use-cases/member/LinkOrderCustomerDeviceUseCase";
+import { renderPromptPayQR } from "@/src/infrastructure/services/promptpay";
 import {
   getMemberToken,
   setMemberCookie,
@@ -30,11 +38,19 @@ export interface PublicRentalBookingState {
   error?: string;
   success?: boolean;
   booking?: {
+    id: string;
     resourceName: string;
     startsAt: string;
     endsAt: string;
     durationMinutes: number;
+    status: RentalBookingStatus;
+    approvalRequired: boolean;
+    depositSatang: number;
+    depositStatus: RentalDepositStatus;
+    paymentDueAt: string | null;
   };
+  /** PromptPay QR for an unpaid required deposit. */
+  qrDataUrl?: string;
   /** True when this device is now bound to the booking customer (can manage/cancel). */
   memberLinked?: boolean;
 }
@@ -42,6 +58,19 @@ export interface PublicRentalBookingState {
 export interface PublicRentalCancelState {
   error?: string;
   success?: boolean;
+}
+
+export interface PublicRentalWaitlistState {
+  error?: string;
+  success?: boolean;
+  waitlist?: {
+    id: string;
+    resourceName: string;
+    startsAt: string;
+    endsAt: string;
+    durationMinutes: number;
+  };
+  memberLinked?: boolean;
 }
 
 const publicBookingSchema = z.object({
@@ -114,6 +143,7 @@ export async function createPublicRentalBookingAction(
       note: p.note || null,
       createdBy: null,
       linkCustomer: true,
+      applyShopBookingPolicy: true,
     });
     const resource = await container.rentalRepository.findResourceById(
       shop.id,
@@ -139,10 +169,34 @@ export async function createPublicRentalBookingAction(
       /* ignore — linking is a convenience */
     }
 
+    let qrDataUrl: string | undefined;
+    if (
+      booking.depositStatus === "unpaid" &&
+      booking.depositSatang > 0 &&
+      shop.promptpayTarget
+    ) {
+      try {
+        qrDataUrl = await renderPromptPayQR(
+          shop.promptpayTarget,
+          booking.depositSatang,
+        );
+      } catch {
+        /* QR rendering is best-effort; the customer can retry from their bookings */
+      }
+    }
+
+    const pendingHint =
+      booking.status === "pending"
+        ? booking.approvalRequired && booking.depositStatus === "unpaid"
+          ? " · รอยืนยัน + รอมัดจำ"
+          : booking.approvalRequired
+            ? " · รอยืนยัน"
+            : " · รอมัดจำ"
+        : "";
     await container.notificationService.notifyShopOwner(shop.id, {
       type: "rental_booking_created",
-      title: `มีการจองใหม่: ${resource?.name ?? "เครื่องให้เช่า"}`,
-      body: `${booking.customerName} โทร ${booking.customerPhone} · ${formatDateTime(booking.startsAt)}–${formatTime(booking.endsAt)} (${booking.durationMinutes} นาที)`,
+      title: `มีการจองใหม่${booking.status === "pending" ? " (รอดำเนินการ)" : ""}: ${resource?.name ?? "เครื่องให้เช่า"}`,
+      body: `${booking.customerName} โทร ${booking.customerPhone} · ${formatDateTime(booking.startsAt)}–${formatTime(booking.endsAt)} (${booking.durationMinutes} นาที)${pendingHint}`,
       linkUrl: "/shop/rental/bookings",
     });
 
@@ -168,10 +222,129 @@ export async function createPublicRentalBookingAction(
       success: true,
       memberLinked,
       booking: {
+        id: booking.id,
         resourceName: resource?.name ?? "",
         startsAt: booking.startsAt,
         endsAt: booking.endsAt,
         durationMinutes: booking.durationMinutes,
+        status: booking.status,
+        approvalRequired: booking.approvalRequired,
+        depositSatang: booking.depositSatang,
+        depositStatus: booking.depositStatus,
+        paymentDueAt: booking.paymentDueAt,
+      },
+      qrDataUrl,
+    };
+  } catch (e) {
+    return { error: await publicBookingErrorMessage(e) };
+  }
+}
+
+const publicWaitlistSchema = publicBookingSchema;
+
+export type PublicRentalWaitlistInput = z.infer<typeof publicWaitlistSchema>;
+
+/**
+ * Public (no login): join the waitlist for a busy slot. Shop is resolved from
+ * the slug, resource must belong to that shop, and the request is rate-limited.
+ */
+export async function joinPublicRentalWaitlistAction(
+  input: PublicRentalWaitlistInput,
+): Promise<PublicRentalWaitlistState> {
+  const t = await getTranslations("rental");
+  const parsed = publicWaitlistSchema.safeParse(input);
+  if (!parsed.success) return { error: t("errors.invalid_input") };
+  const p = parsed.data;
+  const startsAt = bangkokLocalToIso(`${p.date}T${p.time}`);
+  if (!startsAt) return { error: t("errors.invalid_input") };
+  if (!isValidThaiPhone(p.customerPhone)) {
+    return { error: t("errors.invalid_input") };
+  }
+  try {
+    const shop = await container.shopRepository.findBySlug(p.slug);
+    if (!shop) return { error: t("errors.not_found") };
+    if (!isRentalEffective(shop)) {
+      return { error: t("errors.rental_disabled") };
+    }
+    const ip = await getClientIp();
+    const rl = await container.rateLimitRepository.hit(
+      `public_rental_waitlist:${shop.id}:${ip}`,
+      10,
+      10 * 60 * 1000,
+    );
+    if (!rl.allowed) return { error: t("errors.rate_limited") };
+
+    const normalizedPhone = normalizePhone(p.customerPhone);
+    const entry = await new JoinRentalWaitlistUseCase(
+      container.shopRepository,
+      container.rentalRepository,
+      container.customerRepository,
+    ).execute({
+      shopId: shop.id,
+      resourceId: p.resourceId,
+      customerName: p.customerName,
+      customerPhone: normalizedPhone,
+      startsAt,
+      durationMinutes: p.durationMinutes,
+      note: p.note || null,
+      linkCustomer: true,
+    });
+    const resource = await container.rentalRepository.findResourceById(
+      shop.id,
+      entry.resourceId,
+    );
+
+    let memberLinked = false;
+    try {
+      const link = await new LinkOrderCustomerDeviceUseCase(
+        container.customerDeviceRepository,
+      ).execute({
+        shopId: shop.id,
+        mode: "auto",
+        customerId: entry.customerId ?? null,
+        consent: false,
+        currentToken: await getMemberToken(p.slug),
+      });
+      if (link) await setMemberCookie(p.slug, link.token);
+      memberLinked = !!entry.customerId;
+    } catch {
+      /* ignore — linking is a convenience */
+    }
+
+    await container.notificationService.notifyShopOwner(shop.id, {
+      type: "rental_waitlist_joined",
+      title: `มีคิวจองรอใหม่: ${resource?.name ?? "เครื่องให้เช่า"}`,
+      body: `${entry.customerName} โทร ${entry.customerPhone} · ${formatDateTime(entry.startsAt)}–${formatTime(entry.endsAt)} (${entry.durationMinutes} นาที)`,
+      linkUrl: "/shop/rental/bookings",
+    });
+
+    await container.auditLogger.record({
+      actorUserId: null,
+      actorRole: null,
+      action: AUDIT_ACTIONS.rentalWaitlistJoined,
+      targetType: "rental_waitlist",
+      targetId: entry.id,
+      shopId: shop.id,
+      ip,
+      metadata: {
+        public: true,
+        resourceId: entry.resourceId,
+        startsAt: entry.startsAt,
+        endsAt: entry.endsAt,
+        durationMinutes: entry.durationMinutes,
+      },
+    });
+    revalidatePath(`/s/${p.slug}/rental`);
+    revalidatePath("/shop/rental/bookings");
+    return {
+      success: true,
+      memberLinked,
+      waitlist: {
+        id: entry.id,
+        resourceName: resource?.name ?? "",
+        startsAt: entry.startsAt,
+        endsAt: entry.endsAt,
+        durationMinutes: entry.durationMinutes,
       },
     };
   } catch (e) {
@@ -237,6 +410,119 @@ export async function cancelPublicRentalBookingAction(input: {
     revalidatePath(`/s/${p.slug}/rental`);
     revalidatePath("/shop/rental/bookings");
     return { success: true };
+  } catch (e) {
+    return { error: await publicBookingErrorMessage(e) };
+  }
+}
+
+const publicWaitlistCancelSchema = z.object({
+  slug: z.string().min(1).max(120),
+  waitlistId: z.string().min(1),
+});
+
+/** Public (no login): cancel own waitlist entry (member cookie identity). */
+export async function cancelPublicRentalWaitlistAction(input: {
+  slug: string;
+  waitlistId: string;
+}): Promise<PublicRentalCancelState> {
+  const t = await getTranslations("rental");
+  const parsed = publicWaitlistCancelSchema.safeParse(input);
+  if (!parsed.success) return { error: t("errors.invalid_input") };
+  const p = parsed.data;
+  try {
+    const shop = await container.shopRepository.findBySlug(p.slug);
+    if (!shop) return { error: t("errors.not_found") };
+    if (!isRentalEffective(shop)) {
+      return { error: t("errors.rental_disabled") };
+    }
+    const ip = await getClientIp();
+    const rl = await container.rateLimitRepository.hit(
+      `public_rental_waitlist_cancel:${shop.id}:${ip}`,
+      20,
+      10 * 60 * 1000,
+    );
+    if (!rl.allowed) return { error: t("errors.rate_limited") };
+
+    const token = await getMemberToken(p.slug);
+    const entry = await new CancelCustomerRentalWaitlistUseCase(
+      container.shopRepository,
+      container.customerDeviceRepository,
+      container.rentalRepository,
+    ).execute({
+      slug: p.slug,
+      token,
+      waitlistId: p.waitlistId,
+    });
+    await container.auditLogger.record({
+      actorUserId: null,
+      actorRole: null,
+      action: AUDIT_ACTIONS.rentalWaitlistCancelled,
+      targetType: "rental_waitlist",
+      targetId: entry.id,
+      shopId: shop.id,
+      ip,
+      metadata: { public: true, resourceId: entry.resourceId, startsAt: entry.startsAt },
+    });
+    revalidatePath(`/s/${p.slug}/rental`);
+    revalidatePath("/shop/rental/bookings");
+    return { success: true };
+  } catch (e) {
+    return { error: await publicBookingErrorMessage(e) };
+  }
+}
+
+/** Public (member cookie): fetch the PromptPay QR for an unpaid booking deposit. */
+export async function getPublicRentalDepositQrAction(input: {
+  slug: string;
+  bookingId: string;
+}): Promise<{
+  qrDataUrl?: string;
+  depositSatang?: number;
+  paymentDueAt?: string | null;
+  error?: string;
+}> {
+  const t = await getTranslations("rental");
+  const parsed = z
+    .object({ slug: z.string().min(1).max(120), bookingId: z.string().min(1) })
+    .safeParse(input);
+  if (!parsed.success) return { error: t("errors.invalid_input") };
+  const p = parsed.data;
+  try {
+    const shop = await container.shopRepository.findBySlug(p.slug);
+    if (!shop) return { error: t("errors.not_found") };
+    if (!isRentalEffective(shop)) {
+      return { error: t("errors.rental_disabled") };
+    }
+    const ip = await getClientIp();
+    const rl = await container.rateLimitRepository.hit(
+      `public_rental_deposit_qr:${shop.id}:${ip}`,
+      30,
+      10 * 60 * 1000,
+    );
+    if (!rl.allowed) return { error: t("errors.rate_limited") };
+
+    const { shop: resolvedShop, booking } =
+      await new GetCustomerRentalDepositUseCase(
+        container.shopRepository,
+        container.customerDeviceRepository,
+        container.rentalRepository,
+      ).execute({
+        slug: p.slug,
+        token: await getMemberToken(p.slug),
+        bookingId: p.bookingId,
+      });
+    if (!resolvedShop.promptpayTarget) {
+      return { error: t("errors.promptpay_unavailable") };
+    }
+    const qrDataUrl = await renderPromptPayQR(
+      resolvedShop.promptpayTarget,
+      booking.depositSatang,
+    );
+    return {
+      qrDataUrl,
+      depositSatang: booking.depositSatang,
+      paymentDueAt: booking.paymentDueAt,
+    };
   } catch (e) {
     return { error: await publicBookingErrorMessage(e) };
   }

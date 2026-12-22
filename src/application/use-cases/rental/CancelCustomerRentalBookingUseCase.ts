@@ -50,7 +50,7 @@ export class CancelCustomerRentalBookingUseCase {
         shop.id,
         booking.id,
         "cancelled",
-        { updatedBy: null },
+        { updatedBy: null, allowedFrom: ["pending", "booked"] },
       );
     } catch (e) {
       const message = e instanceof Error ? e.message : "";

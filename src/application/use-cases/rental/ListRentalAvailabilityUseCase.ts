@@ -50,7 +50,7 @@ export class ListRentalAvailabilityUseCase {
       this.rental.listBookingsByShop(shop.id, {
         fromISO: dayStartISO,
         toISO: dayEndISO,
-        statuses: ["booked"],
+        statuses: ["pending", "booked"],
         limit: 500,
       }),
       this.rental.listActiveSessions(shop.id),
