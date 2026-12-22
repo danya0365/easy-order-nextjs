@@ -5,6 +5,15 @@
 
 ## [Unreleased]
 
+### Added
+- **พิมพ์เอกสาร: คิดราคา + ชำระเงิน (Phase 2)** — ตั้งอัตราค่าพิมพ์ต่อร้านที่ `/shop/print/settings`
+  (ขาวดำ/สีต่อหน้า, ค่ากระดาษ A3/A5/Letter, ส่วนลดพิมพ์สองหน้า, ราคาขั้นต่ำ) · ลูกค้าเห็น quote
+  ก่อนยืนยันสร้างงาน (นับหน้าจาก PDF/รูปอัตโนมัติ หรือระบุเองถ้าอ่านไม่ได้) เลือกชำระเงินสดที่เคาน์เตอร์ /
+  PromptPay QR / ลงบัญชีเครดิตสมาชิก · พนักงานสร้างงาน walk-in ได้ที่ `/shop/print` · แก้จำนวนหน้าก่อนพิมพ์
+  (audit `print_page_count_adjusted`) · ยืนยันรับชำระเงินแล้วสร้าง/ผูก order `sale_type='print'`
+  (`line_kind='print'`, metadata snapshot) แบบ idempotent · ต้องชำระก่อนเริ่มพิมพ์ (`unpaid` guard) ·
+  งานที่ชำระผ่าน PromptPay แสดง QR ให้ลูกค้าสแกนในหน้า `/s/[slug]/print` และ `/print/jobs`.
+
 ### Fixed
 - **migration journal timestamp ordering** — normalize `when` ของ migration `0035`–`0039` ให้เรียงขึ้นและไม่ล้ำหน้า
   เพื่อให้ `drizzle-kit migrate` apply migration ใหม่บน DB เดิมได้ (เดิม `0035` ตั้ง `when` ล่วงหน้าไว้ ทำให้

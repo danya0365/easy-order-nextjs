@@ -76,7 +76,7 @@ export default async function ShopPrintJobsPage({
           {t("newJobLink")}
         </Link>
       </div>
-      <PrintJobsList jobs={data.jobs} />
+      <PrintJobsList jobs={data.jobs} slug={slug} />
     </main>
   );
 }

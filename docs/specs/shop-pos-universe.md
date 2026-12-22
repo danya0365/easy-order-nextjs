@@ -352,14 +352,14 @@ namespace ใหม่: `retail`, `rental`, `pos`, `shift` (เพิ่มใ�
 - [x] gate: `tsc` ผ่าน · `npm test` ผ่านทั้งหมด · `next build` ผ่าน · depcruise/stylelint ผ่าน · ไฟล์ใหม่ผ่าน ESLint (repo-wide ESLint ยังมี error เดิมในไฟล์อื่นนอกขอบเขต)
 
 ### Phase 2 — Print pricing + payment
-- [ ] migration `0040`: `print_pricing_rules`, `print_jobs.page_count/price_satang/payment_status/order_id/...`
-- [ ] domain: `print-pricing.ts` + unit tests (ทุกชุดสี/กระดาษ/หน้า-หลัง/ขั้นต่ำ)
-- [ ] page count estimator (PDF/รูป) + fallback ให้ลูกค้าระบุ/พนักงานแก้
-- [ ] use-cases quote + paid + walk-in + adjust + actions + i18n
-- [ ] UI ตั้งราคา `/shop/print/settings`, ขยาย `/s/[slug]/print` (quote → จ่าย),
+- [x] migration `0040`: `print_pricing_rules`, `print_jobs.page_count/price_satang/payment_status/order_id/...`
+- [x] domain: `print-pricing.ts` + unit tests (ทุกชุดสี/กระดาษ/หน้า-หลัง/ขั้นต่ำ)
+- [x] page count estimator (PDF/รูป) + fallback ให้ลูกค้าระบุ/พนักงานแก้
+- [x] use-cases quote + paid + walk-in + adjust + actions + i18n
+- [x] UI ตั้งราคา `/shop/print/settings`, ขยาย `/s/[slug]/print` (quote → จ่าย),
       `/shop/print` (ยืนยันชำระ/แก้จำนวนหน้า)
-- [ ] สร้าง order `sale_type='print'` เมื่อชำระแล้ว + integration test
-- [ ] gate เขียว
+- [x] สร้าง order `sale_type='print'` เมื่อชำระแล้ว + integration test
+- [x] gate เขียว
 
 ### Phase 3 — PS5 rental
 - [ ] migration `0041`: `rental_resources`, `rental_sessions`, gate `shops.rental_*`

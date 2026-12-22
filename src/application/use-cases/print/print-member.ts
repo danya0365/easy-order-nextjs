@@ -1,6 +1,8 @@
 import type { IShopRepository } from "@/src/application/repositories/IShopRepository";
 import type { ICustomerDeviceRepository } from "@/src/application/repositories/ICustomerDeviceRepository";
+import type { IPrintJobRepository } from "@/src/application/repositories/IPrintJobRepository";
 import type { Customer, Shop } from "@/src/domain/entities";
+import { genTrackCode } from "@/src/domain/services/print-job";
 import { isPrintEffective } from "@/src/domain/services/print-gates";
 
 export type PrintErrorCode =
@@ -16,7 +18,12 @@ export type PrintErrorCode =
   | "forbidden"
   | "invalid_transition"
   | "rate_limited"
-  | "code_failed";
+  | "code_failed"
+  | "unpaid"
+  | "already_paid"
+  | "page_count_required"
+  | "tab_denied"
+  | "promptpay_unavailable";
 
 export class PrintServiceError extends Error {
   constructor(
@@ -49,4 +56,16 @@ export async function resolvePrintMember(
   }
   if (device.customer.blockedAt) throw new PrintServiceError("blocked");
   return { shop, customer: device.customer };
+}
+
+/** Generate a tracking code not already used by any job (retries on collision). */
+export async function generateUniquePrintCode(
+  jobs: IPrintJobRepository,
+): Promise<string> {
+  for (let i = 0; i < 10; i++) {
+    const code = genTrackCode();
+    const existing = await jobs.findByCodeWithFiles(code);
+    if (!existing) return code;
+  }
+  throw new PrintServiceError("code_failed");
 }

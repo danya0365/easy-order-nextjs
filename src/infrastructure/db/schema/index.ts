@@ -44,5 +44,6 @@ export * from "./credit";
 export * from "./customer-credit";
 export * from "./print-jobs";
 export * from "./print-files";
+export * from "./print-pricing";
 export * from "./products";
 export * from "./inventory";

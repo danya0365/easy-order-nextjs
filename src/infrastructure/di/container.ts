@@ -42,8 +42,10 @@ import { DrizzleLoyaltyPointsRewardRepository } from "@/src/infrastructure/repos
 import { DrizzleShopPromotionRepository } from "@/src/infrastructure/repositories/drizzle/DrizzleShopPromotionRepository";
 import { DrizzlePrintJobRepository } from "@/src/infrastructure/repositories/drizzle/DrizzlePrintJobRepository";
 import { DrizzlePrintFileRepository } from "@/src/infrastructure/repositories/drizzle/DrizzlePrintFileRepository";
+import { DrizzlePrintPricingRepository } from "@/src/infrastructure/repositories/drizzle/DrizzlePrintPricingRepository";
 import type { IPrintJobRepository } from "@/src/application/repositories/IPrintJobRepository";
 import type { IPrintFileRepository } from "@/src/application/repositories/IPrintFileRepository";
+import type { IPrintPricingRepository } from "@/src/application/repositories/IPrintPricingRepository";
 import { DrizzleProductRepository } from "@/src/infrastructure/repositories/drizzle/DrizzleProductRepository";
 import { DrizzleInventoryRepository } from "@/src/infrastructure/repositories/drizzle/DrizzleInventoryRepository";
 import type { IProductRepository } from "@/src/application/repositories/IProductRepository";
@@ -162,6 +164,8 @@ class Container extends GenericContainer {
     new DrizzlePrintJobRepository();
   readonly printFileRepository: IPrintFileRepository =
     new DrizzlePrintFileRepository();
+  readonly printPricingRepository: IPrintPricingRepository =
+    new DrizzlePrintPricingRepository();
   readonly productRepository: IProductRepository =
     new DrizzleProductRepository();
   readonly inventoryRepository: IInventoryRepository =

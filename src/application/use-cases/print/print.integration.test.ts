@@ -13,6 +13,7 @@ import { GetPrintJobByCodeUseCase } from "./GetPrintJobByCodeUseCase";
 import { ListShopPrintJobsUseCase } from "./ListShopPrintJobsUseCase";
 import { UpdatePrintJobStatusUseCase } from "./UpdatePrintJobStatusUseCase";
 import { GetPrintFileUseCase } from "./GetPrintFileUseCase";
+import { MarkPrintJobPaidUseCase } from "./MarkPrintJobPaidUseCase";
 import { PrintServiceError } from "./print-member";
 import { ResolveStaticJoinGateUseCase } from "@/src/application/use-cases/member/ResolveStaticJoinGateUseCase";
 
@@ -326,6 +327,7 @@ describe("print service", () => {
       colorMode: "bw",
       paperSize: "A4",
       sided: "single",
+      pageCount: 1,
       files: [
         {
           storageKey: t.storageKey,
@@ -348,6 +350,22 @@ describe("print service", () => {
       () => update.execute({ jobId: job.id, shopId: shop.id, status: "ready" }),
       (e: unknown) => e instanceof PrintServiceError && e.code === "invalid_transition",
     );
+    // Pay-before-print: unpaid jobs cannot start printing.
+    await assert.rejects(
+      () => update.execute({ jobId: job.id, shopId: shop.id, status: "printing" }),
+      (e: unknown) => e instanceof PrintServiceError && e.code === "unpaid",
+    );
+    await new MarkPrintJobPaidUseCase(
+      container.shopRepository,
+      container.printJobRepository,
+      container.orderRepository,
+      container.printPricingRepository,
+    ).execute({
+      shopId: shop.id,
+      jobId: job.id,
+      paymentMethod: "cash",
+      performedBy: null,
+    });
     await update.execute({ jobId: job.id, shopId: shop.id, status: "printing" });
     await update.execute({ jobId: job.id, shopId: shop.id, status: "ready" });
     const done = await update.execute({

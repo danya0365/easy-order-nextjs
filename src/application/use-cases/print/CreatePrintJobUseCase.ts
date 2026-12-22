@@ -2,20 +2,36 @@ import type { IShopRepository } from "@/src/application/repositories/IShopReposi
 import type { ICustomerDeviceRepository } from "@/src/application/repositories/ICustomerDeviceRepository";
 import type { IPrintJobRepository } from "@/src/application/repositories/IPrintJobRepository";
 import type { IPrintFileRepository } from "@/src/application/repositories/IPrintFileRepository";
+import type { IPrintPricingRepository } from "@/src/application/repositories/IPrintPricingRepository";
+import type { ISlipStorage } from "@/src/application/services/ISlipStorage";
+import type { ICustomerCreditRepository } from "@/src/application/repositories/ICustomerCreditRepository";
 import type {
   PrintColorMode,
   PrintJobWithFiles,
   PrintPaperSize,
+  PrintPaymentMethod,
   PrintSided,
 } from "@/src/domain/entities";
-import { clampCopies, genTrackCode } from "@/src/domain/services/print-job";
+import { clampCopies } from "@/src/domain/services/print-job";
+import {
+  calculatePrintPrice,
+  DEFAULT_PRINT_PRICING,
+  PRINT_MAX_PAGES,
+} from "@/src/domain/services/print-pricing";
+import { tabDecision } from "@/src/domain/services/credit-tab";
 import {
   PRINT_MAX_FILES,
   PRINT_MAX_FILE_BYTES,
   belongsToPrintOwner,
   isAllowedPrintContentType,
 } from "@/src/application/services/print-media";
-import { PrintServiceError, resolvePrintMember } from "./print-member";
+import { EstimatePrintPagesUseCase } from "./EstimatePrintPagesUseCase";
+import { resolvePrintPricingRule } from "./SetPrintPricingUseCase";
+import {
+  generateUniquePrintCode,
+  PrintServiceError,
+  resolvePrintMember,
+} from "./print-member";
 
 export interface CreatePrintJobFileInput {
   storageKey: string;
@@ -34,12 +50,17 @@ export interface CreatePrintJobUseCaseInput {
   paperSize: PrintPaperSize;
   sided: PrintSided;
   note?: string | null;
+  /** Customer-confirmed page count (omitted = estimate from files). */
+  pageCount?: number | null;
+  /** How the customer will pay (default cash at counter). */
+  paymentMethod?: PrintPaymentMethod;
   files: CreatePrintJobFileInput[];
 }
 
 const COLOR_MODES = ["color", "bw"] as const;
 const PAPER_SIZES = ["A4", "A3", "A5", "letter"] as const;
 const SIDED_OPTIONS = ["single", "double"] as const;
+const PAYMENT_METHODS = ["promptpay_qr", "cash", "tab"] as const;
 
 /** Create a print job for a bound member and attach its verified upload keys. */
 export class CreatePrintJobUseCase {
@@ -48,6 +69,12 @@ export class CreatePrintJobUseCase {
     private readonly devices: ICustomerDeviceRepository,
     private readonly jobs: IPrintJobRepository,
     private readonly files: IPrintFileRepository,
+    /** Optional: per-shop pricing rules (omitted = built-in defaults). */
+    private readonly pricing?: IPrintPricingRepository,
+    /** Optional: storage for PDF page estimation. */
+    private readonly storage?: ISlipStorage,
+    /** Optional: customer credit ("tab") pre-check. */
+    private readonly credit?: ICustomerCreditRepository,
   ) {}
 
   async execute(input: CreatePrintJobUseCaseInput): Promise<PrintJobWithFiles> {
@@ -72,6 +99,13 @@ export class CreatePrintJobUseCase {
     }
     if (!(SIDED_OPTIONS as readonly string[]).includes(input.sided)) {
       throw new PrintServiceError("invalid_input");
+    }
+    const paymentMethod: PrintPaymentMethod = input.paymentMethod ?? "cash";
+    if (!(PAYMENT_METHODS as readonly string[]).includes(paymentMethod)) {
+      throw new PrintServiceError("invalid_input");
+    }
+    if (paymentMethod === "promptpay_qr" && !shop.promptpayTarget) {
+      throw new PrintServiceError("promptpay_unavailable");
     }
     const note = input.note?.trim() || null;
     if (note && note.length > 300) {
@@ -114,18 +148,73 @@ export class CreatePrintJobUseCase {
       throw new PrintServiceError("invalid_input");
     }
 
-    const code = await this.uniqueCode();
+    let pageCount = 0;
+    if (input.pageCount !== undefined && input.pageCount !== null) {
+      if (
+        !Number.isInteger(input.pageCount) ||
+        input.pageCount < 1 ||
+        input.pageCount > PRINT_MAX_PAGES
+      ) {
+        throw new PrintServiceError("invalid_input");
+      }
+      pageCount = input.pageCount;
+    } else if (this.storage) {
+      const estimate = await new EstimatePrintPagesUseCase(
+        this.storage,
+      ).execute(input.files);
+      pageCount = estimate.pageCount;
+    }
+
+    const copies = clampCopies(input.copies);
+    const rule = this.pricing
+      ? await resolvePrintPricingRule(this.pricing, shop.id)
+      : DEFAULT_PRINT_PRICING;
+    const quote = calculatePrintPrice(
+      {
+        pageCount,
+        copies,
+        colorMode: input.colorMode,
+        paperSize: input.paperSize,
+        sided: input.sided,
+      },
+      rule,
+    );
+
+    // "ลงบัญชี" requires an eligible credit account — reject before creating.
+    if (paymentMethod === "tab") {
+      if (!this.credit) throw new PrintServiceError("tab_denied");
+      const decisionNow = new Date();
+      const account = await this.credit.findAccount(shop.id, customer.id);
+      const bills = account
+        ? await this.credit.listOpenBills(shop.id, customer.id, decisionNow)
+        : [];
+      const decision = tabDecision({
+        account,
+        orderTotalSatang: quote.totalSatang,
+        hasOverdueBill: bills.some((b) => b.overdue),
+      });
+      if (!decision.allowed || !account) {
+        throw new PrintServiceError("tab_denied");
+      }
+    }
+
+    const now = new Date().toISOString();
+    const code = await generateUniquePrintCode(this.jobs);
     const job = await this.jobs.create({
       shopId: shop.id,
       customerId: customer.id,
       code,
       customerName,
       customerPhone,
-      copies: clampCopies(input.copies),
+      copies,
       colorMode: input.colorMode,
       paperSize: input.paperSize,
       sided: input.sided,
       note,
+      pageCount: quote.pageCount,
+      priceSatang: quote.totalSatang,
+      paymentMethod,
+      quoteLockedAt: now,
     });
 
     const attached = await this.files.createMany(
@@ -140,14 +229,5 @@ export class CreatePrintJobUseCase {
     );
 
     return { ...job, files: attached };
-  }
-
-  private async uniqueCode(): Promise<string> {
-    for (let i = 0; i < 10; i++) {
-      const code = genTrackCode();
-      const existing = await this.jobs.findByCodeWithFiles(code);
-      if (!existing) return code;
-    }
-    throw new PrintServiceError("code_failed");
   }
 }

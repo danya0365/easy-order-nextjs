@@ -40,6 +40,10 @@ export class UpdatePrintJobStatusUseCase {
     if (!canTransition(job.status, input.status)) {
       throw new PrintServiceError("invalid_transition");
     }
+    // Pay-before-print: a job can only enter printing once it is paid.
+    if (input.status === "printing" && job.paymentStatus !== "paid") {
+      throw new PrintServiceError("unpaid");
+    }
     return this.jobs.updateStatus(job.id, input.status);
   }
 }

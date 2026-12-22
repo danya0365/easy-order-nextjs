@@ -8,8 +8,10 @@ import { FileUp, Plus, Trash2 } from "lucide-react";
 
 import {
   createPrintJobAction,
+  previewPrintQuoteAction,
   requestPrintUploadUrlsAction,
 } from "@/src/presentation/actions/print-actions";
+import type { PreviewPrintQuoteResult } from "@/src/application/use-cases/print/PreviewPrintQuoteUseCase";
 import { Button } from "@/src/presentation/components/ui/Button";
 import { Input } from "@/src/presentation/components/ui/Input";
 import { Textarea } from "@/src/presentation/components/ui/Textarea";
@@ -17,6 +19,7 @@ import { FormField } from "@/src/presentation/components/ui/FormField";
 import { Card, CardHeader } from "@/src/presentation/components/ui/Card";
 import { useToast } from "@/src/presentation/components/ui/Toast";
 import { cn } from "@/src/presentation/components/ui/cn";
+import { satangToBaht } from "@/src/presentation/lib/money";
 
 const MAX_FILES = 20;
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
@@ -26,6 +29,22 @@ const ACCEPT =
 type ColorMode = "color" | "bw";
 type PaperSize = "A4" | "A3" | "A5" | "letter";
 type Sided = "single" | "double";
+type PaymentMethod = "cash" | "promptpay_qr" | "tab";
+
+interface UploadedFile {
+  storageKey: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+}
+
+interface CreatedJob {
+  code: string;
+  priceSatang: number;
+  paymentStatus: "unpaid" | "paid";
+  paymentMethod?: PaymentMethod;
+  qrDataUrl?: string;
+}
 
 const chipBase =
   "rounded-full border px-3.5 py-1.5 text-sm font-medium transition disabled:opacity-60";
@@ -50,6 +69,7 @@ export function PrintUploadForm({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [files, setFiles] = useState<File[]>([]);
+  const [uploaded, setUploaded] = useState<UploadedFile[] | null>(null);
   const [customerName, setCustomerName] = useState(defaultName);
   const [customerPhone, setCustomerPhone] = useState(defaultPhone);
   const [copies, setCopies] = useState(1);
@@ -57,10 +77,29 @@ export function PrintUploadForm({
   const [paperSize, setPaperSize] = useState<PaperSize>("A4");
   const [sided, setSided] = useState<Sided>("single");
   const [note, setNote] = useState("");
+  const [pageCountOverride, setPageCountOverride] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
+  const [quote, setQuote] = useState<PreviewPrintQuoteResult | null>(null);
+  const [quoteSpecKey, setQuoteSpecKey] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [successCode, setSuccessCode] = useState<string | null>(null);
+  const [created, setCreated] = useState<CreatedJob | null>(null);
+
+  const specKey = JSON.stringify({
+    files: files.map((f) => `${f.name}:${f.size}`),
+    copies,
+    colorMode,
+    paperSize,
+    sided,
+    pageCountOverride: pageCountOverride.trim(),
+  });
+  const quoteFresh = quote !== null && quoteSpecKey === specKey;
+
+  function invalidateQuote() {
+    setQuote(null);
+    setQuoteSpecKey(null);
+  }
 
   function addFiles(list: FileList | null) {
     if (!list) return;
@@ -76,55 +115,118 @@ export function PrintUploadForm({
         return [...prev, f];
       });
     }
+    setUploaded(null);
+    invalidateQuote();
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   function removeFile(index: number) {
     setFiles((prev) => prev.filter((_, i) => i !== index));
+    setUploaded(null);
+    invalidateQuote();
   }
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function ensureUploaded(): Promise<UploadedFile[]> {
+    if (uploaded) return uploaded;
+    const req = await requestPrintUploadUrlsAction({
+      slug,
+      files: files.map((f) => ({
+        fileName: f.name,
+        contentType: f.type || "application/octet-stream",
+        sizeBytes: f.size,
+      })),
+    });
+    if (req.error || !req.targets) {
+      throw new Error(req.error ?? t("errors.invalid_input"));
+    }
+
+    const total = req.targets.length;
+    for (let i = 0; i < total; i++) {
+      setProgress(t("uploading", { done: i + 1, total }));
+      const target = req.targets[i];
+      const file = files[i];
+      const res = await fetch(target.uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": target.contentType },
+        body: file,
+      });
+      if (!res.ok) {
+        throw new Error(t("errors.invalid_input"));
+      }
+    }
+    const result = req.targets.map((target, i) => ({
+      storageKey: target.storageKey,
+      fileName: target.fileName,
+      contentType: target.contentType,
+      sizeBytes: files[i].size,
+    }));
+    setUploaded(result);
+    return result;
+  }
+
+  function parsePageOverride(): number | null | "invalid" {
+    const raw = pageCountOverride.trim();
+    if (!raw) return null;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 1 || n > 10_000) return "invalid";
+    return n;
+  }
+
+  async function onPreviewQuote() {
     setError(null);
-    setSuccessCode(null);
     if (files.length === 0) {
       setError(t("selectFilesFirst"));
       return;
     }
+    const override = parsePageOverride();
+    if (override === "invalid") {
+      setError(t("errors.invalid_input"));
+      return;
+    }
     setPending(true);
     try {
-      // 1) Ask the server for upload targets (validates member + file specs).
-      const req = await requestPrintUploadUrlsAction({
+      const uploadedFiles = await ensureUploaded();
+      setProgress(t("quoteCalculating"));
+      const res = await previewPrintQuoteAction({
         slug,
-        files: files.map((f) => ({
-          fileName: f.name,
-          contentType: f.type || "application/octet-stream",
-          sizeBytes: f.size,
+        files: uploadedFiles.map((f) => ({
+          storageKey: f.storageKey,
+          contentType: f.contentType,
+          fileName: f.fileName,
+          sizeBytes: f.sizeBytes,
         })),
+        copies,
+        colorMode,
+        paperSize,
+        sided,
+        pageCount: override,
       });
-      if (req.error || !req.targets) {
-        throw new Error(req.error ?? t("errors.invalid_input"));
+      if (res.error || !res.result) {
+        throw new Error(res.error ?? t("errors.invalid_input"));
       }
+      setQuote(res.result);
+      setQuoteSpecKey(specKey);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : t("errors.invalid_input");
+      setError(message);
+      toast.error(message);
+    } finally {
+      setPending(false);
+      setProgress(null);
+    }
+  }
 
-      // 2) PUT files directly to storage (presigned or fallback route).
-      const total = req.targets.length;
-      for (let i = 0; i < total; i++) {
-        setProgress(t("uploading", { done: i + 1, total }));
-        const target = req.targets[i];
-        const file = files[i];
-        const res = await fetch(target.uploadUrl, {
-          method: "PUT",
-          headers: { "Content-Type": target.contentType },
-          body: file,
-        });
-        if (!res.ok) {
-          throw new Error(t("errors.invalid_input"));
-        }
-      }
-
-      // 3) Create the job with the verified storage keys.
+  async function onConfirmCreate() {
+    setError(null);
+    if (!quote || !quoteFresh || quote.pageCount < 1) {
+      setError(t("pageCountUnknown"));
+      return;
+    }
+    if (!uploaded) return;
+    setPending(true);
+    try {
       setProgress(t("creating"));
-      const created = await createPrintJobAction({
+      const res = await createPrintJobAction({
         slug,
         customerName: customerName.trim() || undefined,
         customerPhone: customerPhone.trim() || undefined,
@@ -133,18 +235,28 @@ export function PrintUploadForm({
         paperSize,
         sided,
         note: note.trim() || undefined,
-        files: req.targets.map((target, i) => ({
-          storageKey: target.storageKey,
-          fileName: target.fileName,
-          sizeBytes: files[i].size,
-          contentType: target.contentType,
+        pageCount: quote.pageCount,
+        paymentMethod,
+        files: uploaded.map((f) => ({
+          storageKey: f.storageKey,
+          fileName: f.fileName,
+          sizeBytes: f.sizeBytes,
+          contentType: f.contentType,
         })),
       });
-      if (created.error || !created.code) {
-        throw new Error(created.error ?? t("errors.invalid_input"));
+      if (res.error || !res.code) {
+        throw new Error(res.error ?? t("errors.invalid_input"));
       }
-      setSuccessCode(created.code);
+      setCreated({
+        code: res.code,
+        priceSatang: res.priceSatang ?? quote.quote.totalSatang,
+        paymentStatus: res.paymentStatus ?? "unpaid",
+        paymentMethod: res.paymentMethod ?? paymentMethod,
+        qrDataUrl: res.qrDataUrl,
+      });
       setFiles([]);
+      setUploaded(null);
+      invalidateQuote();
       toast.success(t("successTitle"));
       router.refresh();
     } catch (err) {
@@ -157,13 +269,43 @@ export function PrintUploadForm({
     }
   }
 
-  if (successCode) {
+  if (created) {
     return (
       <Card>
         <CardHeader title={t("successTitle")} />
         <p className="text-sm text-foreground">
-          {t("successDesc", { code: successCode })}
+          {created.paymentStatus === "paid"
+            ? t("successDesc", { code: created.code })
+            : t("successUnpaidDesc", {
+                code: created.code,
+                price: satangToBaht(created.priceSatang),
+              })}
         </p>
+        <p className="mt-2 text-sm font-semibold text-foreground">
+          {t("priceLabel")}: {satangToBaht(created.priceSatang)} {t("priceUnitBaht")}
+          {" · "}
+          {created.paymentStatus === "paid"
+            ? t("paymentStatusPaid")
+            : t("paymentStatusUnpaid")}
+        </p>
+        {created.qrDataUrl && (
+          <div className="mt-4 flex flex-col items-center gap-2 rounded-xl bg-muted-surface/60 p-4 text-center">
+            <p className="text-sm font-medium text-foreground">
+              {t("paymentQrTitle")}
+            </p>
+            {/* eslint-disable-next-line @next/next/no-img-element -- data URL QR generated per request */}
+            <img
+              src={created.qrDataUrl}
+              alt={t("paymentQrTitle")}
+              className="size-48 rounded-lg bg-white p-2"
+            />
+            <p className="text-xs text-muted">
+              {t("paymentQrHint", {
+                price: satangToBaht(created.priceSatang),
+              })}
+            </p>
+          </div>
+        )}
         <div className="mt-4 flex flex-wrap gap-2">
           <Link
             href={`/s/${slug}/print/jobs`}
@@ -171,7 +313,7 @@ export function PrintUploadForm({
           >
             {t("viewJobs")}
           </Link>
-          <Button variant="outline" onClick={() => setSuccessCode(null)}>
+          <Button variant="outline" onClick={() => setCreated(null)}>
             <Plus className="size-4" />
             {t("anotherJob")}
           </Button>
@@ -180,8 +322,18 @@ export function PrintUploadForm({
     );
   }
 
+  const paymentOptions: { value: PaymentMethod; label: string; hint: string }[] = [
+    { value: "cash", label: t("paymentCash"), hint: t("paymentCashHint") },
+    {
+      value: "promptpay_qr",
+      label: t("paymentPromptPay"),
+      hint: t("paymentPromptPayHint"),
+    },
+    { value: "tab", label: t("paymentTab"), hint: t("paymentTabHint") },
+  ];
+
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <Card>
         <CardHeader title={t("uploadTitle")} subtitle={t("uploadHint")} />
         <input
@@ -212,9 +364,16 @@ export function PrintUploadForm({
             </p>
             <ul className="mt-2 flex flex-col divide-y divide-border">
               {files.map((f, i) => (
-                <li key={`${f.name}-${i}`} className="flex items-center justify-between gap-2 py-2 text-sm">
-                  <span className="min-w-0 flex-1 truncate text-foreground">{f.name}</span>
-                  <span className="shrink-0 text-xs text-muted">{formatSize(f.size)}</span>
+                <li
+                  key={`${f.name}-${i}`}
+                  className="flex items-center justify-between gap-2 py-2 text-sm"
+                >
+                  <span className="min-w-0 flex-1 truncate text-foreground">
+                    {f.name}
+                  </span>
+                  <span className="shrink-0 text-xs text-muted">
+                    {formatSize(f.size)}
+                  </span>
                   <button
                     type="button"
                     onClick={() => removeFile(i)}
@@ -257,31 +416,73 @@ export function PrintUploadForm({
             </FormField>
           </div>
 
-          <FormField label={t("copiesLabel")} htmlFor="print-copies" hint={t("copiesHint")}>
-            <Input
-              id="print-copies"
-              type="number"
-              min={1}
-              max={999}
-              value={copies}
-              onChange={(e) => setCopies(Math.max(1, Math.min(999, Number(e.target.value) || 1)))}
-              disabled={pending}
-              className="w-28"
-            />
-          </FormField>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <FormField
+              label={t("copiesLabel")}
+              htmlFor="print-copies"
+              hint={t("copiesHint")}
+            >
+              <Input
+                id="print-copies"
+                type="number"
+                min={1}
+                max={999}
+                value={copies}
+                onChange={(e) => {
+                  setCopies(
+                    Math.max(1, Math.min(999, Number(e.target.value) || 1)),
+                  );
+                  invalidateQuote();
+                }}
+                disabled={pending}
+                className="w-28"
+              />
+            </FormField>
+            <FormField
+              label={t("pageCountLabel")}
+              htmlFor="print-page-count"
+              hint={t("pageCountHint")}
+            >
+              <Input
+                id="print-page-count"
+                type="number"
+                min={1}
+                max={10000}
+                value={pageCountOverride}
+                onChange={(e) => {
+                  setPageCountOverride(e.target.value);
+                  invalidateQuote();
+                }}
+                placeholder={
+                  quote?.detectedPageCount
+                    ? String(quote.detectedPageCount)
+                    : t("pageCountManual")
+                }
+                disabled={pending}
+                className="w-28"
+              />
+            </FormField>
+          </div>
 
           <div>
-            <p className="mb-1.5 text-sm font-medium text-foreground">{t("colorLabel")}</p>
+            <p className="mb-1.5 text-sm font-medium text-foreground">
+              {t("colorLabel")}
+            </p>
             <div className="flex flex-wrap gap-2">
-              {([
-                ["bw", t("bw")],
-                ["color", t("color")],
-              ] as const).map(([value, label]) => (
+              {(
+                [
+                  ["bw", t("bw")],
+                  ["color", t("color")],
+                ] as const
+              ).map(([value, label]) => (
                 <button
                   key={value}
                   type="button"
                   aria-pressed={colorMode === value}
-                  onClick={() => setColorMode(value)}
+                  onClick={() => {
+                    setColorMode(value);
+                    invalidateQuote();
+                  }}
                   disabled={pending}
                   className={cn(
                     chipBase,
@@ -297,14 +498,19 @@ export function PrintUploadForm({
           </div>
 
           <div>
-            <p className="mb-1.5 text-sm font-medium text-foreground">{t("paperLabel")}</p>
+            <p className="mb-1.5 text-sm font-medium text-foreground">
+              {t("paperLabel")}
+            </p>
             <div className="flex flex-wrap gap-2">
               {(["A4", "A3", "A5", "letter"] as const).map((size) => (
                 <button
                   key={size}
                   type="button"
                   aria-pressed={paperSize === size}
-                  onClick={() => setPaperSize(size)}
+                  onClick={() => {
+                    setPaperSize(size);
+                    invalidateQuote();
+                  }}
                   disabled={pending}
                   className={cn(
                     chipBase,
@@ -320,17 +526,24 @@ export function PrintUploadForm({
           </div>
 
           <div>
-            <p className="mb-1.5 text-sm font-medium text-foreground">{t("sidedLabel")}</p>
+            <p className="mb-1.5 text-sm font-medium text-foreground">
+              {t("sidedLabel")}
+            </p>
             <div className="flex flex-wrap gap-2">
-              {([
-                ["single", t("single")],
-                ["double", t("double")],
-              ] as const).map(([value, label]) => (
+              {(
+                [
+                  ["single", t("single")],
+                  ["double", t("double")],
+                ] as const
+              ).map(([value, label]) => (
                 <button
                   key={value}
                   type="button"
                   aria-pressed={sided === value}
-                  onClick={() => setSided(value)}
+                  onClick={() => {
+                    setSided(value);
+                    invalidateQuote();
+                  }}
                   disabled={pending}
                   className={cn(
                     chipBase,
@@ -359,15 +572,137 @@ export function PrintUploadForm({
         </div>
       </Card>
 
+      <Card>
+        <CardHeader title={t("quoteTitle")} />
+        {!quote ? (
+          <p className="text-sm text-muted">{t("quoteCalculating")}</p>
+        ) : (
+          <div className="flex flex-col gap-2 text-sm">
+            {quote.manualRequired && (
+              <p className="rounded-xl bg-warning-surface px-3 py-2 text-warning">
+                {t("pageCountUnknown")}
+              </p>
+            )}
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted">{t("pagesLabel")}</span>
+              <span className="font-medium text-foreground">
+                {quote.pageCount > 0
+                  ? quote.pageCount
+                  : t("pageCountManual")}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted">{t("quoteUnit", {
+                units: quote.quote.billableUnits,
+                rate: satangToBaht(quote.quote.ratePerPageSatang),
+              })}</span>
+              <span className="text-foreground">
+                {satangToBaht(quote.quote.baseSatang)}
+              </span>
+            </div>
+            {quote.quote.paperSurchargeSatang > 0 && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted">{t("quotePaper")}</span>
+                <span className="text-foreground">
+                  {satangToBaht(quote.quote.paperSurchargeSatang)}
+                </span>
+              </div>
+            )}
+            {quote.quote.doubleSidedDiscountSatang > 0 && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted">{t("quoteDiscount")}</span>
+                <span className="text-foreground">
+                  -{satangToBaht(quote.quote.doubleSidedDiscountSatang)}
+                </span>
+              </div>
+            )}
+            {quote.quote.minimumApplied && (
+              <p className="text-xs text-muted">{t("quoteMinimumApplied")}</p>
+            )}
+            <div className="mt-1 flex items-center justify-between gap-2 border-t border-border pt-2 text-base font-bold text-foreground">
+              <span>{t("quoteTotal")}</span>
+              <span>
+                {satangToBaht(quote.quote.totalSatang)} {t("priceUnitBaht")}
+              </span>
+            </div>
+            {!quoteFresh && (
+              <p className="text-xs text-muted">{t("quoteStale")}</p>
+            )}
+          </div>
+        )}
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-3"
+          loading={pending}
+          disabled={files.length === 0 || pending}
+          onClick={onPreviewQuote}
+        >
+          {t("quotePreview")}
+        </Button>
+      </Card>
+
+      {quoteFresh && quote && quote.pageCount > 0 && (
+        <Card>
+          <CardHeader title={t("paymentLabel")} />
+          <div className="flex flex-col gap-2">
+            {paymentOptions.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={paymentMethod === opt.value}
+                onClick={() => setPaymentMethod(opt.value)}
+                disabled={pending}
+                className={cn(
+                  "rounded-xl border px-3.5 py-2.5 text-left transition",
+                  paymentMethod === opt.value
+                    ? "border-brand-500 bg-brand-50"
+                    : "border-border bg-card hover:border-brand-300",
+                )}
+              >
+                <span className="block text-sm font-medium text-foreground">
+                  {opt.label}
+                </span>
+                <span className="mt-0.5 block text-xs text-muted">
+                  {opt.hint}
+                </span>
+              </button>
+            ))}
+          </div>
+        </Card>
+      )}
+
       {error && (
-        <p role="alert" className="rounded-xl bg-error-surface px-4 py-3 text-sm text-error">
+        <p
+          role="alert"
+          className="rounded-xl bg-error-surface px-4 py-3 text-sm text-error"
+        >
           {error}
         </p>
       )}
 
-      <Button type="submit" size="lg" fullWidth loading={pending} disabled={files.length === 0}>
-        {progress ?? t("submit")}
-      </Button>
-    </form>
+      {quoteFresh && quote && quote.pageCount > 0 ? (
+        <Button
+          type="button"
+          size="lg"
+          fullWidth
+          loading={pending}
+          onClick={onConfirmCreate}
+        >
+          {progress ?? t("confirmCreate")}
+        </Button>
+      ) : (
+        <Button
+          type="button"
+          size="lg"
+          fullWidth
+          loading={pending}
+          disabled={files.length === 0}
+          onClick={onPreviewQuote}
+        >
+          {progress ?? t("quotePreview")}
+        </Button>
+      )}
+    </div>
   );
 }

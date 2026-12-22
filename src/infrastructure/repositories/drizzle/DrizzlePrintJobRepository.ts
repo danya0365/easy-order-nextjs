@@ -7,10 +7,13 @@ import type {
   PrintJob,
   PrintJobStatus,
   PrintJobWithFiles,
+  PrintPaymentMethod,
+  PrintPaymentStatus,
 } from "@/src/domain/entities";
 import type {
   CreatePrintJobInput,
   IPrintJobRepository,
+  UpdatePrintQuoteInput,
 } from "@/src/application/repositories/IPrintJobRepository";
 
 type Row = typeof schema.printJobs.$inferSelect;
@@ -30,6 +33,13 @@ function toJob(r: Row): PrintJob {
     sided: r.sided,
     note: r.note ?? null,
     status: r.status,
+    pageCount: r.pageCount ?? 0,
+    priceSatang: r.priceSatang ?? 0,
+    paymentStatus: (r.paymentStatus ?? "unpaid") as PrintPaymentStatus,
+    paymentMethod: (r.paymentMethod ?? null) as PrintPaymentMethod | null,
+    orderId: r.orderId ?? null,
+    paidAt: r.paidAt ?? null,
+    quoteLockedAt: r.quoteLockedAt ?? null,
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
   };
@@ -83,6 +93,10 @@ export class DrizzlePrintJobRepository implements IPrintJobRepository {
         paperSize: input.paperSize,
         sided: input.sided,
         note: input.note ?? null,
+        pageCount: input.pageCount ?? 0,
+        priceSatang: input.priceSatang ?? 0,
+        paymentMethod: input.paymentMethod ?? null,
+        quoteLockedAt: input.quoteLockedAt ?? null,
       })
       .returning();
     return toJob(r);
@@ -151,5 +165,67 @@ export class DrizzlePrintJobRepository implements IPrintJobRepository {
       .returning();
     if (!r) throw new Error("ไม่พบงานพิมพ์");
     return toJob(r);
+  }
+
+  async updateQuote(
+    id: string,
+    input: UpdatePrintQuoteInput,
+  ): Promise<PrintJob> {
+    const [r] = await db
+      .update(schema.printJobs)
+      .set({
+        pageCount: input.pageCount,
+        priceSatang: input.priceSatang,
+        quoteLockedAt: input.quoteLockedAt,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(schema.printJobs.id, id))
+      .returning();
+    if (!r) throw new Error("ไม่พบงานพิมพ์");
+    return toJob(r);
+  }
+
+  async claimPayment(
+    id: string,
+    input: { paymentMethod: PrintPaymentMethod; paidAt: string },
+  ): Promise<PrintJob | null> {
+    const [r] = await db
+      .update(schema.printJobs)
+      .set({
+        paymentStatus: "paid",
+        paymentMethod: input.paymentMethod,
+        paidAt: input.paidAt,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(
+        and(
+          eq(schema.printJobs.id, id),
+          eq(schema.printJobs.paymentStatus, "unpaid"),
+        ),
+      )
+      .returning();
+    return r ? toJob(r) : null;
+  }
+
+  async attachOrder(id: string, orderId: string): Promise<PrintJob> {
+    const [r] = await db
+      .update(schema.printJobs)
+      .set({ orderId, updatedAt: new Date().toISOString() })
+      .where(eq(schema.printJobs.id, id))
+      .returning();
+    if (!r) throw new Error("ไม่พบงานพิมพ์");
+    return toJob(r);
+  }
+
+  async revertClaim(id: string): Promise<void> {
+    await db
+      .update(schema.printJobs)
+      .set({
+        paymentStatus: "unpaid",
+        paidAt: null,
+        orderId: null,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(schema.printJobs.id, id));
   }
 }

@@ -89,7 +89,7 @@ export default async function ShopPrintPage({
               {t("historyLink")}
             </Link>
           </div>
-          <PrintJobsList jobs={data.jobs.slice(0, 3)} />
+          <PrintJobsList jobs={data.jobs.slice(0, 3)} slug={slug} />
         </div>
       )}
     </main>

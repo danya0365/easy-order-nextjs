@@ -254,6 +254,8 @@ export type PrintJobStatus =
 export type PrintColorMode = "color" | "bw";
 export type PrintPaperSize = "A4" | "A3" | "A5" | "letter";
 export type PrintSided = "single" | "double";
+export type PrintPaymentStatus = "unpaid" | "paid";
+export type PrintPaymentMethod = "promptpay_qr" | "cash" | "tab";
 
 export interface PrintJob {
   id: string;
@@ -268,7 +270,31 @@ export interface PrintJob {
   sided: PrintSided;
   note: string | null;
   status: PrintJobStatus;
+  /** Estimated or customer/staff-confirmed page count per copy. */
+  pageCount: number;
+  /** Quoted price snapshot in satang (server-computed). */
+  priceSatang: number;
+  paymentStatus: PrintPaymentStatus;
+  paymentMethod: PrintPaymentMethod | null;
+  /** Order created/linked once the job is paid. */
+  orderId: string | null;
+  paidAt: string | null;
+  /** When the current quote was locked (creation or page-count adjust). */
+  quoteLockedAt: string | null;
   createdAt: string;
+  updatedAt: string;
+}
+
+/** Per-shop document printing rates (1 row per shop). */
+export interface PrintPricingRule {
+  shopId: string;
+  bwPriceSatangPerPage: number;
+  colorPriceSatangPerPage: number;
+  a3SurchargeSatang: number;
+  a5SurchargeSatang: number;
+  letterSurchargeSatang: number;
+  doubleSidedDiscountPercent: number;
+  minimumChargeSatang: number;
   updatedAt: string;
 }
 
