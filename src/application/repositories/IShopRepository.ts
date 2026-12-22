@@ -32,6 +32,8 @@ export interface UpdateShopSettingsInput {
   printEnabled?: boolean;
   /** Retail (drinks/snacks) module shop toggle. */
   retailEnabled?: boolean;
+  /** Rental (PS5 / hourly equipment) module shop toggle. */
+  rentalEnabled?: boolean;
   /** Shop toggle for OTP verification on static member registration. Default false. */
   memberOtpEnabled?: boolean;
   /** Pause new static-QR member signups. */
@@ -60,6 +62,8 @@ export interface IShopRepository {
   setPrintAllowedByAdmin(id: string, on: boolean): Promise<Shop>;
   /** Platform admin allow/deny the retail (drinks/snacks) module for a shop. */
   setRetailAllowedByAdmin(id: string, on: boolean): Promise<Shop>;
+  /** Platform admin allow/deny the rental (PS5 / hourly) module for a shop. */
+  setRentalAllowedByAdmin(id: string, on: boolean): Promise<Shop>;
   /** Returns the stored kiosk PIN hash (or null) — infra-only, for verification. */
   getKioskPinHash(id: string): Promise<string | null>;
   /** Static-QR join secret (lazily generated if missing). Infra-only, never public. */

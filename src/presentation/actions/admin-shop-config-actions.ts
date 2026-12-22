@@ -144,6 +144,34 @@ export async function setShopRetailAllowedAction(
   }
 }
 
+/** Admin per-shop switch: allow the rental (PS5 / hourly equipment) module for this shop. */
+export async function setShopRentalAllowedAction(
+  shopId: string,
+  allowed: boolean,
+): Promise<AdminConfigState> {
+  try {
+    const admin = await requireRole("platform_admin");
+    await container.shopRepository.setRentalAllowedByAdmin(shopId, allowed);
+    await container.auditLogger.record({
+      actorUserId: admin.id,
+      actorRole: admin.role,
+      action: AUDIT_ACTIONS.shopFeatureToggledByAdmin,
+      targetType: "shop",
+      targetId: shopId,
+      shopId,
+      ip: await getClientIp(),
+      metadata: { feature: "rental", allowed },
+    });
+    revalidatePath(`/admin/shops/${shopId}`);
+    revalidatePath("/shop/settings");
+    revalidatePath("/shop/rental");
+    revalidatePath("/shop/rental/resources");
+    return { success: "saved" };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}
+
 /** Admin per-shop switch: allow the document printing service for this shop. */
 export async function setShopPrintAllowedAction(
   shopId: string,

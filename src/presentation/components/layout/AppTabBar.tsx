@@ -9,6 +9,7 @@ import {
   Bell,
   Building2,
   ClipboardList,
+  Gamepad2,
   LayoutDashboard,
   LifeBuoy,
   MessageSquare,
@@ -57,6 +58,7 @@ type NavLabelKey =
   | "navLoyalty"
   | "navPrint"
   | "navProducts"
+  | "navRental"
   | "navSettings"
   | "navSecurity"
   | "navLoginLinks"
@@ -92,6 +94,7 @@ const NAVS = {
     { href: "/shop/kiosk", label: "navKiosk", icon: MonitorSmartphone },
     { href: "/shop/print", label: "navPrint", icon: Printer },
     { href: "/shop/products", label: "navProducts", icon: Package },
+    { href: "/shop/rental", label: "navRental", icon: Gamepad2 },
     { href: "/shop/loyalty", label: "navLoyalty", icon: Gift },
     { href: "/shop", label: "navDashboard", icon: LayoutDashboard },
     { href: "/shop/notifications", label: "navNotifications", icon: Bell },
@@ -166,6 +169,7 @@ export function AppTabBar({
   hideCreditNav = false,
   showPrint = false,
   showRetail = false,
+  showRental = false,
 }: {
   nav: keyof typeof NAVS;
   /** Hide the platform-admin settings link (kept for symmetry / future hinges). */
@@ -176,11 +180,14 @@ export function AppTabBar({
   showPrint?: boolean;
   /** Show the retail products link only when the retail module is effective. */
   showRetail?: boolean;
+  /** Show the rental board link only when the rental module is effective. */
+  showRental?: boolean;
 }) {
   const t = useTranslations("layout");
   let links: NavItem[] = NAVS[nav];
   if (!showPrint) links = links.filter((l) => l.href !== "/shop/print");
   if (!showRetail) links = links.filter((l) => l.href !== "/shop/products");
+  if (!showRental) links = links.filter((l) => l.href !== "/shop/rental");
   if (hideCreditNav) links = links.filter((l) => l.href !== "/shop/credit");
   if (hideAdminNav) links = links.filter((l) => l.href !== "/admin/settings");
   const pathname = usePathname();

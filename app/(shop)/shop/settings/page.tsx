@@ -17,6 +17,7 @@ import { LoyaltyModuleForm } from "@/src/presentation/components/loyalty/Loyalty
 import { PromotionsModuleForm } from "@/src/presentation/components/promotions/PromotionsModuleForm";
 import { PrintModuleForm } from "@/src/presentation/components/print-jobs/PrintModuleForm";
 import { RetailModuleForm } from "@/src/presentation/components/retail/RetailModuleForm";
+import { RentalModuleForm } from "@/src/presentation/components/rental/RentalModuleForm";
 import { SettingsTabs } from "@/src/presentation/components/settings/SettingsTabs";
 import { buildOrderAccessQr } from "@/src/infrastructure/request/order-qr";
 
@@ -29,6 +30,7 @@ export default async function ShopSettingsPage() {
   const tPromo = await getTranslations("promotions");
   const tPrint = await getTranslations("print");
   const tRetail = await getTranslations("retail");
+  const tRental = await getTranslations("rental");
   const shop = await container.shopRepository.findById(shopId);
   if (!shop) return null;
   const [
@@ -166,6 +168,16 @@ export default async function ShopSettingsPage() {
                 subtitle={tRetail("moduleSubtitle")}
               />
               <RetailModuleForm retailEnabled={shop.retailEnabled} />
+            </Card>
+          )}
+
+          {shop.rentalAllowedByAdmin && (
+            <Card>
+              <CardHeader
+                title={tRental("moduleTitle")}
+                subtitle={tRental("moduleSubtitle")}
+              />
+              <RentalModuleForm rentalEnabled={shop.rentalEnabled} />
             </Card>
           )}
 

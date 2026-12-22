@@ -59,6 +59,9 @@ export const shops = sqliteTable(
     // Retail (drinks/snacks) module gates. Effective = allowed && enabled.
     retailAllowedByAdmin: integer({ mode: "boolean" }).notNull().default(true),
     retailEnabled: integer({ mode: "boolean" }).notNull().default(false),
+    // Rental (PS5 / hourly equipment) module gates. Effective = allowed && enabled.
+    rentalAllowedByAdmin: integer({ mode: "boolean" }).notNull().default(true),
+    rentalEnabled: integer({ mode: "boolean" }).notNull().default(false),
     // Per-kind toggles (only meaningful when the module is effective).
     stampCardEnabled: integer({ mode: "boolean" }).notNull().default(false),
     spendPointsEnabled: integer({ mode: "boolean" }).notNull().default(false),

@@ -1,0 +1,451 @@
+import "server-only";
+
+import { and, asc, desc, eq, isNull, inArray } from "drizzle-orm";
+import { db, schema } from "@/src/infrastructure/db/client";
+import type {
+  RentalResource,
+  RentalSession,
+  RentalSessionView,
+} from "@/src/domain/entities";
+import type {
+  CreateRentalResourceInput,
+  FinishRentalSessionInput,
+  IRentalRepository,
+  ListRentalSessionsOpts,
+  StartRentalSessionInput,
+  UpdateRentalResourceInput,
+} from "@/src/application/repositories/IRentalRepository";
+
+type ResourceRow = typeof schema.rentalResources.$inferSelect;
+type SessionRow = typeof schema.rentalSessions.$inferSelect;
+
+function toResource(r: ResourceRow): RentalResource {
+  return {
+    id: r.id,
+    shopId: r.shopId,
+    name: r.name,
+    kind: r.kind,
+    hourlyRateSatang: r.hourlyRateSatang,
+    overtimeRateSatang: r.overtimeRateSatang ?? null,
+    billingUnitMinutes: r.billingUnitMinutes,
+    minimumMinutes: r.minimumMinutes,
+    graceMinutes: r.graceMinutes,
+    isActive: r.isActive,
+    sortOrder: r.sortOrder,
+    createdAt: r.createdAt,
+    updatedAt: r.updatedAt,
+  };
+}
+
+function toSession(r: SessionRow): RentalSession {
+  return {
+    id: r.id,
+    shopId: r.shopId,
+    resourceId: r.resourceId,
+    customerId: r.customerId ?? null,
+    customerName: r.customerName ?? null,
+    customerPhone: r.customerPhone ?? null,
+    status: r.status,
+    rateSnapshotSatang: r.rateSnapshotSatang,
+    overtimeRateSnapshotSatang: r.overtimeRateSnapshotSatang ?? null,
+    billingUnitMinutesSnapshot: r.billingUnitMinutesSnapshot,
+    minimumMinutesSnapshot: r.minimumMinutesSnapshot,
+    graceMinutesSnapshot: r.graceMinutesSnapshot,
+    plannedEndAt: r.plannedEndAt ?? null,
+    startedAt: r.startedAt,
+    endedAt: r.endedAt ?? null,
+    durationMinutes: r.durationMinutes ?? null,
+    chargeSatang: r.chargeSatang ?? null,
+    note: r.note ?? null,
+    orderId: r.orderId ?? null,
+    performedBy: r.performedBy ?? null,
+    createdAt: r.createdAt,
+    updatedAt: r.updatedAt,
+  };
+}
+
+function isUniqueViolation(e: unknown): boolean {
+  const message = e instanceof Error ? e.message : String(e);
+  return /UNIQUE constraint failed/i.test(message);
+}
+
+export class DrizzleRentalRepository implements IRentalRepository {
+  async createResource(
+    input: CreateRentalResourceInput,
+  ): Promise<RentalResource> {
+    const [r] = await db
+      .insert(schema.rentalResources)
+      .values({
+        shopId: input.shopId,
+        name: input.name,
+        kind: input.kind ?? "ps5",
+        hourlyRateSatang: input.hourlyRateSatang,
+        overtimeRateSatang: input.overtimeRateSatang ?? null,
+        billingUnitMinutes: input.billingUnitMinutes ?? 60,
+        minimumMinutes: input.minimumMinutes ?? 60,
+        graceMinutes: input.graceMinutes ?? 0,
+        sortOrder: input.sortOrder ?? 0,
+      })
+      .returning();
+    return toResource(r);
+  }
+
+  async updateResource(
+    shopId: string,
+    id: string,
+    patch: UpdateRentalResourceInput,
+  ): Promise<RentalResource> {
+    const [r] = await db
+      .update(schema.rentalResources)
+      .set({
+        ...(patch.name !== undefined ? { name: patch.name } : {}),
+        ...(patch.kind !== undefined ? { kind: patch.kind } : {}),
+        ...(patch.hourlyRateSatang !== undefined
+          ? { hourlyRateSatang: patch.hourlyRateSatang }
+          : {}),
+        ...(patch.overtimeRateSatang !== undefined
+          ? { overtimeRateSatang: patch.overtimeRateSatang }
+          : {}),
+        ...(patch.billingUnitMinutes !== undefined
+          ? { billingUnitMinutes: patch.billingUnitMinutes }
+          : {}),
+        ...(patch.minimumMinutes !== undefined
+          ? { minimumMinutes: patch.minimumMinutes }
+          : {}),
+        ...(patch.graceMinutes !== undefined
+          ? { graceMinutes: patch.graceMinutes }
+          : {}),
+        ...(patch.isActive !== undefined ? { isActive: patch.isActive } : {}),
+        ...(patch.sortOrder !== undefined ? { sortOrder: patch.sortOrder } : {}),
+        updatedAt: new Date().toISOString(),
+      })
+      .where(
+        and(
+          eq(schema.rentalResources.shopId, shopId),
+          eq(schema.rentalResources.id, id),
+        ),
+      )
+      .returning();
+    if (!r) throw new Error("ไม่พบเครื่องให้เช่า");
+    return toResource(r);
+  }
+
+  async findResourceById(
+    shopId: string,
+    id: string,
+  ): Promise<RentalResource | null> {
+    const r = await db.query.rentalResources.findFirst({
+      where: and(
+        eq(schema.rentalResources.shopId, shopId),
+        eq(schema.rentalResources.id, id),
+      ),
+    });
+    return r ? toResource(r) : null;
+  }
+
+  async listResourcesByShop(shopId: string): Promise<RentalResource[]> {
+    const rows = await db
+      .select()
+      .from(schema.rentalResources)
+      .where(eq(schema.rentalResources.shopId, shopId))
+      .orderBy(
+        asc(schema.rentalResources.sortOrder),
+        asc(schema.rentalResources.name),
+        asc(schema.rentalResources.id),
+      );
+    return rows.map(toResource);
+  }
+
+  async listActiveResources(shopId: string): Promise<RentalResource[]> {
+    const rows = await db
+      .select()
+      .from(schema.rentalResources)
+      .where(
+        and(
+          eq(schema.rentalResources.shopId, shopId),
+          eq(schema.rentalResources.isActive, true),
+        ),
+      )
+      .orderBy(
+        asc(schema.rentalResources.sortOrder),
+        asc(schema.rentalResources.name),
+        asc(schema.rentalResources.id),
+      );
+    return rows.map(toResource);
+  }
+
+  async startSession(input: StartRentalSessionInput): Promise<RentalSession> {
+    const now = input.now ?? new Date();
+    const startedAt = now.toISOString();
+    try {
+      return await db.transaction(async (tx) => {
+        const [resource] = await tx
+          .select()
+          .from(schema.rentalResources)
+          .where(
+            and(
+              eq(schema.rentalResources.shopId, input.shopId),
+              eq(schema.rentalResources.id, input.resourceId),
+            ),
+          )
+          .limit(1);
+        if (!resource) throw new Error("ไม่พบเครื่องให้เช่า");
+        if (!resource.isActive) throw new Error("เครื่องนี้ปิดให้บริการอยู่");
+
+        const [existing] = await tx
+          .select({ id: schema.rentalSessions.id })
+          .from(schema.rentalSessions)
+          .where(
+            and(
+              eq(schema.rentalSessions.shopId, input.shopId),
+              eq(schema.rentalSessions.resourceId, input.resourceId),
+              eq(schema.rentalSessions.status, "active"),
+            ),
+          )
+          .limit(1);
+        if (existing) throw new Error("เครื่องนี้กำลังถูกใช้งานอยู่");
+
+        const [row] = await tx
+          .insert(schema.rentalSessions)
+          .values({
+            shopId: input.shopId,
+            resourceId: resource.id,
+            customerId: input.customerId ?? null,
+            customerName: input.customerName ?? null,
+            customerPhone: input.customerPhone ?? null,
+            status: "active",
+            rateSnapshotSatang: resource.hourlyRateSatang,
+            overtimeRateSnapshotSatang: resource.overtimeRateSatang ?? null,
+            billingUnitMinutesSnapshot: resource.billingUnitMinutes,
+            minimumMinutesSnapshot: resource.minimumMinutes,
+            graceMinutesSnapshot: resource.graceMinutes,
+            plannedEndAt: input.plannedEndAt ?? null,
+            startedAt,
+            note: input.note ?? null,
+            performedBy: input.performedBy ?? null,
+          })
+          .returning();
+        return toSession(row);
+      });
+    } catch (e) {
+      if (isUniqueViolation(e)) throw new Error("เครื่องนี้กำลังถูกใช้งานอยู่");
+      throw e;
+    }
+  }
+
+  async findSessionById(
+    shopId: string,
+    id: string,
+  ): Promise<RentalSession | null> {
+    const r = await db.query.rentalSessions.findFirst({
+      where: and(
+        eq(schema.rentalSessions.shopId, shopId),
+        eq(schema.rentalSessions.id, id),
+      ),
+    });
+    return r ? toSession(r) : null;
+  }
+
+  private async listViews(
+    shopId: string,
+    where: ReturnType<typeof and>,
+    orderBy: ReturnType<typeof asc> | ReturnType<typeof desc>,
+    limit: number,
+  ): Promise<RentalSessionView[]> {
+    const rows = await db
+      .select({
+        session: schema.rentalSessions,
+        resourceName: schema.rentalResources.name,
+        resourceKind: schema.rentalResources.kind,
+      })
+      .from(schema.rentalSessions)
+      .innerJoin(
+        schema.rentalResources,
+        eq(schema.rentalSessions.resourceId, schema.rentalResources.id),
+      )
+      .where(where)
+      .orderBy(orderBy)
+      .limit(limit);
+    return rows.map((r) => ({
+      ...toSession(r.session),
+      resourceName: r.resourceName,
+      resourceKind: r.resourceKind,
+    }));
+  }
+
+  async listActiveSessions(shopId: string): Promise<RentalSessionView[]> {
+    return this.listViews(
+      shopId,
+      and(
+        eq(schema.rentalSessions.shopId, shopId),
+        eq(schema.rentalSessions.status, "active"),
+      ),
+      asc(schema.rentalSessions.startedAt),
+      200,
+    );
+  }
+
+  async listUnsettledSessions(shopId: string): Promise<RentalSessionView[]> {
+    return this.listViews(
+      shopId,
+      and(
+        eq(schema.rentalSessions.shopId, shopId),
+        eq(schema.rentalSessions.status, "ended"),
+        isNull(schema.rentalSessions.orderId),
+      ),
+      asc(schema.rentalSessions.endedAt),
+      200,
+    );
+  }
+
+  async listSessionsByShop(
+    shopId: string,
+    opts: ListRentalSessionsOpts = {},
+  ): Promise<RentalSessionView[]> {
+    const limit = Math.min(500, Math.max(1, opts.limit ?? 100));
+    return this.listViews(
+      shopId,
+      and(
+        eq(schema.rentalSessions.shopId, shopId),
+        ...(opts.status
+          ? [eq(schema.rentalSessions.status, opts.status)]
+          : []),
+        ...(opts.resourceId
+          ? [eq(schema.rentalSessions.resourceId, opts.resourceId)]
+          : []),
+      ),
+      desc(schema.rentalSessions.startedAt),
+      limit,
+    );
+  }
+
+  async updatePlannedEnd(
+    shopId: string,
+    id: string,
+    plannedEndAt: string,
+  ): Promise<RentalSession> {
+    const [r] = await db
+      .update(schema.rentalSessions)
+      .set({ plannedEndAt, updatedAt: new Date().toISOString() })
+      .where(
+        and(
+          eq(schema.rentalSessions.shopId, shopId),
+          eq(schema.rentalSessions.id, id),
+          eq(schema.rentalSessions.status, "active"),
+        ),
+      )
+      .returning();
+    if (!r) {
+      const existing = await this.findSessionById(shopId, id);
+      if (!existing) throw new Error("ไม่พบเซสชันเช่า");
+      throw new Error("ขยายเวลาได้เฉพาะเซสชันที่กำลังใช้งาน");
+    }
+    return toSession(r);
+  }
+
+  async finishSession(
+    shopId: string,
+    id: string,
+    input: FinishRentalSessionInput,
+  ): Promise<RentalSession> {
+    const [r] = await db
+      .update(schema.rentalSessions)
+      .set({
+        status: "ended",
+        endedAt: input.endedAt,
+        durationMinutes: input.durationMinutes,
+        chargeSatang: input.chargeSatang,
+        ...(input.performedBy !== undefined
+          ? { performedBy: input.performedBy }
+          : {}),
+        updatedAt: new Date().toISOString(),
+      })
+      .where(
+        and(
+          eq(schema.rentalSessions.shopId, shopId),
+          eq(schema.rentalSessions.id, id),
+          eq(schema.rentalSessions.status, "active"),
+        ),
+      )
+      .returning();
+    if (!r) {
+      const existing = await this.findSessionById(shopId, id);
+      if (!existing) throw new Error("ไม่พบเซสชันเช่า");
+      throw new Error("เซสชันนี้ไม่ได้กำลังใช้งาน");
+    }
+    return toSession(r);
+  }
+
+  async cancelSession(
+    shopId: string,
+    id: string,
+    opts: { endedAt?: string; performedBy?: string | null } = {},
+  ): Promise<RentalSession> {
+    const endedAt = opts.endedAt ?? new Date().toISOString();
+    const [r] = await db
+      .update(schema.rentalSessions)
+      .set({
+        status: "cancelled",
+        endedAt,
+        durationMinutes: 0,
+        chargeSatang: 0,
+        ...(opts.performedBy !== undefined
+          ? { performedBy: opts.performedBy }
+          : {}),
+        updatedAt: new Date().toISOString(),
+      })
+      .where(
+        and(
+          eq(schema.rentalSessions.shopId, shopId),
+          eq(schema.rentalSessions.id, id),
+          inArray(schema.rentalSessions.status, ["active", "ended"]),
+          isNull(schema.rentalSessions.orderId),
+        ),
+      )
+      .returning();
+    if (!r) {
+      const existing = await this.findSessionById(shopId, id);
+      if (!existing) throw new Error("ไม่พบเซสชันเช่า");
+      if (existing.orderId) throw new Error("เซสชันนี้ชำระเงินแล้ว");
+      throw new Error("ยกเลิกเซสชันนี้ไม่ได้");
+    }
+    return toSession(r);
+  }
+
+  async attachOrder(
+    shopId: string,
+    id: string,
+    orderId: string,
+  ): Promise<RentalSession | null> {
+    const [r] = await db
+      .update(schema.rentalSessions)
+      .set({ orderId, updatedAt: new Date().toISOString() })
+      .where(
+        and(
+          eq(schema.rentalSessions.shopId, shopId),
+          eq(schema.rentalSessions.id, id),
+          eq(schema.rentalSessions.status, "ended"),
+          isNull(schema.rentalSessions.orderId),
+        ),
+      )
+      .returning();
+    return r ? toSession(r) : null;
+  }
+
+  async detachOrder(
+    shopId: string,
+    id: string,
+    orderId: string,
+  ): Promise<void> {
+    await db
+      .update(schema.rentalSessions)
+      .set({ orderId: null, updatedAt: new Date().toISOString() })
+      .where(
+        and(
+          eq(schema.rentalSessions.shopId, shopId),
+          eq(schema.rentalSessions.id, id),
+          eq(schema.rentalSessions.orderId, orderId),
+        ),
+      );
+  }
+}

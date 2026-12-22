@@ -5,6 +5,31 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-22
+
+### Added
+- **ให้เช่า PS5 / อุปกรณ์รายชั่วโมง (Phase 3)** — โมดูลให้เช่าแบบจับเวลา: แอดมินอนุญาตต่อร้าน
+  (ค่าเริ่มต้นอนุญาต) แล้วเจ้าของร้านเปิด/ปิดเองในหน้าตั้งค่า · จัดการเครื่องและอัตราค่าเช่า
+  (ราคา/ชม., อัตราเกินเวลา, หน่วยคิดเงินเป็นบล็อก, เวลาขั้นต่ำ, เวลาเผื่อฟรี) ที่ `/shop/rental/resources` ·
+  กระดาน `/shop/rental` แสดงเครื่องว่าง/ใช้งานพร้อมเวลาที่ใช้และ countdown/แจ้งเกินเวลา ·
+  เปิดเซสชัน (เลือกเครื่อง/ลูกค้า/เวลาที่วางแผน), ขยายเวลา, หยุดเวลา (ใช้เวลาจาก server คิดค่าเช่า),
+  ยกเลิกก่อนชำระ (ไม่คิดเงิน) · เก็บเงินสด / PromptPay QR / ลงบัญชีเครดิต แล้วสร้าง order
+  `sale_type='rental'` (`line_kind='rental'`, metadata snapshot เครื่อง/เวลา/นาที/อัตรา) แบบ idempotent ·
+  กันเปิดเซสชันซ้อนบนเครื่องเดียวกันด้วย unique partial index + transaction · audit ทุก action.
+
+### Technical
+- schema migration `0041`: `rental_resources`, `rental_sessions` (unique partial index
+  `rental_sessions_active_resource_unique` where status='active'), `shops.rental_allowed_by_admin|rental_enabled`;
+  `RentalResource`/`RentalSession`/`RentalSessionView` entities; `isRentalEffective()` gate.
+- `domain/services/rental-billing.ts` — `quoteRentalCharge()` (ปัดขึ้นเป็นบล็อก, ขั้นต่ำ, grace หักเฉพาะ
+  ส่วนเกินก่อนปัดบล็อก, แยกช่วงปกติ/เกินเวลาตาม `plannedEndAt` และอัตราเกินเวลา) + `normalizeRentalResourceRule()`.
+- `IRentalRepository`/`DrizzleRentalRepository` (transactional start + atomic finish/cancel/attachOrder),
+  use-cases `application/use-cases/rental/*` (resource CRUD, start/extend/stop/cancel/settle, board/list,
+  module settings), `rental-actions.ts` (guard/rate-limit/audit; settle ผ่าน `sensitiveActionGuard`),
+  i18n `rental` namespace (client allowlist shop), admin `ShopRentalToggle`, nav `navRental` gated by module.
+- integration tests `rental.integration.test.ts` (gates, CRUD, double-start, extend, stop billing/grace/overtime,
+  cancel, settle cash/QR/tab + order metadata/idempotency/tenant scope) + unit tests `rental-billing.test.ts`.
+
 ## [0.6.0] - 2026-12-22
 
 ### Added

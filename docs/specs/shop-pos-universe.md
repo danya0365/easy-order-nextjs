@@ -26,9 +26,9 @@
 | Credit tab (วงเงิน/ledger/FIFO/aging/statement/mัดจำ) | ✅ |
 | Loyalty points, promotions, reviews, map, directory, analytics | ✅ |
 | Rider / delivery | ✅ |
-| Print service (upload, specs, queue, status) | ✅ แต่ **ยังไม่คิดราคา/ไม่เก็บเงิน** |
-| Retail / stock / barcode | ❌ ยังไม่มี |
-| PS5 rental / time billing | ❌ ยังไม่มี |
+| Print service (upload, specs, queue, pricing, payment) | ✅ |
+| Retail / stock / barcode | ✅ |
+| PS5 rental / time billing | ✅ |
 | Shift / ลิ้นชักเงิน / ปิดรอบวัน / split payment / refund | ❌ ยังไม่มี |
 
 ## หลักคิดที่ใช้ตัดสินดีไซน์
@@ -362,12 +362,12 @@ namespace ใหม่: `retail`, `rental`, `pos`, `shift` (เพิ่มใ�
 - [x] gate เขียว
 
 ### Phase 3 — PS5 rental
-- [ ] migration `0041`: `rental_resources`, `rental_sessions`, gate `shops.rental_*`
-- [ ] domain: `rental-billing.ts` + unit tests (ปัดบล็อก, ขั้นต่ำ, grace, เกินเวลา)
-- [ ] repo + use-cases start/extend/stop/cancel/settle + actions + i18n `rental`
-- [ ] UI `/shop/rental` (board + timer), `/shop/rental/resources`, toggle settings
-- [ ] settle → order `sale_type='rental'` + integration test
-- [ ] gate เขียว
+- [x] migration `0041`: `rental_resources`, `rental_sessions`, gate `shops.rental_*`
+- [x] domain: `rental-billing.ts` + unit tests (ปัดบล็อก, ขั้นต่ำ, grace, เกินเวลา)
+- [x] repo + use-cases start/extend/stop/cancel/settle + actions + i18n `rental`
+- [x] UI `/shop/rental` (board + timer), `/shop/rental/resources`, toggle settings
+- [x] settle → order `sale_type='rental'` + integration test
+- [x] gate เขียว
 
 ### Phase 4 — Unified POS + shift + report
 - [ ] migration `0042`: `pos_shifts`, `order_payments`, `order_refunds`, `orders.sale_type/shift_id`,

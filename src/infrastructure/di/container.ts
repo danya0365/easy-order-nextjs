@@ -50,6 +50,8 @@ import { DrizzleProductRepository } from "@/src/infrastructure/repositories/driz
 import { DrizzleInventoryRepository } from "@/src/infrastructure/repositories/drizzle/DrizzleInventoryRepository";
 import type { IProductRepository } from "@/src/application/repositories/IProductRepository";
 import type { IInventoryRepository } from "@/src/application/repositories/IInventoryRepository";
+import { DrizzleRentalRepository } from "@/src/infrastructure/repositories/drizzle/DrizzleRentalRepository";
+import type { IRentalRepository } from "@/src/application/repositories/IRentalRepository";
 
 import type { IShopRepository } from "@/src/application/repositories/IShopRepository";
 import type { IShopCategoryRepository } from "@/src/application/repositories/IShopCategoryRepository";
@@ -170,6 +172,7 @@ class Container extends GenericContainer {
     new DrizzleProductRepository();
   readonly inventoryRepository: IInventoryRepository =
     new DrizzleInventoryRepository();
+  readonly rentalRepository: IRentalRepository = new DrizzleRentalRepository();
   readonly memberSignupGuardRepository: IMemberSignupGuardRepository =
     new DrizzleMemberSignupGuardRepository();
   readonly adminLoginLinkRepository: IAdminLoginLinkRepository =

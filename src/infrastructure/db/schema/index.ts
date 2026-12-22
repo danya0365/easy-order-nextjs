@@ -47,3 +47,4 @@ export * from "./print-files";
 export * from "./print-pricing";
 export * from "./products";
 export * from "./inventory";
+export * from "./rental";

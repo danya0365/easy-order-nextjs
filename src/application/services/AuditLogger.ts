@@ -90,6 +90,14 @@ export const AUDIT_ACTIONS = {
   productCreated: "product_created",
   productUpdated: "product_updated",
   productStockAdjusted: "product_stock_adjusted",
+  rentalModuleUpdated: "rental_module_updated",
+  rentalResourceCreated: "rental_resource_created",
+  rentalResourceUpdated: "rental_resource_updated",
+  rentalSessionStarted: "rental_session_started",
+  rentalSessionExtended: "rental_session_extended",
+  rentalSessionStopped: "rental_session_stopped",
+  rentalSessionCancelled: "rental_session_cancelled",
+  rentalSessionSettled: "rental_session_settled",
 } as const;
 
 /**

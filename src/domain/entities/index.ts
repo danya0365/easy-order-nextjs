@@ -227,6 +227,10 @@ export interface Shop {
   retailAllowedByAdmin: boolean;
   /** Shop toggle for the retail module. Effective = allowed && enabled. */
   retailEnabled: boolean;
+  /** Platform admin allow-list for the rental (PS5 / hourly) module. */
+  rentalAllowedByAdmin: boolean;
+  /** Shop toggle for the rental module. Effective = allowed && enabled. */
+  rentalEnabled: boolean;
   /** Stamp-card kind toggle (requires effective module). */
   stampCardEnabled: boolean;
   /** Spend-points kind toggle (requires effective module). */
@@ -405,6 +409,69 @@ export interface InventoryMovement {
   performedBy: string | null;
   idempotencyKey: string;
   createdAt: string;
+}
+
+// --- Equipment rental (PS5 and other hourly rentals) ---
+
+export type RentalResourceKind = "ps5" | "other";
+export type RentalSessionStatus = "active" | "ended" | "cancelled";
+
+/** A rentable machine (PS5, console, table, ...) with its billing rule. */
+export interface RentalResource {
+  id: string;
+  shopId: string;
+  name: string;
+  kind: RentalResourceKind;
+  /** Normal hourly rate in satang. */
+  hourlyRateSatang: number;
+  /** Overtime hourly rate in satang; null = use the normal rate. */
+  overtimeRateSatang: number | null;
+  /** Billing block in minutes (charges round UP to a whole block). */
+  billingUnitMinutes: number;
+  /** Minimum chargeable duration in minutes. */
+  minimumMinutes: number;
+  /** Free overrun allowance in minutes (never waives the minimum). */
+  graceMinutes: number;
+  isActive: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One rental session. Billing rule is snapshotted at start. */
+export interface RentalSession {
+  id: string;
+  shopId: string;
+  resourceId: string;
+  /** Optional linked member (needed to settle on a credit tab). */
+  customerId: string | null;
+  customerName: string | null;
+  customerPhone: string | null;
+  status: RentalSessionStatus;
+  rateSnapshotSatang: number;
+  overtimeRateSnapshotSatang: number | null;
+  billingUnitMinutesSnapshot: number;
+  minimumMinutesSnapshot: number;
+  graceMinutesSnapshot: number;
+  plannedEndAt: string | null;
+  startedAt: string;
+  endedAt: string | null;
+  /** Billed/elapsed duration in minutes (computed on stop). */
+  durationMinutes: number | null;
+  /** Charge snapshot in satang (computed on stop). */
+  chargeSatang: number | null;
+  note: string | null;
+  /** Order created/linked when the session is settled. */
+  orderId: string | null;
+  performedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A session plus the resource name/kind for board/history rendering. */
+export interface RentalSessionView extends RentalSession {
+  resourceName: string;
+  resourceKind: RentalResourceKind;
 }
 
 // --- Ordering domain (menu + orders) ---
