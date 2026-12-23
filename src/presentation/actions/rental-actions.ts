@@ -638,6 +638,59 @@ export async function checkInRentalBookingAction(
   }
 }
 
+/** Attendant/owner: mark a due booking as a no-show so the machine can be reused. */
+export async function markRentalBookingNoShowAction(
+  bookingId: string,
+): Promise<RentalActionState> {
+  const t = await getTranslations("rental");
+  const parsed = z.string().min(1).safeParse(bookingId);
+  if (!parsed.success) return { error: t("errors.invalid_input") };
+  try {
+    const { actor, shopId } = await requireShopPermission("rental_manage");
+    if (!(await guardRentalWrite(shopId, actor.id))) {
+      return { error: t("errors.rate_limited") };
+    }
+    const existing = await container.rentalRepository.findBookingById(
+      shopId,
+      parsed.data,
+    );
+    if (!existing) return { error: t("errors.not_found") };
+    if (Date.parse(existing.startsAt) > Date.now()) {
+      return { error: t("errors.not_due") };
+    }
+    const booking = await new CancelRentalBookingUseCase(
+      container.shopRepository,
+      container.rentalRepository,
+      container.notificationService,
+    ).execute({
+      shopId,
+      bookingId: parsed.data,
+      status: "no_show",
+      performedBy: actor.id,
+    });
+    await container.auditLogger.record({
+      actorUserId: actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.rentalBookingNoShow,
+      targetType: "rental_booking",
+      targetId: booking.id,
+      shopId,
+      ip: await getClientIp(),
+      metadata: {
+        resourceId: booking.resourceId,
+        startsAt: booking.startsAt,
+        status: booking.status,
+      },
+    });
+    revalidatePath("/shop/rental");
+    revalidatePath("/shop/rental/bookings");
+    revalidatePath("/rental/attendant");
+    return { success: "saved" };
+  } catch (e) {
+    return { error: await rentalErrorMessage(e) };
+  }
+}
+
 /** Shop: cancel a booking or mark it as a no-show. */
 export async function cancelRentalBookingAction(
   bookingId: string,

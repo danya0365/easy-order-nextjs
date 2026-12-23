@@ -93,15 +93,20 @@ async function auditItems(shopId: string) {
     .items;
 }
 
-async function seedBookedBooking(shopId: string, resourceId: string) {
+async function seedBookedBooking(
+  shopId: string,
+  resourceId: string,
+  startsOffsetMs = 0,
+) {
   const now = new Date();
+  const starts = new Date(now.getTime() + startsOffsetMs);
   return container.rentalRepository.createBooking({
     shopId,
     resourceId,
     customerName: "ลูกค้าจองล่วงหน้า",
     customerPhone: "0812345678",
-    startsAt: now.toISOString(),
-    endsAt: new Date(now.getTime() + 60 * 60_000).toISOString(),
+    startsAt: starts.toISOString(),
+    endsAt: new Date(starts.getTime() + 60 * 60_000).toISOString(),
     durationMinutes: 60,
     status: "booked",
     now,
@@ -280,4 +285,74 @@ test("rental actions: shop_owner can still check in a booking", async () => {
   const res = await actions.checkInRentalBookingAction(booking.id);
   assert.equal(res.error, undefined, res.error);
   assert.ok(res.sessionId);
+});
+
+test("rental actions: staff with rental_manage can mark no-show and reuse the machine", async () => {
+  const { shop, resource } = await setup("rental-act-noshow-staff");
+  const booking = await seedBookedBooking(shop.id, resource.id);
+  const staff = await seedStaff(shop.id, "noshow@staff.test", [
+    "rental_manage",
+  ]);
+  await loginAs(staff.id);
+
+  const res = await actions.markRentalBookingNoShowAction(booking.id);
+  assert.equal(res.error, undefined, res.error);
+
+  const after = await container.rentalRepository.findBookingById(
+    shop.id,
+    booking.id,
+  );
+  assert.equal(after?.status, "no_show");
+
+  const board = await new ListRentalBoardUseCase(
+    container.shopRepository,
+    container.rentalRepository,
+  ).execute(shop.id);
+  assert.equal(board.todayBookings.length, 0);
+
+  const walkIn = await actions.startRentalSessionAction({
+    resourceId: resource.id,
+    customerName: "ลูกค้าคนอื่น",
+  });
+  assert.equal(walkIn.error, undefined, walkIn.error);
+  assert.ok(walkIn.sessionId);
+
+  const audit = await auditItems(shop.id);
+  const row = audit.find((a) => a.action === AUDIT_ACTIONS.rentalBookingNoShow);
+  assert.equal(row?.actorUserId, staff.id);
+  assert.equal(row?.actorRole, "branch_staff");
+});
+
+test("rental actions: staff cannot mark a no-show before the booking starts", async () => {
+  const { shop, resource } = await setup("rental-act-noshow-future");
+  const booking = await seedBookedBooking(shop.id, resource.id, 2 * 60 * 60_000);
+  const staff = await seedStaff(shop.id, "noshow-future@staff.test", [
+    "rental_manage",
+  ]);
+  await loginAs(staff.id);
+
+  const res = await actions.markRentalBookingNoShowAction(booking.id);
+  assert.ok(res.error);
+  const still = await container.rentalRepository.findBookingById(
+    shop.id,
+    booking.id,
+  );
+  assert.equal(still?.status, "booked");
+});
+
+test("rental actions: branch_staff without rental_manage cannot mark a no-show", async () => {
+  const { shop, resource } = await setup("rental-act-noshow-noperm");
+  const booking = await seedBookedBooking(shop.id, resource.id);
+  const staff = await seedStaff(shop.id, "sellonly-noshow@staff.test", [
+    "pos_sell",
+  ]);
+  await loginAs(staff.id);
+
+  const res = await actions.markRentalBookingNoShowAction(booking.id);
+  assert.ok(res.error);
+  const still = await container.rentalRepository.findBookingById(
+    shop.id,
+    booking.id,
+  );
+  assert.equal(still?.status, "booked");
 });

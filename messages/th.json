@@ -3020,6 +3020,7 @@
       "promptpay_unavailable": "ร้านยังไม่ได้ตั้งค่า PromptPay",
       "invalid_transition": "ไม่สามารถทำรายการนี้ในสถานะปัจจุบันได้",
       "rate_limited": "ทำรายการบ่อยเกินไป กรุณารอสักครู่",
+      "not_due": "ยังไม่ถึงเวลาจอง — ยังบันทึกว่าไม่มาไม่ได้",
       "slot_taken": "ช่วงเวลานี้ถูกจองแล้ว กรุณาเลือกเวลาอื่น",
       "slot_unavailable": "เครื่องไม่ว่างในช่วงเวลานี้ กรุณาเลือกเวลาอื่น",
       "slot_available": "ช่วงเวลานี้ว่างอยู่ — จองได้ทันทีโดยไม่ต้องเข้าคิวรอ"
@@ -3208,6 +3209,10 @@
     "attendantBookingsEmpty": "วันนี้ไม่มีคิวจองล่วงหน้า",
     "bookingDueNow": "ถึงเวลาแล้ว",
     "bookingPendingOwnerHint": "รอเจ้าของร้านยืนยันก่อนจึงเช็คอินได้",
+    "bookingNoShowRelease": "ลูกค้าไม่มา / ปล่อยเครื่อง",
+    "machineBookingDue": "ถึงเวลาจองแล้ว {start}–{end}",
+    "machineBookingSoon": "มีคิวจอง {start}–{end}",
+    "startOverrideBookingConfirm": "เครื่องนี้มีคิวจอง {start}–{end} — ต้องการเริ่มเซสชันให้ลูกค้าคนอื่นหรือไม่?",
     "stopAndPay": "หยุด + เก็บเงิน",
     "stopOnly": "หยุดก่อน",
     "walkInCustomer": "ลูกค้าทั่วไป",

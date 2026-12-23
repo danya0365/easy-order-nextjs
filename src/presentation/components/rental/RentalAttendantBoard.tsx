@@ -12,6 +12,7 @@ import {
   Square,
   Sun,
   TimerReset,
+  UserX,
   Wallet,
   XCircle,
 } from "lucide-react";
@@ -24,6 +25,7 @@ import type {
 import {
   cancelRentalSessionAction,
   checkInRentalBookingAction,
+  markRentalBookingNoShowAction,
   stopRentalSessionAction,
 } from "@/src/presentation/actions/rental-actions";
 import { satangToBaht } from "@/src/presentation/lib/money";
@@ -73,6 +75,63 @@ function sessionToTarget(s: RentalSessionView): RentalSettleTarget {
     chargeSatang: s.chargeSatang ?? 0,
     customerId: s.customerId,
   };
+}
+
+const BOOKING_SOON_MS = 30 * 60_000;
+
+interface MachineBookingNotice {
+  booking: RentalBookingView;
+  due: boolean;
+}
+
+/**
+ * Earliest confirmed (`booked`) booking on a machine that is due now or starts
+ * within 30 minutes — used to warn/confirm before starting a walk-in session.
+ */
+function machineBookingNotice(
+  bookings: RentalBookingView[],
+  resourceId: string,
+  nowMs: number | null,
+): MachineBookingNotice | null {
+  if (nowMs === null) return null;
+  let hit: MachineBookingNotice | null = null;
+  for (const b of bookings) {
+    if (b.resourceId !== resourceId || b.status !== "booked") continue;
+    const startsMs = Date.parse(b.startsAt);
+    const endsMs = Date.parse(b.endsAt);
+    const due = startsMs <= nowMs && nowMs < endsMs;
+    const soon = startsMs > nowMs && startsMs - nowMs <= BOOKING_SOON_MS;
+    if (!due && !soon) continue;
+    if (!hit || startsMs < Date.parse(hit.booking.startsAt)) {
+      hit = { booking: b, due };
+    }
+  }
+  return hit;
+}
+
+function BookingNoticeLine({ notice }: { notice: MachineBookingNotice }) {
+  const t = useTranslations("rental");
+  return (
+    <p
+      className={cn(
+        "flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold",
+        notice.due
+          ? "bg-muted-surface/60 text-warning"
+          : "bg-muted-surface/60 text-muted",
+      )}
+    >
+      <CalendarClock className="size-3.5 shrink-0" />
+      {notice.due
+        ? t("machineBookingDue", {
+            start: formatTime(notice.booking.startsAt),
+            end: formatTime(notice.booking.endsAt),
+          })
+        : t("machineBookingSoon", {
+            start: formatTime(notice.booking.startsAt),
+            end: formatTime(notice.booking.endsAt),
+          })}
+    </p>
+  );
 }
 
 /**
@@ -222,6 +281,37 @@ export function RentalAttendantBoard({
     });
   }
 
+  function handleNoShow(booking: RentalBookingView) {
+    if (!window.confirm(t("bookingNoShowConfirm"))) return;
+    run(`noshow:${booking.id}`, async () => {
+      const res = await markRentalBookingNoShowAction(booking.id);
+      if (res.error) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(t("bookingNoShowToast"));
+      refresh();
+    });
+  }
+
+  function requestStart(resource: RentalResource) {
+    const notice = machineBookingNotice(
+      board.todayBookings,
+      resource.id,
+      nowMs,
+    );
+    if (notice) {
+      const ok = window.confirm(
+        t("startOverrideBookingConfirm", {
+          start: formatTime(notice.booking.startsAt),
+          end: formatTime(notice.booking.endsAt),
+        }),
+      );
+      if (!ok) return;
+    }
+    setStartResourceId(resource.id);
+  }
+
   const activeByResource = new Map<string, RentalSessionView>();
   for (const s of board.activeSessions) activeByResource.set(s.resourceId, s);
   const visibleResources = board.resources.filter(
@@ -280,10 +370,11 @@ export function RentalAttendantBoard({
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {board.todayBookings.map((b) => {
+              const startsMs = Date.parse(b.startsAt);
               const dueNow =
-                b.status === "booked" &&
-                nowMs !== null &&
-                nowMs >= Date.parse(b.startsAt);
+                b.status === "booked" && nowMs !== null && nowMs >= startsMs;
+              const canNoShow =
+                b.status === "booked" && nowMs !== null && nowMs >= startsMs;
               return (
                 <Card
                   key={b.id}
@@ -334,16 +425,30 @@ export function RentalAttendantBoard({
                     <p className="truncate text-xs text-muted">{b.note}</p>
                   )}
                   {b.status === "booked" && (
-                    <Button
-                      size="lg"
-                      fullWidth
-                      loading={busyKey === `checkin:${b.id}`}
-                      disabled={anyBusy}
-                      onClick={() => handleCheckIn(b)}
-                    >
-                      <CheckCircle2 className="size-4" />
-                      {t("bookingCheckIn")}
-                    </Button>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <Button
+                        size="lg"
+                        className="flex-1"
+                        loading={busyKey === `checkin:${b.id}`}
+                        disabled={anyBusy}
+                        onClick={() => handleCheckIn(b)}
+                      >
+                        <CheckCircle2 className="size-4" />
+                        {t("bookingCheckIn")}
+                      </Button>
+                      {canNoShow && (
+                        <Button
+                          size="lg"
+                          variant="outline"
+                          loading={busyKey === `noshow:${b.id}`}
+                          disabled={anyBusy}
+                          onClick={() => handleNoShow(b)}
+                        >
+                          <UserX className="size-4" />
+                          {t("bookingNoShowRelease")}
+                        </Button>
+                      )}
+                    </div>
                   )}
                   {b.status === "pending" && (
                     <p className="text-xs text-muted">
@@ -384,6 +489,11 @@ export function RentalAttendantBoard({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {visibleResources.map((r) => {
               const active = activeByResource.get(r.id);
+              const bookingNotice = machineBookingNotice(
+                board.todayBookings,
+                r.id,
+                nowMs,
+              );
               if (!active) {
                 return (
                   <Card key={r.id} className="flex flex-col gap-3">
@@ -405,11 +515,14 @@ export function RentalAttendantBoard({
                       </div>
                       <Badge tone="success">{t("free")}</Badge>
                     </div>
+                    {bookingNotice && (
+                      <BookingNoticeLine notice={bookingNotice} />
+                    )}
                     <Button
                       size="lg"
                       fullWidth
                       disabled={anyBusy}
-                      onClick={() => setStartResourceId(r.id)}
+                      onClick={() => requestStart(r)}
                     >
                       <Play className="size-4" />
                       {t("startSession")}
@@ -455,6 +568,10 @@ export function RentalAttendantBoard({
                       {overtime ? t("overtime") : t("busy")}
                     </Badge>
                   </div>
+
+                  {bookingNotice && (
+                    <BookingNoticeLine notice={bookingNotice} />
+                  )}
 
                   <div className="rounded-xl bg-muted-surface/60 px-3 py-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
