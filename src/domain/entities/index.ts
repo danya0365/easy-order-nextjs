@@ -5,6 +5,8 @@ import type { CreditAccountStatus } from "@/src/domain/services/credit-tab";
 import type { Role } from "../types/roles";
 import type { StaffPermission } from "../types/permissions";
 
+export * from "./lucky-draw";
+
 export type ShopStatus = "active" | "suspended_by_admin";
 export type SubscriptionStatus =
   | "trialing"
@@ -28,6 +30,8 @@ export type NotificationType =
   | "rental_booking_reminder"
   | "rental_waitlist_joined"
   | "rental_waitlist_notified"
+  | "lucky_draw_drawn"
+  | "lucky_draw_skipped"
   | "security_alert";
 export type ContactRequestStatus = "open" | "resolved";
 
@@ -243,6 +247,10 @@ export interface Shop {
   rentalAllowedByAdmin: boolean;
   /** Shop toggle for the rental module. Effective = allowed && enabled. */
   rentalEnabled: boolean;
+  /** Platform admin allow-list for the lucky draw rewards module. */
+  luckyDrawAllowedByAdmin: boolean;
+  /** Shop toggle for the lucky draw module. Effective = allowed && enabled. */
+  luckyDrawEnabled: boolean;
   /** Public rental bookings need shop approval before they become confirmed. */
   rentalBookingRequireApproval: boolean;
   /** Required public booking deposit in satang (0 = no deposit). */

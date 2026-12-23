@@ -15,6 +15,7 @@ import { CreditHeaderBadge, CreditLowBanner } from "@/src/presentation/component
 import { isPrintEffective } from "@/src/domain/services/print-gates";
 import { isRetailEffective } from "@/src/domain/services/retail";
 import { isRentalEffective } from "@/src/domain/services/rental-gates";
+import { isLuckyDrawEffective } from "@/src/domain/services/lucky-draw-gates";
 
 export default async function ShopLayout({
   children,
@@ -61,6 +62,7 @@ export default async function ShopLayout({
         showPrint={shop ? isPrintEffective(shop) : false}
         showRetail={shop ? isRetailEffective(shop) : false}
         showRental={shop ? isRentalEffective(shop) : false}
+        showLuckyDraw={shop ? isLuckyDrawEffective(shop) : false}
       />
     </div>
     </GroupIntlProvider>

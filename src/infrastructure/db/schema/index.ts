@@ -51,3 +51,4 @@ export * from "./rental";
 export * from "./rental-bookings";
 export * from "./pos-shifts";
 export * from "./order-payments";
+export * from "./lucky-draw";

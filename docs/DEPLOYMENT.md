@@ -65,8 +65,8 @@ applied (e.g. Turso quota exhausted and later restored).
    The count should equal the number of entries in `drizzle/meta/_journal.json`.
 
 ## 4. Cron (Vercel Hobby = 1 schedule)
-- [`vercel.json`](../vercel.json) defines a single cron → `GET /api/cron`, a dispatcher that runs every enabled job in one pass (currently `lead-follow-ups` + `cleanup`).
-- Toggle a job with env: `CRON_LEAD_FOLLOWUPS` / `CRON_RENTAL_REMINDERS` / `CRON_CLEANUP` = `off`/`false`/`0` (unset = on).
+- [`vercel.json`](../vercel.json) defines a single cron → `GET /api/cron`, a dispatcher that runs every enabled job in one pass (including `lucky-draw-scheduled` monthly draws/catch-up + claim-deadline forfeit).
+- Toggle a job with env: `CRON_LEAD_FOLLOWUPS` / `CRON_RENTAL_REMINDERS` / `CRON_LUCKY_DRAW` / `CRON_CLEANUP` = `off`/`false`/`0` (unset = on).
 - **After upgrading** to a plan with multiple crons: add `/api/cron?job=<id>` entries on their own schedules and disable them from the run-all via env. No code change needed.
 
 ## 5. Post-deploy verification

@@ -4,6 +4,7 @@ import { isLoyaltyEffective } from "@/src/domain/services/loyalty-gates";
 import { isPromotionsEffective } from "@/src/domain/services/promotions-gates";
 import { isPrintEffective } from "@/src/domain/services/print-gates";
 import { isRentalEffective } from "@/src/domain/services/rental-gates";
+import { isLuckyDrawEffective } from "@/src/domain/services/lucky-draw-gates";
 import { AppVersion } from "@/src/presentation/components/layout/AppVersion";
 import { ShopShellHeader } from "@/src/presentation/components/layout/ShopShellHeader";
 import { ShopNavPending } from "@/src/presentation/components/layout/ShopNavPending";
@@ -45,6 +46,7 @@ export default async function ShopCustomerLayout({
         slug={slug}
         showPrint={isPrintEffective(shop)}
         showRental={isRentalEffective(shop)}
+        showLuckyDraw={isLuckyDrawEffective(shop)}
         showLoyalty={isLoyaltyEffective(shop)}
         showPromotions={isPromotionsEffective(shop)}
       />

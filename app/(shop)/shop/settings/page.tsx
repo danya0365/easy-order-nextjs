@@ -18,6 +18,7 @@ import { PromotionsModuleForm } from "@/src/presentation/components/promotions/P
 import { PrintModuleForm } from "@/src/presentation/components/print-jobs/PrintModuleForm";
 import { RetailModuleForm } from "@/src/presentation/components/retail/RetailModuleForm";
 import { RentalModuleForm } from "@/src/presentation/components/rental/RentalModuleForm";
+import { LuckyDrawModuleForm } from "@/src/presentation/components/lucky-draw/LuckyDrawModuleForm";
 import { SettingsTabs } from "@/src/presentation/components/settings/SettingsTabs";
 import { buildOrderAccessQr } from "@/src/infrastructure/request/order-qr";
 
@@ -31,6 +32,7 @@ export default async function ShopSettingsPage() {
   const tPrint = await getTranslations("print");
   const tRetail = await getTranslations("retail");
   const tRental = await getTranslations("rental");
+  const tLucky = await getTranslations("luckyDraw");
   const shop = await container.shopRepository.findById(shopId);
   if (!shop) return null;
   const [
@@ -182,6 +184,20 @@ export default async function ShopSettingsPage() {
                   rentalEnabled={shop.rentalEnabled}
                   requireApproval={shop.rentalBookingRequireApproval}
                   depositSatang={shop.rentalBookingDepositSatang}
+                />
+              </Card>
+            </div>
+          )}
+
+          {shop.luckyDrawAllowedByAdmin && (
+            <div id="lucky-draw" className="scroll-mt-24">
+              <Card>
+                <CardHeader
+                  title={tLucky("moduleTitle")}
+                  subtitle={tLucky("moduleSubtitle")}
+                />
+                <LuckyDrawModuleForm
+                  luckyDrawEnabled={shop.luckyDrawEnabled}
                 />
               </Card>
             </div>

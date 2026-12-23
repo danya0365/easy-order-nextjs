@@ -198,6 +198,33 @@ export async function setShopPrintAllowedAction(
   }
 }
 
+/** Admin per-shop switch: allow the lucky draw rewards module for this shop. */
+export async function setShopLuckyDrawAllowedAction(
+  shopId: string,
+  allowed: boolean,
+): Promise<AdminConfigState> {
+  try {
+    const admin = await requireRole("platform_admin");
+    await container.shopRepository.setLuckyDrawAllowedByAdmin(shopId, allowed);
+    await container.auditLogger.record({
+      actorUserId: admin.id,
+      actorRole: admin.role,
+      action: AUDIT_ACTIONS.shopFeatureToggledByAdmin,
+      targetType: "shop",
+      targetId: shopId,
+      shopId,
+      ip: await getClientIp(),
+      metadata: { feature: "lucky_draw", allowed },
+    });
+    revalidatePath(`/admin/shops/${shopId}`);
+    revalidatePath("/shop/settings");
+    revalidatePath("/shop/lucky-draw");
+    return { success: "saved" };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}
+
 function demoUseCase() {
   return new DemoDataUseCase(
     container.demoDataRepository,

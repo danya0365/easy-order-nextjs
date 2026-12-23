@@ -62,6 +62,9 @@ export const shops = sqliteTable(
     // Rental (PS5 / hourly equipment) module gates. Effective = allowed && enabled.
     rentalAllowedByAdmin: integer({ mode: "boolean" }).notNull().default(true),
     rentalEnabled: integer({ mode: "boolean" }).notNull().default(false),
+    // Lucky Draw rewards module gates. Effective = allowed && enabled.
+    luckyDrawAllowedByAdmin: integer({ mode: "boolean" }).notNull().default(true),
+    luckyDrawEnabled: integer({ mode: "boolean" }).notNull().default(false),
     // Public booking workflow: require shop approval before a booking is confirmed.
     rentalBookingRequireApproval: integer({ mode: "boolean" })
       .notNull()

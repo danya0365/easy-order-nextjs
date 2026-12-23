@@ -12,6 +12,7 @@ import { ShopMenuOptionsToggle } from "@/src/presentation/components/admin/ShopM
 import { ShopPrintToggle } from "@/src/presentation/components/admin/ShopPrintToggle";
 import { ShopRetailToggle } from "@/src/presentation/components/admin/ShopRetailToggle";
 import { ShopRentalToggle } from "@/src/presentation/components/admin/ShopRentalToggle";
+import { ShopLuckyDrawToggle } from "@/src/presentation/components/admin/ShopLuckyDrawToggle";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,9 @@ export default async function AdminShopConfigPage({ params }: { params: Promise<
         </div>
         <div className="mt-4 border-t border-border pt-4">
           <ShopRentalToggle shopId={shop.id} allowed={shop.rentalAllowedByAdmin} />
+        </div>
+        <div className="mt-4 border-t border-border pt-4">
+          <ShopLuckyDrawToggle shopId={shop.id} allowed={shop.luckyDrawAllowedByAdmin} />
         </div>
       </Card>
       <Card>

@@ -5,6 +5,9 @@ import { SuspendOverdueCreditAccountsUseCase } from "@/src/application/use-cases
 import { ListUpcomingRentalBookingsUseCase } from "@/src/application/use-cases/rental/ListUpcomingRentalBookingsUseCase";
 import { ExpireRentalBookingsUseCase } from "@/src/application/use-cases/rental/ExpireRentalBookingsUseCase";
 import { ExpireRentalWaitlistUseCase } from "@/src/application/use-cases/rental/ExpireRentalWaitlistUseCase";
+import { ExecuteLuckyDrawUseCase } from "@/src/application/use-cases/lucky-draw/ExecuteLuckyDrawUseCase";
+import { RunScheduledLuckyDrawsUseCase } from "@/src/application/use-cases/lucky-draw/RunScheduledLuckyDrawsUseCase";
+import { ForfeitExpiredWinnersUseCase } from "@/src/application/use-cases/lucky-draw/ForfeitExpiredWinnersUseCase";
 import { formatDateTime, formatTime } from "@/src/presentation/lib/format-date";
 
 /**
@@ -163,6 +166,35 @@ async function runRentalBookingExpiry(): Promise<{
   };
 }
 
+/**
+ * Lucky Draw: catch up due monthly campaigns (Bangkok period keys are
+ * idempotent so a daily cron tick runs each period once) and forfeit expired
+ * unclaimed winners. Runs oldest-first up to 24 periods per campaign; skips
+ * disabled/paused/suspended shops.
+ */
+async function runLuckyDrawScheduled() {
+  const executor = new ExecuteLuckyDrawUseCase(
+    container.shopRepository,
+    container.luckyDrawRepository,
+    container.orderRepository,
+    container.orderPaymentRepository,
+    container.productRepository,
+    container.menuItemRepository,
+    container.notificationService,
+  );
+  const now = new Date();
+  const run = await new RunScheduledLuckyDrawsUseCase(
+    container.shopRepository,
+    container.subscriptionRepository,
+    container.luckyDrawRepository,
+    executor,
+  ).execute(now);
+  const forfeited = await new ForfeitExpiredWinnersUseCase(
+    container.luckyDrawRepository,
+  ).execute(now);
+  return { ...run, forfeited: forfeited.forfeited };
+}
+
 /** Housekeeping: purge expired sessions so the table doesn't grow unbounded. */
 async function runCleanup(): Promise<{ deletedSessions: number }> {
   const deletedSessions = await container.sessionRepository.deleteExpired(
@@ -216,6 +248,12 @@ export const CRON_JOBS: CronJob[] = [
     envKey: "CRON_CLEANUP",
     defaultOn: true,
     run: runCleanup,
+  },
+  {
+    id: "lucky-draw-scheduled",
+    envKey: "CRON_LUCKY_DRAW",
+    defaultOn: true,
+    run: runLuckyDrawScheduled,
   },
   {
     id: "orphaned-files",

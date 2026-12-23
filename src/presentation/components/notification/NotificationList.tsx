@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  Gift,
   Bell,
   CalendarClock,
   CheckCircle2,
@@ -38,6 +39,8 @@ const ICONS: Record<NotificationType, LucideIcon> = {
   rental_booking_reminder: CalendarClock,
   rental_waitlist_joined: CalendarClock,
   rental_waitlist_notified: CalendarClock,
+  lucky_draw_drawn: Gift,
+  lucky_draw_skipped: Gift,
   security_alert: ShieldAlert,
 };
 

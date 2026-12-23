@@ -17,11 +17,11 @@ export const GROUP_NAMESPACES = {
   public: ["map", "auth"],
   rider: ["rider"],
   shop: [
-    "admin", "analytics", "auth", "billing", "channels", "credit", "customerDetail", "customersCrm", "kiosk", "loyalty", "map",
+    "admin", "analytics", "auth", "billing", "channels", "credit", "customerDetail", "customersCrm", "kiosk", "loyalty", "luckyDraw", "map",
     "menu", "menuBulk", "menuOptions", "order", "pos", "print", "promote", "promotions", "publicMenu", "qrHub", "rental", "retail", "reviews", "rider", "shift", "shop", "shopPages",
     "tabs",
   ],
-  shopCustomer: ["loyalty", "map", "menuOptions", "order", "print", "publicMenu", "rental", "reviews", "shop", "shopPages"],
+  shopCustomer: ["loyalty", "luckyDraw", "map", "menuOptions", "order", "print", "publicMenu", "rental", "reviews", "shop", "shopPages"],
   staff: ["auth", "channels", "customerDetail", "customersCrm", "loyalty", "order", "pos", "retail", "shift", "shop", "shopPages", "tabs"],
   rentalFocus: ["rental"],
   kdsFocus: ["order", "rider"],

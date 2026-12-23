@@ -34,6 +34,8 @@ export interface UpdateShopSettingsInput {
   retailEnabled?: boolean;
   /** Rental (PS5 / hourly equipment) module shop toggle. */
   rentalEnabled?: boolean;
+  /** Lucky draw rewards module shop toggle (effective = admin allowed && this). */
+  luckyDrawEnabled?: boolean;
   /** Public booking workflow: require shop approval. */
   rentalBookingRequireApproval?: boolean;
   /** Public booking deposit in satang (0 = none). */
@@ -68,6 +70,8 @@ export interface IShopRepository {
   setRetailAllowedByAdmin(id: string, on: boolean): Promise<Shop>;
   /** Platform admin allow/deny the rental (PS5 / hourly) module for a shop. */
   setRentalAllowedByAdmin(id: string, on: boolean): Promise<Shop>;
+  /** Platform admin allow/deny the lucky draw rewards module for a shop. */
+  setLuckyDrawAllowedByAdmin(id: string, on: boolean): Promise<Shop>;
   /** Returns the stored kiosk PIN hash (or null) — infra-only, for verification. */
   getKioskPinHash(id: string): Promise<string | null>;
   /** Static-QR join secret (lazily generated if missing). Infra-only, never public. */

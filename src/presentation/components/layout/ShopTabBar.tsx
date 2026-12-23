@@ -25,7 +25,8 @@ type NavLabelKey =
   | "navPrint"
   | "navLoyalty"
   | "navPromotions"
-  | "navRental";
+  | "navRental"
+  | "navLuckyDraw";
 
 interface Tab {
   href: string;
@@ -51,12 +52,14 @@ export function ShopTabBar({
   slug,
   showPrint = false,
   showRental = false,
+  showLuckyDraw = false,
   showLoyalty = false,
   showPromotions = false,
 }: {
   slug: string;
   showPrint?: boolean;
   showRental?: boolean;
+  showLuckyDraw?: boolean;
   showLoyalty?: boolean;
   showPromotions?: boolean;
 }) {
@@ -105,6 +108,16 @@ export function ShopTabBar({
       icon: Gamepad2,
       active: (p) =>
         p === `${base}/rental` || p.startsWith(`${base}/rental/`),
+    });
+  }
+
+  if (showLuckyDraw) {
+    tabs.push({
+      href: `${base}/winners`,
+      label: "navLuckyDraw",
+      icon: Gift,
+      active: (p) =>
+        p === `${base}/winners` || p.startsWith(`${base}/winners/`),
     });
   }
 

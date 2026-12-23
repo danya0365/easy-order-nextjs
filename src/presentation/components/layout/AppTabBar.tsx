@@ -68,6 +68,7 @@ type NavLabelKey =
   | "navPrint"
   | "navProducts"
   | "navRental"
+  | "navLuckyDraw"
   | "navRentalBoard"
   | "navSettings"
   | "navSecurity"
@@ -113,6 +114,7 @@ const NAVS = {
     { href: "/shop/products", label: "navProducts", icon: Package },
     { href: "/shop/rental", label: "navRental", icon: Gamepad2 },
     { href: "/shop/loyalty", label: "navLoyalty", icon: Gift },
+    { href: "/shop/lucky-draw", label: "navLuckyDraw", icon: Gift },
     { href: "/shop", label: "navDashboard", icon: LayoutDashboard },
     { href: "/shop/notifications", label: "navNotifications", icon: Bell },
     // Overflow (periodic → setup → rare)
@@ -206,6 +208,7 @@ export function AppTabBar({
   showPrint = false,
   showRetail = false,
   showRental = false,
+  showLuckyDraw = false,
   staffPermissions = [],
 }: {
   nav: keyof typeof NAVS;
@@ -219,6 +222,8 @@ export function AppTabBar({
   showRetail?: boolean;
   /** Show the rental board link only when the rental module is effective. */
   showRental?: boolean;
+  /** Show the lucky draw link only when the lucky draw module is effective. */
+  showLuckyDraw?: boolean;
   /** Staff nav only: the branch_staff's granted POS permissions. */
   staffPermissions?: readonly StaffPermission[];
 }) {
@@ -236,6 +241,7 @@ export function AppTabBar({
   if (!showPrint) links = links.filter((l) => l.href !== "/shop/print");
   if (!showRetail) links = links.filter((l) => l.href !== "/shop/products");
   if (!showRental) links = links.filter((l) => l.href !== "/shop/rental");
+  if (!showLuckyDraw) links = links.filter((l) => l.href !== "/shop/lucky-draw");
   if (hideCreditNav) links = links.filter((l) => l.href !== "/shop/credit");
   if (hideAdminNav) links = links.filter((l) => l.href !== "/admin/settings");
   const pathname = usePathname();

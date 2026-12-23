@@ -42,6 +42,8 @@ function toShop(r: Row): Shop {
     retailEnabled: r.retailEnabled,
     rentalAllowedByAdmin: r.rentalAllowedByAdmin,
     rentalEnabled: r.rentalEnabled,
+    luckyDrawAllowedByAdmin: r.luckyDrawAllowedByAdmin,
+    luckyDrawEnabled: r.luckyDrawEnabled,
     rentalBookingRequireApproval: r.rentalBookingRequireApproval,
     rentalBookingDepositSatang: r.rentalBookingDepositSatang,
     stampCardEnabled: r.stampCardEnabled,
@@ -146,6 +148,9 @@ export class DrizzleShopRepository implements IShopRepository {
           : {}),
         ...(input.rentalEnabled !== undefined
           ? { rentalEnabled: input.rentalEnabled }
+          : {}),
+        ...(input.luckyDrawEnabled !== undefined
+          ? { luckyDrawEnabled: input.luckyDrawEnabled }
           : {}),
         ...(input.rentalBookingRequireApproval !== undefined
           ? { rentalBookingRequireApproval: input.rentalBookingRequireApproval }
@@ -254,6 +259,16 @@ export class DrizzleShopRepository implements IShopRepository {
     const [r] = await db
       .update(schema.shops)
       .set({ rentalAllowedByAdmin: on })
+      .where(eq(schema.shops.id, id))
+      .returning();
+    if (!r) throw new Error("ไม่พบร้านค้า");
+    return toShop(r);
+  }
+
+  async setLuckyDrawAllowedByAdmin(id: string, on: boolean): Promise<Shop> {
+    const [r] = await db
+      .update(schema.shops)
+      .set({ luckyDrawAllowedByAdmin: on })
       .where(eq(schema.shops.id, id))
       .returning();
     if (!r) throw new Error("ไม่พบร้านค้า");

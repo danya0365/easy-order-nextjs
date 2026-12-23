@@ -5,6 +5,37 @@
 
 ## [Unreleased]
 
+## [Unreleased]
+
+## [0.23.0] - 2026-12-23
+
+### Added
+- **โมดูลลุ้นโชคลูกค้า (Lucky Draw rewards)** — Tier 3 vertical ตาม `docs/specs/lucky-draw.md`
+  เปิดใช้ 2 ชั้น (`lucky_draw_allowed_by_admin` ที่แอดมิน + `lucky_draw_enabled` ที่ร้าน):
+  - หน้าเจ้าของร้าน `/shop/lucky-draw` (รายการ+สรุป), `/shop/lucky-draw/new` (ฟอร์มสร้างแคมเปญ
+    พร้อม preview งบ/สิทธิ์), `/shop/lucky-draw/[campaignId]` (รายละเอียด+ล็อกกติกา+จับรางวัล+
+    void/Void reason+แจ้งผู้ชนะ/คัดลอกข้อความ/โทร/รับรางวัลด้วยรหัส); เปิดโมดูลที่ `/shop/settings`
+    และแอดมินเปิดallowed ที่ `/admin/shops/[shopId]`
+  - งบรางวัลแนะนำจากกำไร (`combined`/`per_module`, ratio%, min/max, ค่าประมาณต้นทุน print/rental
+    default 30%) + `missingCostQuantity` + บังคับ override reason เมื่อเปิดแคมเปญที่รางวัลเกินงบ
+  - สิทธิ์ตั๋ว: เฉพาะออเดอร์ paid ไม่ยกเลิก/ไม่คืนเงิน และมีตัวตนลูกค้า (`customerId` หรือเบอร์โทร
+    normalize) — ขาจรถูกตัดและนับ `anonymousEligibleOrders`; `per_order`/`per_spend` + cap ต่อคน;
+    รวมตัวตนด้วยเบอร์โทร
+  - สุ่มฝั่ง server ด้วย `crypto.randomInt` แบบ weighted without replacement, snapshot ผู้มีสิทธิ์/
+    กำไร/งบ ณ วันจับ, unique `(campaignId, periodKey)` กันซ้ำ, ไม่มีผู้มีสิทธิ์ → `skipped_no_entries`
+    + แจ้ง owner; ตาราง `manual` (งวด `manual`) และ `monthly` (ปฏิทิน Bangkok, จับเดือนถัดไปตาม
+    `dayOfMonth`/`time` ค่าเริ่มต้นวันที่ 1 09:00)
+  - Cron job `lucky-draw-scheduled` (`CRON_LUCKY_DRAW`, default on): catch-up งวดค้างสูงสุด 24
+    ต่อแคมเปญ แบบ idempotent, ข้ามร้าน paused/suspended/ปิดโมดูล, forfeit ผู้ชนะที่หมดเขตรับ;
+    แจ้งเตือน in-app (`lucky_draw_drawn` / `lucky_draw_skipped`)
+  - ฝั่งลูกค้า `/s/[slug]`: แบนเนอร์+แคมเปญ active+“รางวัลของฉัน” (claim code เฉพาะเครื่องที่ผูก
+    member), หน้า `/s/[slug]/winners` ประกาศผู้โชคดีแบบมาสก์, แท็บใน `ShopTabBar` และ `AppTabBar`
+  - Schema: `lucky_draw_campaigns` / `lucky_draw_prizes` / `lucky_draw_draws` /
+    `lucky_draw_draw_candidates` / `lucky_draw_winners` (migration `0049_lucky_draw.sql`),
+    audit actions ครบทุก write, rate-limit ผ่าน `sensitiveActionGuard`, unit tests 17 +
+    integration tests 7 (gate/lifecycle/overlap/budget guard/previews/draw idempotency/void/claim/
+    forfeit/tenant isolation/cron catch-up)
+
 ## [0.22.0] - 2026-12-23
 
 ### Added

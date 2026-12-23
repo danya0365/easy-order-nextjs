@@ -26,8 +26,11 @@ import {
 } from "@/src/domain/services/loyalty-gates";
 import { isPrintEffective } from "@/src/domain/services/print-gates";
 import { isRentalEffective } from "@/src/domain/services/rental-gates";
+import { isLuckyDrawEffective } from "@/src/domain/services/lucky-draw-gates";
 import { GetCustomerStampCardUseCase } from "@/src/application/use-cases/loyalty/GetCustomerStampCardUseCase";
 import { GetRecommendedMenuUseCase } from "@/src/application/use-cases/menu/GetRecommendedMenuUseCase";
+import { GetCustomerLuckyDrawOverviewUseCase } from "@/src/application/use-cases/lucky-draw/GetCustomerLuckyDrawOverviewUseCase";
+import { CustomerLuckyDrawHomeSection } from "@/src/presentation/components/lucky-draw/CustomerLuckyDrawHomeSection";
 import { shopBySlug, shopImages } from "@/src/infrastructure/request/shop-lookups";
 
 export const dynamic = "force-dynamic";
@@ -70,7 +73,7 @@ export default async function CustomerShopPage({
   // running them sequentially multiplied the request's wall time.
   // Temporarily-closed shops: show a notice but keep the page viewable.
   // Order history comes ONLY from a bound device (secret token cookie).
-  const [subscription, history, images, sessionUser, orderAccess, recommendedItems] =
+  const [subscription, history, images, sessionUser, orderAccess, recommendedItems, luckyOverview] =
     await Promise.all([
       container.subscriptionRepository.findByShop(shop.id),
       getMemberToken(slug).then((token) =>
@@ -87,6 +90,15 @@ export default async function CustomerShopPage({
         container.menuCategoryRepository,
         container.menuItemRepository,
       ).execute(shop.id),
+      isLuckyDrawEffective(shop)
+        ? getMemberToken(slug).then((token) =>
+            new GetCustomerLuckyDrawOverviewUseCase(
+              container.shopRepository,
+              container.luckyDrawRepository,
+              container.customerDeviceRepository,
+            ).execute(slug, token),
+          )
+        : Promise.resolve(null),
     ]);
   const isPaused = !!subscription?.pausedAt;
 
@@ -127,6 +139,7 @@ export default async function CustomerShopPage({
   const showPoints = isSpendPointsOn(shop);
   const showPrint = isPrintEffective(shop);
   const showRental = isRentalEffective(shop);
+  const showLuckyDraw = isLuckyDrawEffective(shop);
   let stampView: Awaited<
     ReturnType<GetCustomerStampCardUseCase["byCustomerId"]>
   > = null;
@@ -189,6 +202,10 @@ export default async function CustomerShopPage({
           <Gamepad2 className="size-5" />
           {t("rentalCta")}
         </Link>
+      )}
+
+      {showLuckyDraw && luckyOverview && (
+        <CustomerLuckyDrawHomeSection slug={slug} overview={luckyOverview} />
       )}
 
       {isPaused && (
