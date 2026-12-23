@@ -1,6 +1,7 @@
 # Spec: Lucky Draw — ลุ้นโชคลูกค้า
 
 > สถานะ: **✅ implement แล้ว (MVP)** · อัปเดต 2026-12-23
+> คู่มือผู้ใช้ (Admin/เจ้าของร้าน/พนักงาน): [`docs/manuals/lucky-draw/README.md`](../manuals/lucky-draw/README.md) · [ฉบับ HTML พร้อมภาพ](../manuals/lucky-draw/index.html)
 > Decisions ที่ล็อกแล้ว: รางวัลเป็นสิ่งของ/รับที่ร้าน · ออเดอร์ต้องมีเบอร์โทร ·
 > MVP แจ้งผ่านหน้าร้าน + คัดลอกข้อความ · ตารางจับ MVP = `manual` + `monthly`
 

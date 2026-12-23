@@ -5,7 +5,11 @@
 
 ## [Unreleased]
 
-## [Unreleased]
+### Added
+- **คู่มือใช้งาน Lucky Draw สำหรับ Admin / เจ้าของร้าน / พนักงาน** — `docs/manuals/lucky-draw/`
+  (`README.md` + ฉบับ HTML `index.html` พร้อมภาพหน้าจอ 14 ภาพ): สิทธิ์ 2 ชั้น, ขั้นตอนเปิดโมดูล,
+  สร้าง/แก้ร่าง/เปิดแคมเปญ, สูตรสิทธิ์/งบ, จับ manual/monthly, แจ้ง/รับรางวัล, PDPA,
+  SOP พนักงาน (ยังไม่มีสิทธิ์จัดการใน v0.23.1), troubleshooting และภาคผนวก Ops
 
 ## [0.23.1] - 2026-12-23
 

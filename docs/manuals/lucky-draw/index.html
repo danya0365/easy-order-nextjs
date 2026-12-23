@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>คู่มือใช้งาน Lucky Draw — ลุ้นโชคลูกค้า (Easy Order v0.23.1)</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1f2937;
+    --muted: #6b7280;
+    --paper: #f7f4ef;
+    --card: #ffffff;
+    --line: #e9dfd3;
+    --brand: #ea580c;
+    --brand-dark: #9a3412;
+    --brand-soft: #fff7ed;
+    --brand-line: #fed7aa;
+    --green: #166534;
+    --green-bg: #dcfce7;
+    --red: #991b1b;
+    --red-bg: #fee2e2;
+    --blue: #1d4ed8;
+    --blue-bg: #dbeafe;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", "Sarabun", sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--brand-dark); }
+  .layout {
+    max-width: 1320px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 270px minmax(0, 1fr);
+    gap: 28px;
+    padding: 28px 20px 72px;
+  }
+  /* Sidebar */
+  aside {
+    position: sticky;
+    top: 20px;
+    align-self: start;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px;
+    max-height: calc(100vh - 40px);
+    overflow: auto;
+  }
+  aside .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    color: var(--brand-dark);
+    font-size: 15px;
+  }
+  aside .brand .mark {
+    width: 34px; height: 34px; border-radius: 11px;
+    background: linear-gradient(135deg, #fb923c, #ea580c);
+    display: grid; place-items: center; color: #fff; font-size: 18px;
+  }
+  aside .ver {
+    margin: 6px 0 14px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  aside nav { display: flex; flex-direction: column; gap: 2px; }
+  aside nav a {
+    display: block;
+    padding: 7px 10px;
+    border-radius: 10px;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 14px;
+  }
+  aside nav a:hover { background: var(--brand-soft); color: var(--brand-dark); }
+  aside .side-note {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  main { min-width: 0; }
+  /* Hero */
+  .hero {
+    background: linear-gradient(135deg, #f97316 0%, #ea580c 58%, #c2410c 100%);
+    color: #fff;
+    border-radius: 26px;
+    padding: 34px;
+    box-shadow: 0 16px 38px rgba(234, 88, 12, 0.2);
+    margin-bottom: 24px;
+  }
+  .hero .eyebrow {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    background: rgba(255,255,255,0.18);
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+  }
+  .hero h1 { margin: 0 0 8px; font-size: 32px; line-height: 1.25; }
+  .hero p { margin: 0; max-width: 760px; opacity: 0.95; }
+  .hero .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .hero .chip {
+    background: rgba(255,255,255,0.17);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 13px;
+  }
+  /* Sections */
+  section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 26px 28px;
+    margin-bottom: 22px;
+    scroll-margin-top: 20px;
+  }
+  section > h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 14px;
+    font-size: 23px;
+    line-height: 1.35;
+  }
+  section > h2 .num {
+    flex: 0 0 auto;
+    width: 32px; height: 32px;
+    border-radius: 10px;
+    display: grid; place-items: center;
+    background: var(--brand-soft);
+    border: 1px solid var(--brand-line);
+    color: var(--brand-dark);
+    font-size: 14px;
+    font-weight: 800;
+  }
+  section h3 { margin: 22px 0 8px; font-size: 17px; }
+  section h4 { margin: 16px 0 6px; font-size: 15px; }
+  p { margin: 8px 0; }
+  ul, ol { margin: 8px 0; padding-left: 24px; }
+  li { margin: 4px 0; }
+  strong { color: #111827; }
+  code {
+    background: #f3f1ed;
+    border: 1px solid #e7e1d9;
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 88%;
+    color: #374151;
+  }
+  pre {
+    background: #fffaf4;
+    border: 1px solid var(--brand-line);
+    border-radius: 14px;
+    padding: 14px 16px;
+    overflow: auto;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  pre code { background: transparent; border: 0; padding: 0; }
+  /* MD badge */
+  .md-badge { display: inline-block; background: var(--brand-soft); color: var(--brand-dark); border: 1px solid var(--brand-line); border-radius: 8px; padding: 1px 8px; font-size: 12px; font-weight: 700; }
+  /* Components */
+  .callout {
+    border-radius: 16px;
+    padding: 14px 18px;
+    margin: 16px 0;
+    border: 1px solid var(--line);
+    background: #faf9f6;
+    font-size: 14px;
+  }
+  .callout strong.title { display: block; margin-bottom: 4px; }
+  .callout.warn { background: #fffbeb; border-color: #fde68a; }
+  .callout.danger { background: #fef2f2; border-color: #fecaca; }
+  .callout.info { background: #eff6ff; border-color: #bfdbfe; }
+  .callout.ok { background: #f0fdf4; border-color: #bbf7d0; }
+  .grid { display: grid; gap: 16px; }
+  .grid.two { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .grid.three { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  .tile {
+    background: #fcfbf9;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .tile h4 { margin: 0 0 6px; font-size: 15px; }
+  .tile p { margin: 0; font-size: 14px; color: #4b5563; }
+  .badge {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge.ok { background: var(--green-bg); color: var(--green); }
+  .badge.warn { background: #fef3c7; color: #92400e; }
+  .badge.danger { background: var(--red-bg); color: var(--red); }
+  .badge.info { background: var(--blue-bg); color: var(--blue); }
+  /* Tables */
+  .table-wrap { overflow-x: auto; margin: 14px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    min-width: 560px;
+  }
+  th, td {
+    border: 1px solid var(--line);
+    padding: 9px 12px;
+    vertical-align: top;
+    text-align: left;
+  }
+  th { background: #faf6f0; color: #374151; font-weight: 700; }
+  tbody tr:nth-child(even) td { background: #fdfcfa; }
+  /* Steps */
+  .steps { counter-reset: step; list-style: none; padding-left: 0; }
+  .steps > li {
+    counter-increment: step;
+    position: relative;
+    padding-left: 44px;
+    margin: 12px 0;
+  }
+  .steps > li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0; top: 0;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--brand-soft);
+    border: 1px solid var(--brand-line);
+    color: var(--brand-dark);
+    font-weight: 800;
+    font-size: 13px;
+    display: grid; place-items: center;
+  }
+  /* Screenshots */
+  .shots { display: grid; gap: 20px; }
+  figure {
+    margin: 0;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 14px;
+  }
+  figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid #f0ebe6;
+    border-radius: 12px;
+    background: #fafafa;
+  }
+  figcaption {
+    margin-top: 10px;
+    color: #4b5563;
+    font-size: 14px;
+  }
+  figcaption strong { color: #111827; }
+  /* Quick reference */
+  .kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; margin: 14px 0; }
+  .kpi .item { background: var(--brand-soft); border: 1px solid var(--brand-line); border-radius: 14px; padding: 12px 14px; }
+  .kpi .label { font-size: 12px; color: #9a3412; }
+  .kpi .value { font-size: 20px; font-weight: 800; color: var(--brand-dark); }
+  footer { text-align: center; color: #9ca3af; font-size: 12px; margin-top: 22px; }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; padding: 16px 12px 48px; }
+    aside { position: static; max-height: none; }
+    aside nav { flex-direction: row; flex-wrap: wrap; }
+    aside .side-note { display: none; }
+    .hero { padding: 24px; }
+    .hero h1 { font-size: 26px; }
+    section { padding: 20px 18px; }
+  }
+  @media print {
+    body { background: #fff; }
+    .layout { display: block; max-width: none; padding: 0; }
+    aside { display: none; }
+    section, .hero { box-shadow: none; break-inside: avoid; }
+    a { color: inherit; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand"><span class="mark">🎁</span> Lucky Draw Manual</div>
+    <div class="ver">Easy Order v0.23.1 · 23 ธ.ค. 2569</div>
+    <nav>
+      <a href="#overview">ภาพรวม</a>
+      <a href="#roles">บทบาทและสิทธิ์</a>
+      <a href="#setup">เริ่มต้นใช้งาน (Admin/Owner)</a>
+      <a href="#campaign">สร้างแคมเปญ</a>
+      <a href="#activate">ร่าง → เปิดใช้งาน</a>
+      <a href="#draw">จับรางวัล (manual/monthly)</a>
+      <a href="#winners">แจ้งผู้ชนะ &amp; รับรางวัล</a>
+      <a href="#customer">หน้าลูกค้า &amp; PDPA</a>
+      <a href="#rules">กติกาและสูตรคำนวณ</a>
+      <a href="#sop">SOP พนักงานหน้าร้าน</a>
+      <a href="#trouble">แก้ปัญหาเบื้องต้น</a>
+      <a href="#screenshots">ภาพประกอบ 14 ภาพ</a>
+      <a href="#ops">ภาคผนวก Admin/Ops</a>
+    </nav>
+    <div class="side-note">
+      คู่มือนี้ใช้สำหรับ <strong>Platform Admin</strong>, <strong>เจ้าของร้าน</strong> และ <strong>พนักงานหน้าร้าน</strong><br /><br />
+      ฉบับ Markdown: <a href="README.md">README.md</a>
+    </div>
+  </aside>
+
+  <main>
+    <header class="hero">
+      <span class="eyebrow">คู่มือใช้งาน · เอกสารทางการ</span>
+      <h1>โมดูลลุ้นโชคลูกค้า (Lucky Draw)</h1>
+      <p>แคมเปญลุ้นรางวัลจากยอดขายจริงของร้าน — งบรางวัลคำนวณจากกำไรของโมดูลที่เลือก สุ่มผู้โชคดีฝั่งเซิร์ฟเวอร์แบบตรวจสอบได้ และให้ลูกค้ารับรางวัลที่ร้านด้วยรหัสรับรางวัลโดยไม่ต้องมีบัญชี</p>
+      <div class="chips">
+        <span class="chip">Platform Admin</span>
+        <span class="chip">เจ้าของร้าน</span>
+        <span class="chip">พนักงานหน้าร้าน</span>
+        <span class="chip">v0.23.1 · 2026-12-23</span>
+      </div>
+    </header>
+
+    <section id="overview">
+      <h2><span class="num">01</span> ภาพรวม</h2>
+      <p>Lucky Draw เป็น <strong>Tier 3 vertical</strong> ที่ต้องเปิดใช้งาน 2 ชั้น: แอดมินอนุญาตให้ร้าน (<code>lucky_draw_allowed_by_admin</code>) และเจ้าของร้านเปิดโมดูล (<code>lucky_draw_enabled</code>) ระบบทำงานครบวงจร:</p>
+      <div class="grid two">
+        <div class="tile">
+          <h4>🎯 สร้างแคมเปญจากยอดขายจริง</h4>
+          <p>เลือกโมดูล (เมนูอาหาร / สินค้าปลีก / งานพิมพ์ / ค่าเช่า PS5), ช่วงเวลา, วิธีคิดตั๋ว, ของรางวัล และเพดานงบ</p>
+        </div>
+        <div class="tile">
+          <h4>💰 งบรางวัลแนะนำจากกำไร</h4>
+          <p>คำนวณกำไรต่อโมดูล หักต้นทุน/คืนเงิน รองรับ <code>combined</code> และ <code>per_module</code> พร้อมค่าประมาณต้นทุน 30% สำหรับ print/rental</p>
+        </div>
+        <div class="tile">
+          <h4>🎲 สุ่มตรวจสอบได้</h4>
+          <p><code>crypto.randomInt</code> แบบ weighted without replacement, snapshot ผู้มีสิทธิ์/กำไร/งบ, กันจับซ้ำ และไม่มี reroll</p>
+        </div>
+        <div class="tile">
+          <h4>🏆 แจ้งและรับรางวัลที่ร้าน</h4>
+          <p>รหัสรับรางวัล <code>LD-XXXXXXXX</code>, คัดลอกข้อความ/โทร, ประกาศสาธารณะแบบมาสก์, “รางวัลของฉัน” สำหรับสมาชิกที่ผูกอุปกรณ์</p>
+        </div>
+      </div>
+      <div class="callout warn">
+        <strong class="title">ขอบเขต MVP (v0.23.1)</strong>
+        รางวัลเป็นสิ่งของ/บริการรับที่ร้าน · แจ้งผ่านหน้าร้าน + คัดลอกข้อความ + <code>tel:</code> · ยังไม่มี LINE/SMS, แต้ม/คูปอง, weekly/yearly/custom, หรือ auto redraw<br />
+        <strong>พนักงาน (<code>branch_staff</code>) ยังไม่มีสิทธิ์เข้าหน้าจัดการ</strong> — ดู SOP ใน §10
+      </div>
+    </section>
+
+    <section id="roles">
+      <h2><span class="num">02</span> บทบาทและสิทธิ์การใช้งาน</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>บทบาท</th><th>ทำอะไรได้</th><th>เข้าที่ไหน</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Platform Admin</strong></td>
+              <td>เปิด/ปิดสิทธิ์ให้ร้านใช้โมดูล (<code>lucky_draw_allowed_by_admin</code>) และ impersonate ร้านเพื่อจัดการแคมเปญได้</td>
+              <td><code>/admin/shops/[shopId]</code> → การ์ด <strong>ลุ้นโชคลูกค้า (Lucky Draw)</strong></td>
+            </tr>
+            <tr>
+              <td><strong>เจ้าของร้าน</strong> <code>shop_owner</code></td>
+              <td>เปิด/ปิดโมดูลที่ร้าน · สร้าง/แก้ร่าง/เปิด/หยุด/จบ/เก็บแคมเปญ · จับรางวัล · แจ้งผู้ชนะ · ยืนยันรับรางวัล · ยกเลิกงวดที่ยังไม่มีผู้รับ</td>
+              <td><code>/shop/settings</code> · <code>/shop/lucky-draw</code></td>
+            </tr>
+            <tr>
+              <td><strong>พนักงาน</strong> <code>branch_staff</code></td>
+              <td><strong>ยังไม่มีสิทธิ์จัดการแคมเปญใน v0.23.1</strong> (แผน Phase 2: <code>lucky_draw_manage</code>). ใช้ขั้นตอนหน้าร้านใน §10 และดูประกาศสาธารณะได้</td>
+              <td><code>/s/[slug]/winners</code></td>
+            </tr>
+            <tr>
+              <td><strong>ลูกค้า</strong> (ไม่ต้อง login)</td>
+              <td>ดูแคมเปญที่เปิดอยู่และประกาศผู้โชคดีแบบมาสก์; สมาชิกที่อุปกรณ์ผูกอยู่เห็น “รางวัลของฉัน” พร้อมรหัส</td>
+              <td><code>/s/[slug]</code> · <code>/s/[slug]/winners</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout info">
+        <strong class="title">Module gate 2 ชั้น (ต้องเปิดทั้งคู่)</strong>
+        ① Admin เปิด <code>lucky_draw_allowed_by_admin</code> → ② เจ้าของร้านจึงเห็นการ์ดเปิดโมดูลที่ <code>/shop/settings</code> และเปิด <code>lucky_draw_enabled</code> ได้<br />
+        ถ้าปิดชั้นใดชั้นหนึ่ง: เมนู/หน้าจัดการ/หน้าลูกค้าจะถูกซ่อนหรือแจ้งเตือน, cron จะข้ามร้าน และ <strong>ข้อมูลเดิมไม่ถูกลบ</strong>
+      </div>
+    </section>
+
+    <section id="setup">
+      <h2><span class="num">03</span> เริ่มต้นใช้งาน</h2>
+      <h3>3.1 Platform Admin: เปิดสิทธิ์ให้ร้าน</h3>
+      <ol class="steps">
+        <li>เข้าสู่ระบบด้วยบัญชี <code>platform_admin</code> แล้วไปที่ <strong><code>/admin/shops/[shopId]</code></strong> ของร้านที่ต้องการ</li>
+        <li>เลื่อนลงการ์ดฟีเจอร์ร้าน → หาหัวข้อ <strong>“ลุ้นโชคลูกค้า (Lucky Draw)”</strong></li>
+        <li>ตรวจสถานะ: <span class="badge ok">เปิด</span> = ร้านใช้ได้แล้ว / <span class="badge danger">ปิด</span> = ร้านยังใช้ไม่ได้</li>
+        <li>กด <strong>“เปิดให้ร้านนี้”</strong> หรือ <strong>“ปิดสำหรับร้านนี้”</strong> → ระบบบันทึกทันทีและขึ้น toast “บันทึกแล้ว”</li>
+      </ol>
+      <figure>
+        <img src="screenshots/14-admin-shop-toggle.png" alt="หน้า Admin แสดง toggle Lucky Draw ของร้าน" />
+        <figcaption><strong>ภาพ 14 — Admin:</strong> การ์ด <code>ลุ้นโชคลูกค้า (Lucky Draw)</code> ในหน้า <code>/admin/shops/[shopId]</code> พร้อมสถานะ เปิด/ปิด และปุ่มเปิด-ปิดสิทธิ์ให้ร้าน</figcaption>
+      </figure>
+
+      <h3>3.2 เจ้าของร้าน: เปิดโมดูล</h3>
+      <ol class="steps">
+        <li>เข้าสู่ระบบเจ้าของร้าน → ไปที่ <strong><code>/shop/settings</code></strong></li>
+        <li>เลื่อนลงการ์ด <strong>“ลุ้นโชคลูกค้า (Lucky Draw)”</strong></li>
+        <li>ติ๊ก <strong>“เปิดโมดูลลุ้นโชคลูกค้า”</strong> → กด <strong>บันทึก</strong></li>
+        <li>เมื่อเปิดแล้วจะมีลิงก์ <strong>“เปิดหน้าลุ้นโชคลูกค้า”</strong> และเมนู <strong>“ลุ้นโชคลูกค้า”</strong> ในแถบนำทาง</li>
+      </ol>
+      <div class="callout warn">
+        <strong class="title">ไม่เห็นการ์ด Lucky Draw ที่หน้าตั้งค่า?</strong>
+        หมายความว่า Platform Admin ยังไม่ได้เปิดสิทธิ์ให้ร้าน — ให้แอดมินไปเปิดที่ <code>/admin/shops/[shopId]</code> ก่อน (§3.1)
+      </div>
+      <figure>
+        <img src="screenshots/01-settings-module-enabled.png" alt="หน้าตั้งค่าร้านเปิดโมดูล Lucky Draw" />
+        <figcaption><strong>ภาพ 01 — ตั้งค่าร้าน:</strong> ติ๊กเปิดโมดูลแล้วบันทึก พร้อมลิงก์เข้าหน้าจัดการแคมเปญ</figcaption>
+      </figure>
+    </section>
+
+    <section id="campaign">
+      <h2><span class="num">04</span> สร้างแคมเปญใหม่</h2>
+      <p>ไปที่ <strong><code>/shop/lucky-draw</code></strong> → กด <strong>“สร้างแคมเปญใหม่”</strong> (หรือเปิด <code>/shop/lucky-draw/new</code>) กรอกทุกส่วนแล้วกด <strong>“คำนวณงบและสิทธิ์เบื้องต้น”</strong> เพื่อตรวจก่อนบันทึกร่าง</p>
+
+      <h3>4.1 ข้อมูลแคมเปญ</h3>
+      <ul>
+        <li><strong>ชื่อแคมเปญ</strong> (จำเป็น, ไม่เกิน 120 ตัวอักษร)</li>
+        <li><strong>รายละเอียด / กติกา</strong> (ไม่บังคับ) — แสดงให้ลูกค้าอ่านที่หน้า <code>/s/[slug]</code></li>
+      </ul>
+
+      <h3>4.2 ช่วงเวลาและตารางจับรางวัล</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>รูปแบบ</th><th>การทำงาน</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>จับรางวัลเอง (Manual)</strong></td>
+              <td>เจ้าของกดจับเองเมื่อไรก็ได้หลังถึงวันเริ่ม; งวดคือ <code>[startsAt, min(endsAt, เวลาที่กด)]</code> — ถ้ากดก่อนวันสิ้นสุด งวดจะปิด ณ เวลาที่กด และจับได้ <strong>1 งวดต่อแคมเปญ</strong> (คีย์ <code>manual</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>รายเดือน (Monthly)</strong></td>
+              <td>ตั้ง <strong>วันที่จับ (1–31)</strong> และ <strong>เวลา (HH:MM)</strong> — ค่าเริ่มต้นวันที่ 1 เวลา 09:00 · งวดคือ <strong>เดือนปฏิทินก่อนหน้า</strong> (เวลาไทย) และจะจับใน <strong>เดือนถัดไป</strong> ตามวันที่/เวลาที่ตั้ง · ถ้าอายุเดือนสั้นกว่าวันที่ตั้ง ใช้ <strong>วันสุดท้ายของเดือนนั้น</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>เวลาทั้งหมดเป็น <strong>Asia/Bangkok</strong> · วันสิ้นสุดต้องหลังวันเริ่ม · cron ของระบบรันวันละครั้ง (~08:00 น. เวลาไทยบน Vercel) จับอัตโนมัติในรอบ cron แรกหลังถึงกำหนด</p>
+
+      <h3>4.3 กติกาการได้ตั๋ว (Eligibility)</h3>
+      <ul>
+        <li>เลือก <strong>โมดูลที่ร่วมรายการ</strong> อย่างน้อย 1: เมนูอาหาร (<code>menu</code>) · สินค้าปลีก (<code>product</code>) · งานพิมพ์ (<code>print</code>) · ค่าเช่า PS5 (<code>rental</code>)</li>
+        <li><strong>วิธีคิดตั๋ว</strong>:
+          <ul>
+            <li><code>per_order</code> — 1 ตั๋วต่อออเดอร์ที่มีรายการในโมดูลที่เลือก</li>
+            <li><code>per_spend</code> — ทุกๆ N บาทของยอดในโมดูลที่เลือก = 1 ตั๋ว (<code>floor(ยอด / N)</code>)</li>
+          </ul>
+        </li>
+        <li><strong>เพดานตั๋วต่อลูกค้าต่อรอบ</strong> — ฟอร์มเริ่มต้น 20, <code>0</code> = ไม่จำกัด (ตัดจากออเดอร์เก่าก่อน)</li>
+      </ul>
+      <div class="callout info">
+        <strong class="title">ออเดอร์ที่จะได้สิทธิ์ต้องเข้าเงื่อนไขทั้งหมด</strong>
+        ① อยู่ในช่วงเวลาของงวด + สถานะชำระเงิน <strong>paid</strong><br />
+        ② <strong>ไม่ถูกยกเลิก</strong> (<code>cancelled</code>)<br />
+        ③ <strong>ไม่มีประวัติคืนเงิน</strong> — ถ้ามี refund แม้บางส่วน ระบบตัดออเดอร์นั้นออกทั้งใบ<br />
+        ④ มียอดของ <strong>โมดูลที่เลือก</strong> (บิลผสมคิดเฉพาะบรรทัดของโมดูลนั้น)<br />
+        ⑤ มี <strong>ตัวตนลูกค้า</strong>: <code>customerId</code> หรือ <strong>เบอร์โทร</strong> (normalize เป็นตัวเลขล้วน) — ไม่มีทั้งคู่ถือเป็นขาจร ไม่ได้สิทธิ์ และจะถูกนับแสดงใน preview<br />
+        ⑥ ได้ตั๋วอย่างน้อย 1 ใบ (สำหรับ <code>per_spend</code> ต้องถึงขั้นต่ำ N บาท)<br />
+        ระบบรวมตัวตนด้วย <strong>เบอร์โทร</strong> เพื่อให้ลูกค้าคนเดียวกันใช้สิทธิ์รวมกันทั้งช่องทาง
+      </div>
+
+      <h3>4.4 งบรางวัลและการเงิน</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ช่อง</th><th>คำอธิบาย</th></tr></thead>
+          <tbody>
+            <tr><td><strong>โหมดคำนวณงบ</strong></td><td><code>combined</code> รวมกำไรทุกโมดูลที่เลือก แล้วคูณสัดส่วน · <code>per_module</code> คิดและ clamp แยกแต่ละโมดูลแล้วรวม</td></tr>
+            <tr><td><strong>โมดูลที่ใช้คำนวณงบ</strong></td><td>เลือกอย่างน้อย 1 (อาจต่างจากโมดูลที่ใช้คิดตั๋วได้)</td></tr>
+            <tr><td><strong>สัดส่วนงบจากกำไร (%)</strong></td><td>0–100, ฟอร์มเริ่มต้น 5</td></tr>
+            <tr><td><strong>งบขั้นต่ำ (บาท)</strong></td><td>ค่าเริ่มต้น 0</td></tr>
+            <tr><td><strong>งบสูงสุด (บาท)</strong></td><td><strong>0 หรือเว้นว่าง = ไม่จำกัดเพดานบน</strong></td></tr>
+            <tr><td><strong>ค่าประมาณต้นทุน (%)</strong></td><td>สำหรับ <code>print</code> / <code>rental</code> ที่ยังไม่มีข้อมูลต้นทุนจริง — ค่าเริ่มต้น <strong>30%</strong> ของยอดขาย</td></tr>
+            <tr><td><strong>เหตุผลที่ใช้งบเกินแนะนำ</strong></td><td>ไม่บังคับ — <strong>จำเป็น</strong> ถ้ามูลค่ารางวัลรวมเกินงบแนะนำ และจะถูกบันทึกใน audit</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>4.5 ของรางวัล</h3>
+      <ul>
+        <li>เพิ่มได้สูงสุด <strong>30 รายการ</strong> และรวมไม่เกิน <strong>100 ชิ้น</strong></li>
+        <li>แต่ละรายการ: <strong>ชื่อรางวัล</strong> (จำเป็น), รายละเอียด (ไม่บังคับ), <strong>จำนวน</strong>, <strong>มูลค่าต่อชิ้น (บาท)</strong></li>
+        <li><strong>มูลค่ารางวัลรวม = Σ(มูลค่าต่อชิ้น × จำนวน)</strong> · แนะนำระบุชื่อ/รายละเอียดให้พนักงานส่งมอบถูกต้อง</li>
+      </ul>
+
+      <h3>4.6 การประกาศและการรับรางวัล</h3>
+      <ul>
+        <li><strong>วันหมดเขตรับรางวัลหลังจับรางวัล</strong> — 1–365 วัน, ฟอร์มเริ่มต้น 7 วัน (นับจากเวลาที่จับจริง)</li>
+        <li><strong>ประกาศรายชื่อผู้โชคดีแบบปิดบังข้อมูลบนหน้าเว็บร้าน</strong> (<code>announcePublicly</code>) — ค่าเริ่มต้นเปิด
+          <ul>
+            <li>เปิด: แสดงบน <code>/s/[slug]/winners</code> (มาสก์เบอร์)</li>
+            <li>ปิด: ซ่อนจากหน้าประกาศสาธารณะ — แต่สมาชิกที่ผูกอุปกรณ์ยังเห็นใน “รางวัลของฉัน”</li>
+          </ul>
+        </li>
+      </ul>
+
+      <h3>4.7 Preview ก่อนบันทึก</h3>
+      <p>กด <strong>“คำนวณงบและสิทธิ์เบื้องต้น”</strong> ระบบแสดง:</p>
+      <ul>
+        <li><strong>ประมาณการงบรางวัล</strong>: งบแนะนำ · ช่วงงบ (ขั้นต่ำ–สูงสุด หรือ “ไม่จำกัด”) · มูลค่ารางวัลรวม · <span class="badge ok">อยู่ในงบแนะนำ</span> หรือ <span class="badge warn">เกินงบแนะนำ</span></li>
+        <li><strong>กำไรแยกตามโมดูล</strong>: รายได้ · คืนเงิน · ต้นทุน · กำไร (ป้าย “ประมาณ” สำหรับ print/rental)</li>
+        <li><strong>รายการที่ไม่มีราคาทุน</strong> (<code>missingCostQuantity</code>) — เตือนเมื่อต้นทุนไม่ครบ</li>
+        <li><strong>สรุปสิทธิ์</strong>: ออเดอร์มีสิทธิ์ · ออเดอร์ขาจร (ไม่ร่วมลุ้น) · ออเดอร์คืนเงิน (ตัดออก) · ลูกค้ามีสิทธิ์ · ตั๋วรวม · ตัวอย่างรายการผู้มีสิทธิ์</li>
+      </ul>
+      <div class="kpi">
+        <div class="item"><div class="label">รายได้ตัวอย่าง (Demo)</div><div class="value">1,490 ฿</div></div>
+        <div class="item"><div class="label">กำไรสุทธิ (approx 30%)</div><div class="value">1,043 ฿</div></div>
+        <div class="item"><div class="label">งบแนะนำ (10%)</div><div class="value">104.30 ฿</div></div>
+        <div class="item"><div class="label">รางวัลรวม</div><div class="value">100 ฿</div></div>
+        <div class="item"><div class="label">ผู้มีสิทธิ์ / ลูกค้า / ตั๋ว</div><div class="value">5 / 4 / 5</div></div>
+      </div>
+      <figure>
+        <img src="screenshots/03-new-campaign-preview.png" alt="ฟอร์มสร้างแคมเปญพร้อม preview งบและสิทธิ์" />
+        <figcaption><strong>ภาพ 03 — สร้างแคมเปญ + Preview:</strong> งบแนะนำ 104.30 ฿, รางวัลรวม 100 ฿ อยู่ในงบ, กำไรแยกโมดูล, สรุปสิทธิ์ 5 ออเดอร์ / 4 ลูกค้า / 5 ตั๋ว</figcaption>
+      </figure>
+    </section>
+
+    <section id="activate">
+      <h2><span class="num">05</span> บันทึกร่าง · แก้ไขร่าง · เปิดใช้งาน</h2>
+      <h3>5.1 บันทึกร่างและแก้ไข</h3>
+      <ul>
+        <li>กด <strong>“บันทึกแคมเปญ (ร่าง)”</strong> → ไปหน้ารายละเอียดสถานะ <strong>ร่าง</strong></li>
+        <li>แก้ไขได้ทุกอย่างผ่าน <strong>“แก้ไขกติกาและรางวัล”</strong> (<code>/shop/lucky-draw/[campaignId]/edit</code>)</li>
+        <li>เมื่อ <strong>เปิดใช้งานแล้ว</strong> จะแก้ได้เฉพาะ <strong>ชื่อและรายละเอียด</strong> — กติกา งบ ช่วงเวลา และรางวัลถูกล็อก (<code>rulesLockedAt</code>)</li>
+      </ul>
+      <figure>
+        <img src="screenshots/04-campaign-draft.png" alt="รายละเอียดแคมเปญสถานะร่าง" />
+        <figcaption><strong>ภาพ 04 — รายละเอียดแคมเปญ (ร่าง):</strong> สรุปข้อมูลแคมเปญ กติกา งบ ของรางวัล และปุ่มแก้ไข/เปิดใช้งาน/เก็บเข้าคลัง</figcaption>
+      </figure>
+
+      <h3>5.2 เปิดใช้งาน</h3>
+      <p>กด <strong>“เปิดใช้งานแคมเปญ”</strong> → ยืนยันใน dialog ระบบตรวจเงื่อนไข:</p>
+      <ul>
+        <li>ต้องมี <strong>ของรางวัลอย่างน้อย 1 รายการ</strong></li>
+        <li>ถ้ามูลค่ารางวัลรวม <strong>เกินงบแนะนำ</strong> ต้องมี <code>overrideReason</code> — ไม่งั้น error <em>“มูลค่ารางวัลเกินงบแนะนำ กรุณาระบุเหตุผลการใช้งบเกินแนะนำก่อนเปิดใช้งาน”</em></li>
+        <li>ต้องไม่ซ้อนกับแคมเปญอื่นที่ <strong>เปิดใช้งานอยู่</strong> ทั้ง <strong>ช่วงเวลา</strong> และ <strong>โมดูลที่ใช้งบประมาณ</strong>ทับกัน</li>
+        <li>เปิดสำเร็จ → บันทึก <code>rulesLockedAt</code> และแคมเปญปรากฏให้ลูกค้าเห็นที่ <code>/s/[slug]</code></li>
+      </ul>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>สถานะ</th><th>ความหมาย</th><th>เปลี่ยนต่อไปได้</th></tr></thead>
+          <tbody>
+            <tr><td><span class="badge info">ร่าง (draft)</span></td><td>ยังไม่เปิด แก้ไขได้ทุกอย่าง</td><td>เปิดใช้งาน, เก็บเข้าคลัง</td></tr>
+            <tr><td><span class="badge ok">เปิดใช้งาน (active)</span></td><td>ลูกค้าเห็น จับรางวัลได้</td><td>หยุดชั่วคราว, จบแคมเปญ, เก็บเข้าคลัง</td></tr>
+            <tr><td><span class="badge warn">หยุดชั่วคราว (paused)</span></td><td>ไม่แสดง/ไม่จับ กลับมาได้</td><td>เปิดใช้งานต่อ (resume), จบ, เก็บเข้าคลัง</td></tr>
+            <tr><td><span class="badge info">จบแล้ว (ended)</span></td><td>สิ้นสุดแคมเปญ</td><td>เก็บเข้าคลัง</td></tr>
+            <tr><td><span class="badge info">เก็บเข้าคลัง (archived)</span></td><td>เก็บประวัติ</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warn">
+        <strong class="title">Resume ตรวจเงื่อนไขซ้ำ</strong>
+        การ <code>resume</code> จาก paused จะตรวจเงื่อนไขรางวัล/งบ/การซ้อนทับอีกครั้งเช่นเดียวกับ <code>activate</code>
+      </div>
+      <figure>
+        <img src="screenshots/05-activate-confirm-dialog.png" alt="Confirm dialog เปิดใช้งานแคมเปญ" />
+        <figcaption><strong>ภาพ 05 — Confirm เปิดใช้งาน:</strong> แจ้งว่ากติกา งบ และรางวัลจะถูกล็อก</figcaption>
+      </figure>
+    </section>
+
+    <section id="draw">
+      <h2><span class="num">06</span> การจับรางวัล</h2>
+      <h3>6.1 จับเอง (Manual)</h3>
+      <ol class="steps">
+        <li>เปิดหน้าแคมเปญสถานะ <strong>เปิดใช้งาน</strong></li>
+        <li>กด <strong>“จับรางวัลเลย”</strong> → ตรวจข้อความยืนยัน → กดยืนยัน</li>
+        <li>ระบบจะรวบรวมออเดอร์ที่มีสิทธิ์ในช่วง <code>[startsAt, min(endsAt, เวลาที่กด)]</code>, คำนวณกำไร/งบ ณ เวลานั้น แล้ว <strong>snapshot</strong> ไว้ในงวด</li>
+        <li>สุ่มด้วย <code>crypto.randomInt</code> แบบ <strong>weighted without replacement</strong> (น้ำหนักตามจำนวนตั๋ว; ผู้ชนะ 1 คนไม่รับหลายรางวัลในงวดเดียว) และออก <strong>รหัสรับรางวัล</strong> ให้ผู้ชนะแต่ละชิ้น</li>
+        <li>ถ้ามีผู้มีสิทธิ์ → สถานะงวด <strong>จับแล้ว</strong> + รายชื่อผู้โชคดี · ถ้าไม่มี → สถานะงวด <strong>ข้าม (ไม่มีผู้มีสิทธิ์)</strong> + แจ้งเตือนเจ้าของร้าน ไม่มีผู้ชนะ</li>
+      </ol>
+      <div class="callout danger">
+        <strong class="title">สุ่มซ้ำไม่ได้ (No reroll)</strong>
+        1 แคมเปญจับแบบ manual ได้ <strong>1 งวด</strong> (คีย์ <code>manual</code>) — งวดที่จับแล้วจะไม่สามารถสุ่มซ้ำงวดเดิมได้
+      </div>
+      <div class="grid two">
+        <figure>
+          <img src="screenshots/06-campaign-active.png" alt="แคมเปญสถานะเปิดใช้งาน" />
+          <figcaption><strong>ภาพ 06 — แคมเปญเปิดใช้งาน:</strong> ปุ่ม “จับรางวัลเลย” และ hint ว่ากติกาถูกล็อก</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/07-draw-confirm-dialog.png" alt="Confirm dialog จับรางวัล" />
+          <figcaption><strong>ภาพ 07 — Confirm การจับรางวัล:</strong> ระบบใช้รายการออเดอร์ paid ในช่วงเวลาและสุ่มซ้ำในงวดเดิมไม่ได้</figcaption>
+        </figure>
+      </div>
+      <figure>
+        <img src="screenshots/08-campaign-drawn-winners.png" alt="ผลการจับรางวัลและรายชื่อผู้ชนะ" />
+        <figcaption><strong>ภาพ 08 — ผลจับรางวัล:</strong> งวด <code>manual</code> สถานะ “จับแล้ว”, snapshot งบ 104.30 / รางวัล 100, ผู้โชคดี 3 รางวัลพร้อม claim code</figcaption>
+      </figure>
+
+      <h3>6.2 รายเดือนอัตโนมัติ (Monthly)</h3>
+      <ul>
+        <li>cron ทำงานวันละครั้ง (~08:00 น. เวลาไทยบน Vercel) และ <strong>จับย้อนหลังงวดที่ค้าง</strong> ได้สูงสุด <strong>24 งวดล่าสุดต่อแคมเปญ</strong> เรียงเก่าสุดก่อน</li>
+        <li><strong>idempotent</strong>: แต่ละ <code>(แคมเปญ, งวดเดือน)</code> จับได้ครั้งเดียว รันซ้ำไม่จับซ้ำ</li>
+        <li><strong>ข้าม</strong> ร้านที่ paused / suspended หรือปิดโมดูล/ถูกแอดมินปิดสิทธิ์</li>
+        <li>แจ้งเตือนเจ้าของร้านแบบ in-app เมื่อจับสำเร็จหรือข้าม (ไม่มีผู้มีสิทธิ์)</li>
+      </ul>
+
+      <h3>6.3 ประวัติและรายละเอียดงวด</h3>
+      <ul>
+        <li>แสดงรหัสงวด (<code>manual</code> หรือ <code>YYYY-MM</code>), สถานะ (<span class="badge info">รอจับ</span> <span class="badge ok">จับแล้ว</span> <span class="badge warn">ข้าม</span> <span class="badge danger">ยกเลิกแล้ว</span>), เวลาที่จับ, ผู้สั่ง (จับเอง / อัตโนมัติ cron)</li>
+        <li>ช่วงเวลาที่ใช้คิดสิทธิ์ · สรุปผู้มีสิทธิ์/ออเดอร์/ตั๋ว/จำนวนผู้ชนะ</li>
+        <li><strong>Budget snapshot ณ วันจับ</strong>: งบแนะนำ · มูลค่ารางวัลรวม · สถานะอยู่ใน/เกินงบ + override reason (ถ้ามี)</li>
+        <li>รายการ <strong>ผู้มีสิทธิ์ในงวดล่าสุด</strong> (พับเก็บได้) และ <strong>รายชื่อผู้โชคดี</strong> พร้อมเบอร์/รหัส/สถานะ/วันหมดเขต</li>
+      </ul>
+
+      <h3>6.4 ยกเลิกงวด (Void)</h3>
+      <ul>
+        <li>ทำได้เฉพาะงวดสถานะ <strong>จับแล้ว</strong> และ <strong>ยังไม่มีผู้ชนะคนใดรับรางวัล</strong> (<code>claimed</code>)</li>
+        <li>ต้องระบุ <strong>เหตุผลการยกเลิก</strong> (บันทึก audit + แสดงในประวัติ)</li>
+        <li>เมื่อยกเลิก: งวดเป็น <strong>ยกเลิกแล้ว</strong> และผู้ชนะทุกคนเป็น <strong>สิ้นสิทธิ์</strong> (<code>forfeited</code>)</li>
+        <li><strong>กู้คืนหรือสุ่มซ้ำงวดเดิมไม่ได้</strong> — หากต้องจัดใหม่ ให้สร้างแคมเปญ/งวดใหม่</li>
+      </ul>
+    </section>
+
+    <section id="winners">
+      <h2><span class="num">07</span> แจ้งผู้ชนะและการรับรางวัล</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>สถานะ</th><th>ความหมาย</th><th>การกระทำถัดไป</th></tr></thead>
+          <tbody>
+            <tr><td><span class="badge warn">รอแจ้ง</span> <code>pending_notify</code></td><td>เพิ่งจับได้ ยังไม่ได้ติดต่อลูกค้า</td><td>คัดลอกข้อความ / โทร / ทำเครื่องหมายว่าแจ้งแล้ว</td></tr>
+            <tr><td><span class="badge info">แจ้งแล้ว</span> <code>notified</code></td><td>ติดต่อลูกค้าแล้ว</td><td>ยืนยันรับรางวัลเมื่อลูกค้ามารับ</td></tr>
+            <tr><td><span class="badge ok">รับรางวัลแล้ว</span> <code>claimed</code></td><td>ส่งมอบรางวัลแล้ว (ย้อนกลับไม่ได้)</td><td>—</td></tr>
+            <tr><td><span class="badge danger">สิ้นสิทธิ์</span> <code>forfeited</code></td><td>เลยกำหนดรับ / งวดถูกยกเลิก</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>7.1 ขั้นตอนแจ้งและส่งมอบ</h3>
+      <ol class="steps">
+        <li>ไปที่หน้าแคมเปญ → ส่วน <strong>ผู้โชคดี</strong></li>
+        <li>กด <strong>“คัดลอกข้อความแจ้ง”</strong> เพื่อส่งข้อความ (มีชื่อ รางวัล ร้าน แคมเปญ รหัสรับรางวัล และวันหมดเขต) หรือกด <strong>“โทร”</strong> (<code>tel:</code>)</li>
+        <li>เมื่อติดต่อแล้ว กด <strong>“ทำเครื่องหมายว่าแจ้งแล้ว”</strong></li>
+        <li>เมื่อลูกค้ามาที่ร้านและแสดงรหัส/ยืนยันตัวตน เลือกวิธีใดวิธีหนึ่ง:
+          <ul>
+            <li><strong>วิธีที่ 1:</strong> กด <strong>“ยืนยันรับรางวัล”</strong> ที่รายชื่อผู้ชนะคนนั้น → ยืนยันใน dialog</li>
+            <li><strong>วิธีที่ 2:</strong> ใช้การ์ด <strong>“รับรางวัลด้วยรหัส”</strong> ด้านล่างหน้าแคมเปญ → กรอก <strong>รหัสรับรางวัล</strong> (เช่น <code>LD-A1B2C3D4</code>) + หมายเหตุการรับ (ไม่บังคับ) → กด <strong>“ยืนยันรับรางวัลด้วยรหัส”</strong></li>
+          </ul>
+        </li>
+        <li>ระบบบันทึกสถานะ <strong>รับรางวัลแล้ว</strong> พร้อมเวลา ผู้ยืนยัน หมายเหตุ และ audit — <strong>ไม่สามารถย้อนกลับได้</strong></li>
+      </ol>
+      <div class="grid two">
+        <figure>
+          <img src="screenshots/09-claim-confirm-dialog.png" alt="Confirm dialog ยืนยันรับรางวัล" />
+          <figcaption><strong>ภาพ 09 — Confirm การรับรางวัล:</strong> ยืนยันการส่งมอบรางวัลให้ลูกค้า (ย้อนกลับไม่ได้)</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/10-campaign-winners-claimed.png" alt="รายชื่อผู้ชนะหลังยืนยันรับรางวัล" />
+          <figcaption><strong>ภาพ 10 — หลังยืนยันรับรางวัล:</strong> ผู้ชนะคนแรกเป็น “รับรางวัลแล้ว”, คนอื่น “รอแจ้ง”</figcaption>
+        </figure>
+      </div>
+
+      <h3>7.2 วันหมดเขตและการสิ้นสิทธิ์</h3>
+      <ul>
+        <li>วันหมดเขต = <strong>เวลาที่จับรางวัล + <code>claimDeadlineDays</code></strong></li>
+        <li>cron ประจำวันเปลี่ยนผู้ชนะที่เลยกำหนดและยังไม่รับ (<code>pending_notify</code> / <code>notified</code>) เป็น <strong>สิ้นสิทธิ์</strong></li>
+        <li>ถ้าพยายามยืนยันรับหลังเลยกำหนด ระบบจะ mark เป็นสิ้นสิทธิ์ทันทีและแจ้ง <em>“เลยกำหนดรับรางวัลแล้ว”</em></li>
+        <li>รางวัลที่ผู้ชนะสิ้นสิทธิ์จะไม่ถูกนำไปสุ่มซ้ำ</li>
+      </ul>
+      <div class="callout danger">
+        <strong class="title">ความปลอดภัยของรหัสรับรางวัล</strong>
+        รหัสรับรางวัลเป็นหลักฐานการรับรางวัล — ส่งให้ลูกค้าเป็นการส่วนตัว อย่าโพสต์สาธารณะ<br />
+        หน้าประกาศ <code>/s/[slug]/winners</code> ไม่แสดงรหัสและมาสก์เบอร์โทร<br />
+        ระบบมี audit log ทุกการสร้าง/แก้ไข/เปิด/หยุด/จับ/ยกเลิก/แจ้ง/รับรางวัล และมี rate limit (ถ้าทำรายการถี่จะขึ้น “ทำรายการถี่เกินไป กรุณารอสักครู่แล้วลองใหม่”)
+      </div>
+    </section>
+
+    <section id="customer">
+      <h2><span class="num">08</span> หน้าลูกค้าและความเป็นส่วนตัว</h2>
+      <h3>8.1 <code>/s/[slug]</code> (หน้าลูกค้า)</h3>
+      <ul>
+        <li>แสดงแบนเนอร์ <strong>“ลุ้นโชคลูกค้า!”</strong> + การ์ด <strong>แคมเปญลุ้นโชคที่เปิดอยู่</strong> (ชื่อ รายละเอียด ช่วงเวลา ลิงก์ไปผู้โชคดี)</li>
+        <li>แสดงเฉพาะแคมเปญสถานะ <strong>เปิดใช้งาน</strong> — เมื่อหมดช่วงเวลาแล้ว เจ้าของร้านควรเปลี่ยนสถานะเป็น <strong>จบแล้ว/เก็บเข้าคลัง</strong> เพื่อเลิกแสดง</li>
+        <li>ถ้าอุปกรณ์ผูกกับสมาชิกร้านแล้ว (<code>eo_member_&lt;slug&gt;</code>) จะเห็น <strong>“รางวัลของฉัน”</strong> พร้อมรางวัล รหัสรับรางวัล วันหมดเขต และสถานะ</li>
+        <li>ถ้าไม่ได้ผูกอุปกรณ์ ลูกค้ายังใช้รหัสรับรางวัลที่ได้รับแจ้งที่ร้านได้</li>
+      </ul>
+      <figure>
+        <img src="screenshots/11-customer-home-lucky-draw.png" alt="หน้าลูกค้าแสดงแคมเปญ Lucky Draw" />
+        <figcaption><strong>ภาพ 11 — หน้าลูกค้า <code>/s/demo</code> (mobile 390px):</strong> แบนเนอร์ลุ้นโชค + การ์ดแคมเปญที่เปิดอยู่</figcaption>
+      </figure>
+
+      <h3>8.2 <code>/s/[slug]/winners</code> (ประกาศผู้โชคดี)</h3>
+      <ul>
+        <li>แสดงเฉพาะแคมเปญที่ตั้ง <code>announcePublicly = true</code>, งวดสถานะ <strong>จับแล้ว</strong>, และผู้ชนะไม่ถูกสิ้นสิทธิ์</li>
+        <li>แสดง <strong>ชื่อลูกค้า</strong> (ตามที่บันทึกไว้ ไม่เกิน 24 ตัวอักษร) + <strong>เบอร์โทรมาสก์</strong> เช่น <code>08x-xxx-56</code> + ชื่อรางวัล + แคมเปญ + เวลาที่จับ</li>
+        <li><strong>ไม่แสดงรหัสรับรางวัล</strong></li>
+      </ul>
+      <figure>
+        <img src="screenshots/12-customer-winners.png" alt="หน้าประกาศผู้โชคดีแบบมาสก์" />
+        <figcaption><strong>ภาพ 12 — ประกาศผู้โชคดี <code>/s/demo/winners</code>:</strong> รายชื่อ + รางวัล + เบอร์มาสก์ (ไม่มี claim code)</figcaption>
+      </figure>
+
+      <h3>8.3 PDPA</h3>
+      <ul>
+        <li>เก็บเท่าที่จำเป็น: ชื่อ/เบอร์สำหรับติดต่อและยืนยันตัวตน; หน้าสาธารณะมาสก์เบอร์</li>
+        <li>พนักงานควรใช้ข้อมูลติดต่อเพื่อการแจ้งรับรางวัลเท่านั้น</li>
+        <li>หมายเหตุการรับ (<code>claimNote</code>) ควรเขียนสั้น กระชับ และไม่ใส่ข้อมูลอ่อนไหว</li>
+      </ul>
+    </section>
+
+    <section id="rules">
+      <h2><span class="num">09</span> กติกาและสูตรการคำนวณ (อ้างอิง)</h2>
+      <h3>9.1 ตั๋วและสิทธิ์</h3>
+      <pre><code>ออเดอร์มีสิทธิ์ = paid + ไม่ cancelled + ไม่มี refund + อยู่ในช่วงงวด
+                  + มีบรรทัดของโมดูลที่เลือก + มี customerId หรือเบอร์โทร
+per_order  → 1 ตั๋ว / ออเดอร์
+per_spend  → floor(ยอดโมดูลที่เลือก / stepSatang) ตั๋ว / ออเดอร์
+เพดานต่อคน → maxTicketsPerCustomer (0 = ไม่จำกัด; ตัดที่ออเดอร์เก่าก่อน)
+ตัวตนลูกค้า → phone:&lt;digits&gt; ถ้ามีเบอร์, ไม่งั้น cid:&lt;customerId&gt;</code></pre>
+      <ul>
+        <li>ออเดอร์ขาจร (ไม่มีทั้งสมาชิกและเบอร์) → <strong>ถูกตัดออก</strong> และนับใน <code>anonymousEligibleOrders</code></li>
+        <li>ออเดอร์ที่มี refund → <strong>ถูกตัดทั้งใบ</strong> และนับใน <code>refundedExcludedOrders</code></li>
+      </ul>
+
+      <h3>9.2 งบรางวัล</h3>
+      <pre><code>กำไรโมดูล = รายได้สุทธิ (paid, ไม่ cancelled, หัก refund) − ต้นทุนขาย
+  - menu / product ใช้ต้นทุนจริงจาก cost snapshot (ถ้ามี)
+  - print / rental ใช้ค่าประมาณต้นทุน % ของยอดขาย (ค่าเริ่มต้น 30%)
+
+combined   → floor(กำไรรวมของโมดูลที่เลือก × ratio%) แล้ว clamp[min, max]
+per_module → คำนวณ floor(กำไรแต่ละโมดูล × ratio/ratioOverride%) แยกโมดูล
+             แล้ว clamp[min, max] ต่อโมดูล → รวมเป็นงบแนะนำ
+max = 0    → ไม่จำกัดเพดานบน</code></pre>
+      <ul>
+        <li><strong>งบแนะนำเป็นเพดาน ไม่ใช่ยอดที่ต้องใช้ทั้งหมด</strong></li>
+        <li><strong>มูลค่ารางวัลรวม = Σ(มูลค่าต่อชิ้น × จำนวน)</strong> ต้อง ≤ งบแนะนำ; ถ้าเกินต้องระบุเหตุผล override ก่อนเปิดใช้งาน</li>
+        <li>งบ/กำไรจะถูก <strong>snapshot ณ เวลาจับรางวัล</strong> เพื่อตรวจสอบย้อนหลัง</li>
+      </ul>
+
+      <h3>9.3 ตัวอย่างจากร้าน Demo</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>รายการ</th><th>ค่า</th></tr></thead>
+          <tbody>
+            <tr><td>รายได้ในช่วงงวด</td><td>1,490.00 ฿</td></tr>
+            <tr><td>กำไรสุทธิ (ประมาณต้นทุน rental 30%)</td><td>1,043.00 ฿</td></tr>
+            <tr><td>งบแนะนำ (10%)</td><td>104.30 ฿</td></tr>
+            <tr><td>มูลค่ารางวัลรวม (60 × 1 + 20 × 2)</td><td>100.00 ฿ → <span class="badge ok">อยู่ในงบ</span></td></tr>
+            <tr><td>ออเดอร์มีสิทธิ์ / ลูกค้า / ตั๋ว</td><td>5 / 4 / 5</td></tr>
+            <tr><td>ผลจับ (manual)</td><td>3 รางวัล</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout info">
+        <strong class="title">Demo scenario ในคู่มือนี้</strong>
+        ร้านตัวอย่าง (Demo) · slug <code>demo</code> · เจ้าของ <code>owner@demo.easyorder.test</code> · แคมเปญ “ลุ้นโชคสิ้นเดือน ธันวาคม 2569” (manual) · ช่วง 15–31 ธ.ค. 2569 · โมดูล rental · ตั๋ว per_spend ทุก 200 บาท (cap 5) · งบ combined 10% · รางวัลบัตรกำนัลค่าเช่า PS5 1 ชม. ×1 (60฿) + เครื่องดื่มฟรี ×2 (20฿) = 100฿
+      </div>
+    </section>
+
+    <section id="sop">
+      <h2><span class="num">10</span> SOP สำหรับพนักงานหน้าร้าน (v0.23.1)</h2>
+      <div class="callout warn">
+        <strong class="title">หมายเหตุสำคัญ</strong>
+        ในเวอร์ชันนี้พนักงาน (<code>branch_staff</code>) <strong>ยังไม่มีสิทธิ์เข้าหน้าจัดการ Lucky Draw</strong> — การยืนยันรับรางวัลในระบบต้องให้ <strong>เจ้าของร้าน</strong> หรือ <strong>Platform Admin (impersonate)</strong> เป็นผู้ดำเนินการ
+      </div>
+      <ol class="steps">
+        <li><strong>ตรวจสอบประกาศ:</strong> เปิด <code>/s/[slug]/winners</code> เพื่อดูรายชื่อผู้โชคดี/รางวัล (ข้อมูลมาสก์)</li>
+        <li><strong>รับแจ้งลูกค้า:</strong> เมื่อลูกค้ามาแสดงรหัสรับรางวัล (<code>LD-XXXXXXXX</code>) หรือแจ้งชื่อ/เบอร์</li>
+        <li><strong>ตรวจสอบก่อนส่งมอบ:</strong> เทียบชื่อ/เบอร์กับรายการผู้ชนะ และตรวจว่ารหัสยังไม่หมดเขต/ไม่ถูกใช้ไปแล้ว</li>
+        <li><strong>ให้เจ้าของ/ผู้จัดการยืนยันในระบบ:</strong> เปิดหน้าแคมเปญ → “รับรางวัลด้วยรหัส” → กรอกรหัส + หมายเหตุการรับ → ยืนยัน</li>
+        <li><strong>ส่งมอบรางวัล:</strong> เมื่อสถานะเป็น “รับรางวัลแล้ว” จึงส่งมอบและบันทึกหมายเหตุ (เช่น “มารับที่ร้าน”)</li>
+        <li><strong>กรณีหมดเขต/มีปัญหา:</strong> แจ้งเจ้าของร้าน อย่าแก้ไขข้อมูลหรือใช้บัญชีเจ้าของแทนกัน</li>
+      </ol>
+      <p>เป้าหมาย Phase 2: เพิ่มสิทธิ์พนักงาน <code>lucky_draw_manage</code> เพื่อให้พนักงานยืนยันรับรางวัลได้เองโดยไม่ต้องใช้บัญชีเจ้าของ</p>
+    </section>
+
+    <section id="trouble">
+      <h2><span class="num">11</span> แก้ปัญหาเบื้องต้น (Troubleshooting)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>อาการ</th><th>สาเหตุที่พบบ่อย</th><th>วิธีแก้</th></tr></thead>
+          <tbody>
+            <tr><td>เจ้าของร้านไม่เห็นการ์ด Lucky Draw ที่ <code>/shop/settings</code></td><td>Admin ยังไม่เปิด <code>lucky_draw_allowed_by_admin</code></td><td>Platform Admin เปิดที่ <code>/admin/shops/[shopId]</code> (§3.1)</td></tr>
+            <tr><td>ไม่เห็นเมนู “ลุ้นโชคลูกค้า”</td><td>ยังไม่เปิด <code>lucky_draw_enabled</code></td><td><code>/shop/settings</code> → ติ๊กเปิดโมดูล → บันทึก</td></tr>
+            <tr><td>แจ้ง “แอดมินยังไม่อนุญาต…” / “โมดูลยังไม่เปิดใช้งาน”</td><td>gate 2 ชั้นไม่ครบ</td><td>ตรวจทั้ง admin allowed และ shop enabled</td></tr>
+            <tr><td>เปิดใช้งานไม่ได้: ต้องมีของรางวัลอย่างน้อย 1 รายการ</td><td>ยังไม่มีรางวัล</td><td>เพิ่มรางวัลในร่างก่อนเปิด</td></tr>
+            <tr><td>เปิดใช้งานไม่ได้: งบเกินแนะนำ / override reason</td><td>มูลค่ารางวัลรวมมากกว่างบแนะนำ</td><td>เพิ่ม ratio/ลดรางวัล <strong>หรือ</strong> ระบุ override reason ในร่างก่อนเปิด</td></tr>
+            <tr><td>เปิดใช้งานไม่ได้: แคมเปญซ้อนทับ</td><td>มีแคมเปญ active ช่วงเวลาทับและโมดูลงบประมาณทับกัน</td><td>หยุด/จบแคมเปญเดิม หรือเปลี่ยนช่วงเวลา/โมดูล</td></tr>
+            <tr><td>Preview แสดงผู้มีสิทธิ์ 0</td><td>ไม่มีออเดอร์ paid ในช่วง / โมดูลไม่ตรง / ออเดอร์ขาจร / มี refund / ยอดไม่ถึง step</td><td>ตรวจช่วงเวลา โมดูล และเงื่อนไข §4.3, §9.1</td></tr>
+            <tr><td>งบแนะนำเป็น 0 บาท</td><td>กำไรโมดูลเป็น 0/ติดลบ, ratio 0%, หรือ min 0</td><td>ตรวจรายได้/ต้นทุน/ratio; ตั้ง minBaht ถ้าต้องการพื้นงบ</td></tr>
+            <tr><td>งบไม่ถูกจำกัดที่ max</td><td><code>maxBaht</code> = 0 หรือเว้นว่าง</td><td>ใส่จำนวนบาทถ้าต้องการเพดานบน</td></tr>
+            <tr><td>จับ manual ไม่ได้</td><td>ไม่ active / ยังไม่ถึงวันเริ่ม / งวด <code>manual</code> ถูกจับแล้ว / ยังไม่เปิดโมดูล</td><td>ตรวจสถานะและเวลา; 1 แคมเปญจับ manual ได้ครั้งเดียว</td></tr>
+            <tr><td>Monthly ไม่จับตามเวลา</td><td>cron ยังไม่ถึงรอบ / ร้าน pause–suspended / ปิดโมดูล / ยังไม่ถึง scheduled day-time ของเดือนถัดไป</td><td>ตรวจ <code>CRON_LUCKY_DRAW</code> และสถานะร้าน; cron จะ catch-up งวดค้างให้อัตโนมัติ</td></tr>
+            <tr><td>จับแล้ว “ข้าม (ไม่มีผู้มีสิทธิ์)”</td><td>งวดนั้นไม่มีออเดอร์เข้าเงื่อนไข</td><td>ตรวจเงื่อนไขสิทธิ์; สร้างแคมเปญ/งวดใหม่ถ้าต้องการ</td></tr>
+            <tr><td>ยกเลิกงวดไม่ได้</td><td>มีผู้ชนะรับรางวัลแล้ว หรืองวดไม่ใช่สถานะจับแล้ว</td><td>ยกเลิกไม่ได้ตามนโยบาย (no reroll)</td></tr>
+            <tr><td>ลูกค้าไม่เห็น “รางวัลของฉัน”</td><td>อุปกรณ์ยังไม่ผูกสมาชิก หรือเบอร์ไม่ตรง</td><td>ให้ลูกค้าใช้รหัสรับรางวัลที่ร้าน หรือผูกอุปกรณ์ผ่าน QR สมาชิก</td></tr>
+            <tr><td>ยืนยันรับด้วยรหัสไม่เจอ</td><td>รหัสพิมพ์ผิด/อยู่คนละร้าน</td><td>ตรวจรหัส <code>LD-XXXXXXXX</code> และร้านที่เข้าสู่ระบบ</td></tr>
+            <tr><td>ขึ้น “ทำรายการถี่เกินไป”</td><td>ถูก rate limit</td><td>รอสักครู่แล้วลองใหม่</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="screenshots">
+      <h2><span class="num">12</span> ภาพประกอบขั้นตอนการใช้งาน (14 ภาพ)</h2>
+      <div class="shots">
+        <figure><img src="screenshots/02-lucky-draw-empty.png" alt="หน้าแรกโมดูล Lucky Draw ยังไม่มีแคมเปญ" /><figcaption><strong>ภาพ 02 — หน้าแรกโมดูล:</strong> Empty state เมื่อยังไม่มีแคมเปญ + ปุ่มสร้างแคมเปญใหม่</figcaption></figure>
+        <figure><img src="screenshots/13-lucky-draw-list.png" alt="รายการแคมเปญ Lucky Draw" /><figcaption><strong>ภาพ 13 — รายการแคมเปญ:</strong> การ์ดสรุปสถานะ จำนวนรางวัล/มูลค่า/งวด/ผู้ชนะ + ลิงก์เข้าแคมเปญ</figcaption></figure>
+      </div>
+      <p style="margin-top:16px;font-size:13px;color:var(--muted)">ภาพ 01, 03–12 และ 14 ถูกแสดงประกอบในหัวข้อที่เกี่ยวข้องด้านบน — ไฟล์ทั้งหมดอยู่ในโฟลเดอร์ <code>screenshots/</code></p>
+    </section>
+
+    <section id="ops">
+      <h2><span class="num">13</span> ภาคผนวกสำหรับ Admin / Technical Ops</h2>
+      <ul>
+        <li><strong>Cron:</strong> job <code>lucky-draw-scheduled</code> ใน <code>app/api/cron/jobs.ts</code> เปิด/ปิดด้วย env <code>CRON_LUCKY_DRAW</code> (default on)
+          <ul>
+            <li><code>vercel.json</code> ตั้ง cron เดียว <code>0 1 * * *</code> (08:00 น. เวลาไทย) → <code>/api/cron</code></li>
+            <li>งานนี้ทำ: <code>RunScheduledLuckyDrawsUseCase</code> (จับ monthly catch-up) + <code>ForfeitExpiredWinnersUseCase</code> (หมดเขตผู้ชนะ)</li>
+          </ul>
+        </li>
+        <li><strong>Env toggle:</strong> <code>CRON_LUCKY_DRAW=false</code> เพื่อปิด job ชั่วคราว (ดู <a href="../../DEPLOYMENT.md">docs/DEPLOYMENT.md</a>)</li>
+        <li><strong>Database:</strong> ตาราง <code>lucky_draw_campaigns</code>, <code>lucky_draw_prizes</code>, <code>lucky_draw_draws</code>, <code>lucky_draw_draw_candidates</code>, <code>lucky_draw_winners</code>
+          <ul>
+            <li><code>shops.lucky_draw_allowed_by_admin</code> (default true), <code>shops.lucky_draw_enabled</code> (default false)</li>
+            <li>Migration: <code>drizzle/0049_lucky_draw.sql</code> (ต่อจากชุด 0036–0048)</li>
+          </ul>
+        </li>
+        <li><strong>Audit:</strong> <code>luckyDrawModuleUpdated</code>, <code>luckyDrawCampaignCreated/Updated/Activated/Paused/Resumed/Ended/Archived</code>, <code>luckyDrawDrawExecuted/Voided</code>, <code>luckyDrawWinnerNotified/Claimed/Forfeited</code></li>
+        <li><strong>Rate limit:</strong> action โมดูล/สร้าง/แก้/สถานะ/จับ/void/แจ้ง/รับรางวัล ผ่าน <code>sensitiveActionGuard</code>; preview ใช้ rate limit 180 ครั้ง/10 นาที</li>
+        <li><strong>Draw integrity:</strong> server-side <code>crypto.randomInt</code>, weighted without replacement, snapshot ผู้มีสิทธิ์/กำไร/งบ, unique <code>(campaignId, periodKey)</code>, ไม่มี reroll; void ได้เมื่อยังไม่มี <code>claimed</code></li>
+        <li><strong>Migration prod:</strong> ตอน deploy ต้องรัน migration 0049 หลังชุด 0036–0048 (ดู <a href="../../DEPLOYMENT.md">docs/DEPLOYMENT.md</a> §3.1 และ <a href="../../../CHANGELOG.md">CHANGELOG.md</a>)</li>
+      </ul>
+      <div class="callout ok">
+        <strong class="title">ฉบับ Markdown สำหรับ repo / ค้นหา</strong>
+        เนื้อหาเดียวกันอยู่ใน <a href="README.md">README.md</a> — และสเปกเชิงเทคนิคเต็มอยู่ใน <a href="../../specs/lucky-draw.md">docs/specs/lucky-draw.md</a>
+      </div>
+    </section>
+
+    <footer>Easy Order — Lucky Draw Manual · v0.23.1 · 23 ธันวาคม 2569 · อ้างอิงสเปก <code>docs/specs/lucky-draw.md</code></footer>
+  </main>
+</div>
+</body>
+</html>
