@@ -603,7 +603,8 @@ export async function checkInRentalBookingAction(
   const parsed = z.string().min(1).safeParse(bookingId);
   if (!parsed.success) return { error: t("errors.invalid_input") };
   try {
-    const { actor, shopId } = await requireShopWrite();
+    // Attendant check-in: owner/admin or branch_staff granted `rental_manage`.
+    const { actor, shopId } = await requireShopPermission("rental_manage");
     if (!(await guardRentalWrite(shopId, actor.id))) {
       return { error: t("errors.rate_limited") };
     }
@@ -630,6 +631,7 @@ export async function checkInRentalBookingAction(
     });
     revalidatePath("/shop/rental");
     revalidatePath("/shop/rental/bookings");
+    revalidatePath("/rental/attendant");
     return { success: "saved", sessionId: result.session.id };
   } catch (e) {
     return { error: await rentalErrorMessage(e) };

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   AlarmClock,
+  CalendarClock,
   CheckCircle2,
   Gamepad2,
   Play,
@@ -16,11 +17,13 @@ import {
 } from "lucide-react";
 
 import type {
+  RentalBookingView,
   RentalResource,
   RentalSessionView,
 } from "@/src/domain/entities";
 import {
   cancelRentalSessionAction,
+  checkInRentalBookingAction,
   stopRentalSessionAction,
 } from "@/src/presentation/actions/rental-actions";
 import { satangToBaht } from "@/src/presentation/lib/money";
@@ -41,6 +44,7 @@ export interface RentalAttendantBoardData {
   resources: RentalResource[];
   activeSessions: RentalSessionView[];
   unsettledSessions: RentalSessionView[];
+  todayBookings: RentalBookingView[];
 }
 
 interface WakeLockSentinelLike {
@@ -73,8 +77,9 @@ function sessionToTarget(s: RentalSessionView): RentalSettleTarget {
 
 /**
  * Counter-tablet focus screen for the game-shop attendant: every machine at a
- * glance, one tap to start, stop+collect, stop-only, or extend. No settings or
- * bookings chrome — the FocusShell top bar only has an explicit way back.
+ * glance, one tap to start, stop+collect, stop-only, or extend, plus today's
+ * bookings ready to check in. No settings or module nav — the FocusShell top
+ * bar only has an explicit way back.
  */
 export function RentalAttendantBoard({
   board,
@@ -204,6 +209,19 @@ export function RentalAttendantBoard({
     });
   }
 
+  function handleCheckIn(booking: RentalBookingView) {
+    if (!window.confirm(t("bookingCheckInConfirm"))) return;
+    run(`checkin:${booking.id}`, async () => {
+      const res = await checkInRentalBookingAction(booking.id);
+      if (res.error) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(t("bookingCheckedInToast"));
+      refresh();
+    });
+  }
+
   const activeByResource = new Map<string, RentalSessionView>();
   for (const s of board.activeSessions) activeByResource.set(s.resourceId, s);
   const visibleResources = board.resources.filter(
@@ -244,6 +262,100 @@ export function RentalAttendantBoard({
           valueClassName={awaitingCount > 0 ? "text-warning" : undefined}
         />
       </div>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
+          <CalendarClock className="size-4 text-muted" />
+          {t("attendantBookingsTitle")}
+          {board.todayBookings.length > 0 && (
+            <Badge tone="brand">{board.todayBookings.length}</Badge>
+          )}
+        </h2>
+        {board.todayBookings.length === 0 ? (
+          <Card>
+            <p className="py-4 text-center text-sm text-muted">
+              {t("attendantBookingsEmpty")}
+            </p>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {board.todayBookings.map((b) => {
+              const dueNow =
+                b.status === "booked" &&
+                nowMs !== null &&
+                nowMs >= Date.parse(b.startsAt);
+              return (
+                <Card
+                  key={b.id}
+                  className={cn(
+                    "flex flex-col gap-3",
+                    dueNow && "ring-warning",
+                  )}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-base font-semibold tabular-nums text-foreground">
+                        {formatTime(b.startsAt)}–{formatTime(b.endsAt)}
+                      </p>
+                      <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted">
+                        <Gamepad2 className="size-3.5 shrink-0" />
+                        <span className="truncate">{b.resourceName}</span>
+                      </p>
+                      <p className="mt-1 truncate text-sm text-foreground">
+                        {b.customerName} · {b.customerPhone}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <Badge
+                        tone={
+                          b.status === "booked"
+                            ? "brand"
+                            : b.status === "pending"
+                              ? "warning"
+                              : "success"
+                        }
+                      >
+                        {t(
+                          b.status === "booked"
+                            ? "bookingStatusBooked"
+                            : b.status === "pending"
+                              ? "bookingStatusPending"
+                              : "bookingStatusSeated",
+                        )}
+                      </Badge>
+                      {dueNow && (
+                        <span className="text-xs font-medium text-warning">
+                          {t("bookingDueNow")}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  {b.note && (
+                    <p className="truncate text-xs text-muted">{b.note}</p>
+                  )}
+                  {b.status === "booked" && (
+                    <Button
+                      size="lg"
+                      fullWidth
+                      loading={busyKey === `checkin:${b.id}`}
+                      disabled={anyBusy}
+                      onClick={() => handleCheckIn(b)}
+                    >
+                      <CheckCircle2 className="size-4" />
+                      {t("bookingCheckIn")}
+                    </Button>
+                  )}
+                  {b.status === "pending" && (
+                    <p className="text-xs text-muted">
+                      {t("bookingPendingOwnerHint")}
+                    </p>
+                  )}
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">

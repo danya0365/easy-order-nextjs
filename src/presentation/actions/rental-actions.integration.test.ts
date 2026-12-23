@@ -93,6 +93,21 @@ async function auditItems(shopId: string) {
     .items;
 }
 
+async function seedBookedBooking(shopId: string, resourceId: string) {
+  const now = new Date();
+  return container.rentalRepository.createBooking({
+    shopId,
+    resourceId,
+    customerName: "ลูกค้าจองล่วงหน้า",
+    customerPhone: "0812345678",
+    startsAt: now.toISOString(),
+    endsAt: new Date(now.getTime() + 60 * 60_000).toISOString(),
+    durationMinutes: 60,
+    status: "booked",
+    now,
+  });
+}
+
 before(async () => {
   await migrateTestDb();
   actions = await import("./rental-actions");
@@ -191,4 +206,78 @@ test("rental actions: shop_owner can still start and cancel a session", async ()
         a.actorUserId === ownerId,
     ),
   );
+});
+
+test("rental actions: attendant board lists today's bookings and staff can check in", async () => {
+  const { shop, resource } = await setup("rental-act-checkin-staff");
+  const booking = await seedBookedBooking(shop.id, resource.id);
+
+  const boardBefore = await new ListRentalBoardUseCase(
+    container.shopRepository,
+    container.rentalRepository,
+  ).execute(shop.id);
+  assert.equal(boardBefore.todayBookings.length, 1);
+  assert.equal(boardBefore.todayBookings[0].id, booking.id);
+  assert.equal(boardBefore.todayBookings[0].resourceName, resource.name);
+
+  const staff = await seedStaff(shop.id, "checkin@staff.test", [
+    "rental_manage",
+  ]);
+  await loginAs(staff.id);
+
+  const res = await actions.checkInRentalBookingAction(booking.id);
+  assert.equal(res.error, undefined, res.error);
+  assert.ok(res.sessionId);
+
+  const linked = await container.rentalRepository.findBookingById(
+    shop.id,
+    booking.id,
+  );
+  assert.equal(linked?.status, "seated");
+  assert.equal(linked?.sessionId, res.sessionId);
+
+  const boardAfter = await new ListRentalBoardUseCase(
+    container.shopRepository,
+    container.rentalRepository,
+  ).execute(shop.id);
+  const live = boardAfter.activeSessions.find((s) => s.id === res.sessionId);
+  assert.ok(live, "check-in must start an active session");
+  assert.equal(live?.customerName, "ลูกค้าจองล่วงหน้า");
+  assert.equal(live?.customerPhone, "0812345678");
+
+  const audit = await auditItems(shop.id);
+  const checkedIn = audit.find(
+    (a) => a.action === AUDIT_ACTIONS.rentalBookingCheckedIn,
+  );
+  assert.equal(checkedIn?.actorUserId, staff.id);
+  assert.equal(checkedIn?.actorRole, "branch_staff");
+});
+
+test("rental actions: branch_staff without rental_manage cannot check in a booking", async () => {
+  const { shop, resource } = await setup("rental-act-checkin-noperm");
+  const booking = await seedBookedBooking(shop.id, resource.id);
+  const staff = await seedStaff(shop.id, "sellonly-checkin@staff.test", [
+    "pos_sell",
+  ]);
+  await loginAs(staff.id);
+
+  const res = await actions.checkInRentalBookingAction(booking.id);
+  assert.ok(res.error);
+  assert.equal(res.sessionId, undefined);
+  const still = await container.rentalRepository.findBookingById(
+    shop.id,
+    booking.id,
+  );
+  assert.equal(still?.status, "booked");
+  assert.equal(still?.sessionId, null);
+});
+
+test("rental actions: shop_owner can still check in a booking", async () => {
+  const { shop, ownerId, resource } = await setup("rental-act-checkin-owner");
+  const booking = await seedBookedBooking(shop.id, resource.id);
+  await loginAs(ownerId);
+
+  const res = await actions.checkInRentalBookingAction(booking.id);
+  assert.equal(res.error, undefined, res.error);
+  assert.ok(res.sessionId);
 });

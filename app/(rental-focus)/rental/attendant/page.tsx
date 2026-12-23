@@ -24,6 +24,7 @@ export default async function RentalAttendantPage() {
         resources: board.resources,
         activeSessions: board.activeSessions,
         unsettledSessions: board.unsettledSessions,
+        todayBookings: board.todayBookings,
       }}
       hasPromptpay={!!shop.promptpayTarget}
     />
