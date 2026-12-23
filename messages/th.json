@@ -972,7 +972,9 @@
     "twoFactorSubtitle": "ป้องกันบัญชีพนักงานด้วย TOTP — แนะนำให้เปิดใช้งาน",
     "devicesTitle": "อุปกรณ์ที่เข้าสู่ระบบ",
     "devicesSubtitle": "อุปกรณ์ที่มี session ใช้งานอยู่ — ออกจากระบบรายเครื่อง หรือทุกเครื่องยกเว้นนี้",
-    "signOutOthers": "ออกจากระบบบนอุปกรณ์อื่นทั้งหมด"
+    "signOutOthers": "ออกจากระบบบนอุปกรณ์อื่นทั้งหมด",
+    "focusBackToPos": "กลับหน้าขาย",
+    "focusBackToNotifications": "กลับการแจ้งเตือน"
   },
   "promote": {
     "goal": "เป้าหมายโปรโมท",
@@ -3061,7 +3063,6 @@
     "bookingActionsCol": "จัดการ",
     "bookingPhoneLabel": "โทร {phone}",
     "publicTitle": "จองเครื่องเกม (PS5)",
-    "publicSubtitle": "เช็คเวลาเครื่องว่างและจองล่วงหน้า — ชำระเงินที่หน้าร้าน",
     "publicDateLabel": "เลือกวันที่",
     "publicViewDate": "ดูตาราง",
     "publicSlotsTitle": "ตารางเครื่องว่าง",
@@ -3197,7 +3198,8 @@
     "moduleNavBoard": "กระดาน",
     "moduleNavBookings": "คิวจอง",
     "moduleNavResources": "เครื่อง/ราคา",
-    "moduleNavSettings": "ตั้งค่า"
+    "moduleNavSettings": "ตั้งค่า",
+    "focusBackToStorefront": "กลับหน้าร้าน"
   },
   "pos": {
     "pageTitle": "ขายหน้าร้าน (POS)",

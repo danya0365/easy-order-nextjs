@@ -54,7 +54,7 @@ the entire storefront.** Then fix the imports the compiler flags (steps 3.5–5)
 shop-profiles · shop-reviews · branches · customers · customer-devices · bind-codes · leads ·
 lead-visit-logs` (+ repos), use-cases `shop/ lead/ review/ customer/` + `member/{ClaimBindCode,
 GenerateBindCode,GetBoundShops}` + `analytics/`, components `{shop,reviews,leads,map}` + `promote/`,
-actions `{shop,lead,review}-actions`, and `app/(public)/* · app/(shop) · app/(staff)` shells.
+actions `{shop,lead,review}-actions`, and `app/(public)/* · app/(shop) · app/(shop-customer-focus) · app/(staff) · app/(staff-focus)` shells.
 
 ## 3.5 Decouple-on-fork (kept Tier-2 files that touch the vertical)
 After deleting Tier 3 the compiler will flag these. They are **kept** — edit, don't delete:

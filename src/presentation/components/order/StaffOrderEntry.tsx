@@ -46,12 +46,15 @@ export function StaffOrderEntry({
   customers,
   tabEligibleCustomerIds = [],
   products = [],
+  showTitle = true,
 }: {
   sections: KioskMenuSection[];
   hasPromptpay: boolean;
   customers: CustomerOption[];
   tabEligibleCustomerIds?: string[];
   products?: RetailProductOption[];
+  /** Focus shell already renders the page title above the task content. */
+  showTitle?: boolean;
 }) {
   const t = useTranslations("order");
   const tRetail = useTranslations("retail");
@@ -254,7 +257,11 @@ export function StaffOrderEntry({
   // ----- Entry -----
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-bold text-foreground">{t("newOrderTitle")}</h1>
+      {showTitle && (
+        <h1 className="text-xl font-bold text-foreground">
+          {t("newOrderTitle")}
+        </h1>
+      )}
 
       {/* Customer picker */}
       <Card>

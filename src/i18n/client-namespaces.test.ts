@@ -46,16 +46,18 @@ function traceGroup(dir: string): Set<string> {
 }
 
 test("every route group ships the client namespaces its components use", () => {
-  for (const [group, dir] of Object.entries(GROUP_DIRS) as [keyof typeof GROUP_NAMESPACES, string][]) {
+  for (const [group, dirs] of Object.entries(GROUP_DIRS) as [keyof typeof GROUP_NAMESPACES, string[]][]) {
     const have = new Set<string>([...BASE_NAMESPACES, ...GROUP_NAMESPACES[group]]);
-    const missing = [...traceGroup(dir)].filter((n) => !have.has(n));
-    assert.deepEqual(missing, [], `${dir} missing client namespaces: ${missing.join(", ")}`);
+    for (const dir of dirs) {
+      const missing = [...traceGroup(dir)].filter((n) => !have.has(n));
+      assert.deepEqual(missing, [], `${dir} missing client namespaces: ${missing.join(", ")}`);
+    }
   }
 });
 
 test("all route groups are mapped", () => {
   const groups = readdirSync(join(ROOT, "app")).filter((d) => /^\(.+\)$/.test(d));
-  assert.deepEqual(groups.sort(), Object.values(GROUP_DIRS).sort());
+  assert.deepEqual(groups.sort(), Object.values(GROUP_DIRS).flat().sort());
 });
 
 test("root-level client files only use base namespaces", () => {

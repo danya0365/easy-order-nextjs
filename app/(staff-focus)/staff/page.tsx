@@ -21,6 +21,7 @@ export default async function StaffHomePage() {
 
   return (
     <StaffOrderEntry
+      showTitle={false}
       sections={sections}
       hasPromptpay={!!shop?.promptpayTarget}
       customers={customers.map((c) => ({

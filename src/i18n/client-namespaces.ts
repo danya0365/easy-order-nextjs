@@ -27,14 +27,14 @@ export const GROUP_NAMESPACES = {
 
 export type ClientGroup = keyof typeof GROUP_NAMESPACES;
 
-/** Route-group folder → group key (used by the coverage test). */
-export const GROUP_DIRS: Record<ClientGroup, string> = {
-  auth: "(auth)",
-  kiosk: "(kiosk)",
-  platform: "(platform)",
-  public: "(public)",
-  rider: "(rider)",
-  shop: "(shop)",
-  shopCustomer: "(shop-customer)",
-  staff: "(staff)",
+/** Route-group folders (one group can own several, e.g. main shell + focus mode). */
+export const GROUP_DIRS: Record<ClientGroup, string[]> = {
+  auth: ["(auth)"],
+  kiosk: ["(kiosk)"],
+  platform: ["(platform)"],
+  public: ["(public)"],
+  rider: ["(rider)"],
+  shop: ["(shop)"],
+  shopCustomer: ["(shop-customer)", "(shop-customer-focus)"],
+  staff: ["(staff)", "(staff-focus)"],
 };

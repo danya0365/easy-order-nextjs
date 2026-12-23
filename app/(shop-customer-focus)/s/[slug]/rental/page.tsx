@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
 
 import { shopBySlug } from "@/src/infrastructure/request/shop-lookups";
 import { container } from "@/src/infrastructure/di/container";
@@ -30,7 +29,6 @@ export default async function ShopRentalPage({
   if (!shop) notFound();
   if (!isRentalEffective(shop)) notFound();
 
-  const t = await getTranslations("rental");
   const now = new Date();
   const today = creditDayOf(now, "00:00");
   const maxDate = addDaysYmd(today, 30);
@@ -54,12 +52,7 @@ export default async function ShopRentalPage({
     : [];
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pt-6 pb-24">
-      <div>
-        <h1 className="text-xl font-bold text-foreground">{t("publicTitle")}</h1>
-        <p className="mt-0.5 text-sm text-muted">{t("publicSubtitle")}</p>
-      </div>
-
+    <div className="flex flex-col gap-4">
       {myBookings &&
         (myBookings.upcoming.length > 0 ||
           myBookings.history.length > 0 ||
@@ -83,6 +76,6 @@ export default async function ShopRentalPage({
         requireApproval={shop.rentalBookingRequireApproval}
         depositSatang={shop.rentalBookingDepositSatang}
       />
-    </main>
+    </div>
   );
 }

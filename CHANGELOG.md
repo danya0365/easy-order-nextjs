@@ -5,6 +5,18 @@
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-23
+
+### Added
+- **Focus app shell** (`FocusShell`) — โหมดทำงานทีละงาน มี top bar บาง ๆ (ปุ่มกลับ + ชื่อหน้า + subtitle)
+  ไม่แสดง header/tab bar กลางของแอป
+- **หน้าจอง PS5 ฝั่งลูกค้า** ย้ายไป route group `app/(shop-customer-focus)/s/[slug]/rental`
+  (URL เดิม `/s/[slug]/rental`) — ซ่อน `ShopShellHeader`/`ShopTabBar` ทั้งหมด ปุ่มกลับไปหน้าร้าน `/s/[slug]`
+- **หน้าพนักงานเปิดออเดอร์ `/staff`** ย้ายไป `app/(staff-focus)/staff`
+  — ซ่อน `AppHeader`/`AppTabBar` ทั้งหมด ปุ่มกลับไป `/staff/pos` (หรือ `/staff/notifications` ถ้าไม่มีสิทธิ์ขาย)
+- `StaffOrderEntry` รองรับ `showTitle={false}` เมื่อ shell แสดงชื่อหน้าให้แล้ว
+- เอกสาร `docs/EXTENDING.md` เพิ่มหัวข้อ Focus shell + unit test `FocusShell.test.ts`
+
 ## [0.17.1] - 2026-12-23
 
 ### Fixed

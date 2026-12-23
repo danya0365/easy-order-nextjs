@@ -76,6 +76,19 @@ the shop bottom tab bar:
 - Keep existing URLs unchanged — deep links, bookmarks, and `revalidatePath()` calls keep working.
 - Module settings live in `/shop/settings`; give the card an anchor id (e.g. `#rental`) and link to it.
 
+## Focus shell (single-task routes)
+Some routes are a single job-to-be-done (customer booking `/s/[slug]/rental`, staff taking an order
+at `/staff`) and should NOT inherit the main app chrome — no app header, role email/logout,
+notifications, theme switcher, storefront header, or bottom tab bars:
+- Put the route in its own **route group** (`app/(shop-customer-focus)/…`, `app/(staff-focus)/…`)
+  so the full URL stays the same but the parent layout is not inherited.
+- Render [`FocusShell`](../src/presentation/components/layout/FocusShell.tsx): a slim top bar with
+  an explicit **back link** (a real parent URL — never `router.back()`, deep links must not trap),
+  page title/subtitle, optional essential actions, and the task content.
+- Wrap the group in `GroupIntlProvider` with the matching client-message group; keep auth/module
+  gates (`requireRole`, `isRentalEffective`, billing state) in the focus layout.
+- Use it only for single-purpose flows; multi-view modules still use the Module shell below.
+
 ## UI / theming / brand
 - Use **semantic theme tokens** only (`bg-brand-500`, `text-muted`, `bg-card`, `border-border`). Hardcoded hex / `gray-*` palettes are blocked by ESLint + stylelint. Add a theme by copying `public/styles/themes/*.css`.
 - Product name/identity comes from [`src/config/brand.ts`](../src/config/brand.ts) — don't hardcode the app name.

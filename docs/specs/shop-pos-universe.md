@@ -388,6 +388,9 @@ namespace ใหม่: `retail`, `rental`, `pos`, `shift` (เพิ่มใ�
       คิวรอถูกแจ้งอัตโนมัติเมื่อช่วงเวลาว่าง (ยกเลิก/ปฏิเสธ/หมดอายุ/เลื่อนนัด/ปิดเซสชัน), นับสถิติไม่มาต่อเบอร์ (90 วัน)
 - [x] module shell ของให้เช่า — `app/(shop)/shop/rental/layout.tsx` + `ShopModuleShell`/`ModuleNav`
       (ปุ่ม back ไป `/shop`, เมนูกระดาน/คิวจอง/เครื่อง-ราคา/ตั้งค่า, ซ่อน `AppTabBar` ร้านใน `/shop/rental/*`)
+- [x] focus shell แยกสำหรับงานเดี่ยว — ลูกค้าจอง PS5 (`app/(shop-customer-focus)/s/[slug]/rental`,
+      back ไป `/s/[slug]`) และพนักงานเปิดออเดอร์ (`app/(staff-focus)/staff`, back ไป `/staff/pos`)
+      ใช้ `FocusShell` top bar บาง ๆ ไม่มี header/tab bar กลางปน
 - [ ] kiosk ขายสินค้าปลีก (ตู้เย็น self-pickup) — ต้องคิดเรื่อง trust/สต็อกก่อน
 - [ ] barcode scanner + เครื่องพิมพ์ใบเสร็จ ESC/POS
 - [x] สิทธิ์พนักงานรายโมดูล (ขาย/คืนเงิน/ปิดกะ)
