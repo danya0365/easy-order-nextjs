@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { Gamepad2, Minus, Plus, X } from "lucide-react";
+import { Gamepad2, Minus, Plus } from "lucide-react";
 
 import type { RentalResource, RentalResourceKind } from "@/src/domain/entities";
 import {
@@ -15,6 +15,7 @@ import { Badge } from "@/src/presentation/components/ui/Badge";
 import { Button } from "@/src/presentation/components/ui/Button";
 import { Card } from "@/src/presentation/components/ui/Card";
 import { Input } from "@/src/presentation/components/ui/Input";
+import { Modal } from "@/src/presentation/components/ui/Modal";
 import { useToast } from "@/src/presentation/components/ui/Toast";
 
 function bahtStr(satang: number | null | undefined): string {
@@ -153,9 +154,21 @@ export function RentalResourcesManager({
   const [editId, setEditId] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
+  const editResource = editId
+    ? resources.find((r) => r.id === editId) ?? null
+    : null;
+  const formOpen = showAdd || editResource !== null;
+
+  function closeForm() {
+    if (pending) return;
+    setShowAdd(false);
+    setEditId(null);
+  }
+
   function handleCreate(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const input = readResourceForm(new FormData(e.currentTarget));
+    const form = new FormData(e.currentTarget);
+    const input = readResourceForm(form);
     start(async () => {
       const res = await createRentalResourceAction(input);
       if (res.error) toast.error(res.error);
@@ -168,7 +181,8 @@ export function RentalResourcesManager({
 
   function handleUpdate(e: FormEvent<HTMLFormElement>, resourceId: string) {
     e.preventDefault();
-    const input = readResourceForm(new FormData(e.currentTarget));
+    const form = new FormData(e.currentTarget);
+    const input = readResourceForm(form);
     start(async () => {
       const res = await updateRentalResourceAction(resourceId, input);
       if (res.error) toast.error(res.error);
@@ -190,55 +204,54 @@ export function RentalResourcesManager({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
-        <Button size="sm" onClick={() => setShowAdd((v) => !v)}>
-          {showAdd ? <X className="size-4" /> : <Plus className="size-4" />}
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="text-lg font-bold text-foreground sm:text-xl">
+            {t("resourcesTitle")}
+          </h1>
+          <p className="mt-0.5 text-sm text-muted">
+            {t("resourcesSubtitle")}
+          </p>
+        </div>
+        <Button
+          size="sm"
+          className="shrink-0"
+          onClick={() => {
+            setEditId(null);
+            setShowAdd(true);
+          }}
+        >
+          <Plus className="size-4" />
           {t("addResource")}
         </Button>
       </div>
 
-      {showAdd && (
-        <Card>
-          <h2 className="mb-3 text-base font-semibold text-foreground">
-            {t("addResource")}
+      <section className="flex min-h-0 flex-1 flex-col rounded-2xl bg-card p-3 shadow-sm ring-1 ring-border">
+        <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-foreground">
+            {t("machinesTitle")}
           </h2>
-          <form onSubmit={handleCreate} className="flex flex-col gap-3">
-            <ResourceFormFields />
-            <div className="flex gap-2">
-              <Button type="submit" loading={pending}>
-                {t("save")}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setShowAdd(false)}
-              >
-                {t("cancel")}
-              </Button>
-            </div>
-          </form>
-        </Card>
-      )}
+          <span className="text-xs text-muted">
+            {t("resourceCount", { count: resources.length })}
+          </span>
+        </div>
 
-      {resources.length === 0 && !showAdd && (
-        <Card>
-          <p className="py-6 text-center text-sm text-muted">
+        {resources.length === 0 ? (
+          <p className="flex flex-1 items-center justify-center py-10 text-center text-sm text-muted">
             {t("emptyResources")}
           </p>
-        </Card>
-      )}
-
-      <div className="flex flex-col gap-3">
-        {resources.map((r) => {
-          const editing = editId === r.id;
-          return (
-            <Card key={r.id}>
-              <div className="flex flex-wrap items-start justify-between gap-2">
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
+            {resources.map((r) => (
+              <Card
+                key={r.id}
+                className="flex flex-wrap items-start justify-between gap-2 p-3"
+              >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <Gamepad2 className="size-4 text-muted" />
-                    <p className="text-base font-semibold text-foreground">
+                    <p className="text-sm font-semibold text-foreground">
                       {r.name}
                     </p>
                     <Badge tone={r.isActive ? "success" : "neutral"}>
@@ -248,7 +261,7 @@ export function RentalResourcesManager({
                       {r.kind === "ps5" ? t("kindPs5") : t("kindOther")}
                     </Badge>
                   </div>
-                  <p className="mt-1 text-sm text-foreground">
+                  <p className="mt-1 text-xs text-foreground sm:text-sm">
                     ฿{satangToBaht(r.hourlyRateSatang)}
                     {t("perHour")}
                     {r.overtimeRateSatang !== null
@@ -265,13 +278,16 @@ export function RentalResourcesManager({
                     })}
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex shrink-0 flex-wrap gap-1.5">
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => setEditId(editing ? null : r.id)}
+                    onClick={() => {
+                      setShowAdd(false);
+                      setEditId(r.id);
+                    }}
                   >
-                    {editing ? t("close") : t("edit")}
+                    {t("edit")}
                   </Button>
                   <Button
                     size="sm"
@@ -292,32 +308,38 @@ export function RentalResourcesManager({
                     )}
                   </Button>
                 </div>
-              </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </section>
 
-              {editing && (
-                <form
-                  onSubmit={(e) => handleUpdate(e, r.id)}
-                  className="mt-4 flex flex-col gap-3 border-t border-border pt-4"
-                >
-                  <ResourceFormFields resource={r} />
-                  <div className="flex gap-2">
-                    <Button type="submit" loading={pending}>
-                      {t("save")}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      onClick={() => setEditId(null)}
-                    >
-                      {t("cancel")}
-                    </Button>
-                  </div>
-                </form>
-              )}
-            </Card>
-          );
-        })}
-      </div>
+      <Modal
+        open={formOpen}
+        onClose={closeForm}
+        title={editResource ? t("editResourceTitle") : t("addResource")}
+        size="lg"
+      >
+        <form
+          key={editResource ? editResource.id : "new"}
+          onSubmit={(e) =>
+            editResource
+              ? handleUpdate(e, editResource.id)
+              : handleCreate(e)
+          }
+          className="flex flex-col gap-3"
+        >
+          <ResourceFormFields resource={editResource ?? undefined} />
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={closeForm}>
+              {t("cancel")}
+            </Button>
+            <Button type="submit" loading={pending}>
+              {t("save")}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

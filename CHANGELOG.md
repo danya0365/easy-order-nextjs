@@ -5,6 +5,17 @@
 
 ## [Unreleased]
 
+### Changed
+- **Rental PS5 module — app shell เต็มจอ + เมนูเฉพาะโมดูล + เลื่อนแค่รายการย่อย**
+  - `ShopModuleShell` กลายเป็น full-height app shell (`data-shop-module-fill`): ล็อกกรอบร้านที่
+    `100dvh`, มี back link กลับ `/shop`, หัวโมดูล+เมนู `ModuleNav` ในแถวเดียว และตั้งค่าโมดูลย้ายเข้า
+    `/shop/rental/settings` (คงการ์ดเดิมที่ `/shop/settings#rental` ไว้)
+  - หน้าภายในโมดูลออกแบบไม่ให้หน้าเว็บเลื่อน: กระดานให้เช่าแยกแผงเครื่อง/รอเก็บเงิน/ประวัติ
+    (มือถือสลับแท็บ), คิวจองย้ายฟอร์มสร้างเข้า modal + แท็บ กำลังจะมาถึง/คิวรอ/ประวัติ,
+    เครื่อง/ราคาย้ายฟอร์มเพิ่ม/แก้ไขเข้า `Modal` (เพิ่ม `Modal` รองรับ `size`) — scroll เฉพาะรายการ
+  - Route gates: layout ใช้ `rentalAllowedByAdmin` เพื่อให้เปิด/ปิดโมดูลในหน้า
+    ตั้งค่าของโมดูลได้ ส่วนหน้า board/bookings/resources ยังเช็ค `isRentalEffective`
+
 ### Added
 - **คู่มือใช้งานระบบ POS ร้านค้า (Shop POS) สำหรับ Admin / เจ้าของร้าน / พนักงาน** — `docs/manuals/pos/`
   (`README.md` + ฉบับ HTML `index.html` พร้อมภาพหน้าจอจริง 18 ภาพ): ภาพรวม/ขอบเขต v0.24.0,

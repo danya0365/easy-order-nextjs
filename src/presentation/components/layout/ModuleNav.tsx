@@ -67,7 +67,7 @@ export function ModuleNav({
       <nav
         aria-label={ariaLabel}
         data-testid="module-nav-desktop"
-        className="hidden items-center gap-1.5 overflow-x-auto rounded-full border border-border bg-card p-1 sm:flex"
+        className="hidden min-w-0 items-center gap-1 overflow-x-auto rounded-full border border-border bg-card p-1 sm:flex"
       >
         {items.map((item) => {
           const Icon = ICONS[item.icon] ?? ICONS.generic;

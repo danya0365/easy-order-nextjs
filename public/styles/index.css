@@ -32,6 +32,29 @@
 }
 
 /* ============================================
+   Shop module app shell
+   When a module renders a full-height shell ([data-shop-module-fill]), the
+   shop frame locks to the viewport: the module owns its own header/nav and
+   each view scrolls only its inner list regions (no page-level scroll).
+   ============================================ */
+.shop-app-frame:has([data-shop-module-fill]) {
+  height: 100dvh;
+  overflow: hidden;
+}
+.shop-app-frame:has([data-shop-module-fill]) > main {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  min-height: 0;
+  max-width: none;
+  padding: 0;
+  overflow: hidden;
+}
+.shop-app-frame:has([data-shop-module-fill]) > main > p {
+  display: none;
+}
+
+/* ============================================
    MapLibre popup — themed, rounded card chrome
    (overrides maplibre-gl.css defaults; applies to every map popup)
    ============================================ */

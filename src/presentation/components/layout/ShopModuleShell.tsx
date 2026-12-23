@@ -3,10 +3,13 @@ import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 
 /**
- * Reusable shell chrome for a shop module (rendered inside the main shop
- * layout, so auth, banners, header, and max-width/padding are inherited).
- * Provides the module identity, a back link to the main shop shell, optional
- * actions, and a slot for the module's own navigation.
+ * Reusable app shell for a shop module. Rendered inside the main shop layout
+ * (so auth, billing banners and the global app header are inherited), but fills
+ * the remaining viewport height so the module owns its own navigation and each
+ * view scrolls only its inner list regions — never the page itself.
+ *
+ * The shop layout detects `[data-shop-module-fill]` and locks its frame to
+ * 100dvh (see public/styles/index.css).
  */
 export function ShopModuleShell({
   backHref,
@@ -26,34 +29,41 @@ export function ShopModuleShell({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-4" data-testid="shop-module-shell">
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3">
-        <div className="flex min-w-0 items-center gap-3">
+    <div
+      data-testid="shop-module-shell"
+      data-shop-module-fill
+      className="flex min-h-0 w-full flex-1 flex-col overflow-hidden"
+    >
+      <header className="shrink-0 border-b border-border bg-card">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4">
           <Link
             href={backHref}
             data-testid="module-back-link"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground transition hover:bg-muted-surface"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1.5 text-sm font-medium text-foreground transition hover:bg-muted-surface sm:px-3"
           >
             <ArrowLeft className="size-4" />
-            {backLabel}
+            <span className="whitespace-nowrap">{backLabel}</span>
           </Link>
-          <div className="min-w-0">
-            <p className="truncate text-base font-bold text-foreground">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-bold text-foreground sm:text-base">
               {title}
             </p>
             {subtitle && (
-              <p className="truncate text-xs text-muted">{subtitle}</p>
+              <p className="hidden truncate text-xs text-muted sm:block">
+                {subtitle}
+              </p>
             )}
           </div>
+          {nav}
+          {actions && (
+            <div className="flex shrink-0 items-center gap-2">{actions}</div>
+          )}
         </div>
-        {actions && (
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            {actions}
-          </div>
-        )}
       </header>
-      {nav}
-      <div>{children}</div>
+
+      <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-3 overflow-hidden px-3 pb-[calc(env(safe-area-inset-bottom)+4.75rem)] pt-3 sm:px-4 sm:pb-4">
+        {children}
+      </div>
     </div>
   );
 }

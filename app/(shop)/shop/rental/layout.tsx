@@ -3,7 +3,6 @@ import { getTranslations } from "next-intl/server";
 
 import { requireShopAccess } from "@/src/infrastructure/auth/session";
 import { container } from "@/src/infrastructure/di/container";
-import { isRentalEffective } from "@/src/domain/services/rental-gates";
 import { ShopModuleShell } from "@/src/presentation/components/layout/ShopModuleShell";
 import { ModuleNav } from "@/src/presentation/components/layout/ModuleNav";
 
@@ -23,7 +22,7 @@ export default async function ShopRentalLayout({
     container.shopRepository.findById(shopId),
     getTranslations("rental"),
   ]);
-  if (!shop || !isRentalEffective(shop)) notFound();
+  if (!shop || !shop.rentalAllowedByAdmin) notFound();
 
   return (
     <ShopModuleShell
@@ -51,7 +50,7 @@ export default async function ShopRentalLayout({
               icon: "resources",
             },
             {
-              href: "/shop/settings#rental",
+              href: "/shop/rental/settings",
               label: t("moduleNavSettings"),
               icon: "settings",
             },

@@ -121,6 +121,7 @@ export async function updateRentalModuleAction(
     revalidatePath("/shop/settings");
     revalidatePath("/shop/rental");
     revalidatePath("/shop/rental/resources");
+    revalidatePath("/shop/rental/settings");
     return { success: "saved" };
   } catch (e) {
     return { error: (e as Error).message };

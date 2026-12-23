@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
 
 import { requireShopAccess } from "@/src/infrastructure/auth/session";
 import { container } from "@/src/infrastructure/di/container";
@@ -11,7 +10,6 @@ export const dynamic = "force-dynamic";
 
 export default async function ShopRentalResourcesPage() {
   const { shopId } = await requireShopAccess();
-  const t = await getTranslations("rental");
   const shop = await container.shopRepository.findById(shopId);
   if (!shop) notFound();
   if (!isRentalEffective(shop)) notFound();
@@ -22,15 +20,7 @@ export default async function ShopRentalResourcesPage() {
   ).execute(shopId);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-xl font-bold text-foreground">
-          {t("resourcesTitle")}
-        </h1>
-        <p className="mt-0.5 text-sm text-muted">
-          {t("resourcesSubtitle")}
-        </p>
-      </div>
+    <div className="flex min-h-0 flex-1 flex-col">
       <RentalResourcesManager resources={resources} />
     </div>
   );

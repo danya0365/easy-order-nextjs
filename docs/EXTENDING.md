@@ -74,7 +74,16 @@ the shop bottom tab bar:
 - Register the module's URL prefix in [`src/presentation/lib/shop-modules.ts`](../src/presentation/lib/shop-modules.ts)
   so the global `AppTabBar` (`nav="shop"`) hides itself inside that module (no duplicate nav).
 - Keep existing URLs unchanged — deep links, bookmarks, and `revalidatePath()` calls keep working.
-- Module settings live in `/shop/settings`; give the card an anchor id (e.g. `#rental`) and link to it.
+- `ShopModuleShell` is a **full-height app shell**: it renders `data-shop-module-fill`, which makes
+  the shop layout lock its frame to `100dvh` and strip the `<main>` padding (CSS in
+  `public/styles/index.css`). Design each module view as a flex column (`flex min-h-0 flex-1
+  flex-col`) with a fixed header and inner **list** scroll regions (`min-h-0 flex-1 overflow-y-auto`)
+  — never page-level scroll. On mobile, prefer compact tabs/segmented switches instead of stacking
+  multiple long panels.
+- Large modules can own a settings page at `/shop/<module>/settings` inside the same shell (nav
+  item "ตั้งค่า"). The layout gate should allow the module-allowed-but-disabled state so the owner
+  can re-enable it there; individual feature pages still enforce the module-effective check. The
+  `/shop/settings#<module>` card can remain as a shortcut.
 
 ## Focus shell (single-task routes)
 Some routes are a single job-to-be-done (customer booking `/s/[slug]/rental`, staff taking an order

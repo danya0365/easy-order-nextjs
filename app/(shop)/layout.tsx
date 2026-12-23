@@ -40,7 +40,7 @@ export default async function ShopLayout({
 
   return (
     <GroupIntlProvider group="shop">
-    <div className="flex min-h-dvh flex-col">
+    <div className="shop-app-frame flex min-h-dvh flex-col">
       {impersonating && (
         <ImpersonationBanner shopName={shop?.name ?? "—"} />
       )}
