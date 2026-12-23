@@ -1,0 +1,1053 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>คู่มือใช้งานระบบ POS ร้านค้า — Shop POS (Easy Order v0.24.0)</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1f2937;
+    --muted: #6b7280;
+    --paper: #f7f4ef;
+    --card: #ffffff;
+    --line: #e9dfd3;
+    --brand: #ea580c;
+    --brand-dark: #9a3412;
+    --brand-soft: #fff7ed;
+    --brand-line: #fed7aa;
+    --green: #166534;
+    --green-bg: #dcfce7;
+    --red: #991b1b;
+    --red-bg: #fee2e2;
+    --blue: #1d4ed8;
+    --blue-bg: #dbeafe;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", "Sarabun", sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--brand-dark); }
+  .layout {
+    max-width: 1320px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 270px minmax(0, 1fr);
+    gap: 28px;
+    padding: 28px 20px 72px;
+  }
+  /* Sidebar */
+  aside {
+    position: sticky;
+    top: 20px;
+    align-self: start;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px;
+    max-height: calc(100vh - 40px);
+    overflow: auto;
+  }
+  aside .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    color: var(--brand-dark);
+    font-size: 15px;
+  }
+  aside .brand .mark {
+    width: 34px; height: 34px; border-radius: 11px;
+    background: linear-gradient(135deg, #fb923c, #ea580c);
+    display: grid; place-items: center; color: #fff; font-size: 18px;
+  }
+  aside .ver {
+    margin: 6px 0 14px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  aside nav { display: flex; flex-direction: column; gap: 2px; }
+  aside nav a {
+    display: block;
+    padding: 7px 10px;
+    border-radius: 10px;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 14px;
+  }
+  aside nav a:hover { background: var(--brand-soft); color: var(--brand-dark); }
+  aside .side-note {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  main { min-width: 0; }
+  /* Hero */
+  .hero {
+    background: linear-gradient(135deg, #f97316 0%, #ea580c 58%, #c2410c 100%);
+    color: #fff;
+    border-radius: 26px;
+    padding: 34px;
+    box-shadow: 0 16px 38px rgba(234, 88, 12, 0.2);
+    margin-bottom: 24px;
+  }
+  .hero .eyebrow {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    background: rgba(255,255,255,0.18);
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+  }
+  .hero h1 { margin: 0 0 8px; font-size: 32px; line-height: 1.25; }
+  .hero p { margin: 0; max-width: 760px; opacity: 0.95; }
+  .hero .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .hero .chip {
+    background: rgba(255,255,255,0.17);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 13px;
+  }
+  /* Sections */
+  section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 26px 28px;
+    margin-bottom: 22px;
+    scroll-margin-top: 20px;
+  }
+  section > h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 14px;
+    font-size: 23px;
+    line-height: 1.35;
+  }
+  section > h2 .num {
+    flex: 0 0 auto;
+    width: 32px; height: 32px;
+    border-radius: 10px;
+    display: grid; place-items: center;
+    background: var(--brand-soft);
+    border: 1px solid var(--brand-line);
+    color: var(--brand-dark);
+    font-size: 14px;
+    font-weight: 800;
+  }
+  section h3 { margin: 22px 0 8px; font-size: 17px; }
+  section h4 { margin: 16px 0 6px; font-size: 15px; }
+  p { margin: 8px 0; }
+  ul, ol { margin: 8px 0; padding-left: 24px; }
+  li { margin: 4px 0; }
+  strong { color: #111827; }
+  code {
+    background: #f3f1ed;
+    border: 1px solid #e7e1d9;
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 88%;
+    color: #374151;
+  }
+  pre {
+    background: #fffaf4;
+    border: 1px solid var(--brand-line);
+    border-radius: 14px;
+    padding: 14px 16px;
+    overflow: auto;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  pre code { background: transparent; border: 0; padding: 0; }
+  /* Components */
+  .callout {
+    border-radius: 16px;
+    padding: 14px 18px;
+    margin: 16px 0;
+    border: 1px solid var(--line);
+    background: #faf9f6;
+    font-size: 14px;
+  }
+  .callout strong.title { display: block; margin-bottom: 4px; }
+  .callout.warn { background: #fffbeb; border-color: #fde68a; }
+  .callout.danger { background: #fef2f2; border-color: #fecaca; }
+  .callout.info { background: #eff6ff; border-color: #bfdbfe; }
+  .callout.ok { background: #f0fdf4; border-color: #bbf7d0; }
+  .grid { display: grid; gap: 16px; }
+  .grid.two { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .grid.three { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  .tile {
+    background: #fcfbf9;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .tile h4 { margin: 0 0 6px; font-size: 15px; }
+  .tile p { margin: 0; font-size: 14px; color: #4b5563; }
+  .badge {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge.ok { background: var(--green-bg); color: var(--green); }
+  .badge.warn { background: #fef3c7; color: #92400e; }
+  .badge.danger { background: var(--red-bg); color: var(--red); }
+  .badge.info { background: var(--blue-bg); color: var(--blue); }
+  /* Tables */
+  .table-wrap { overflow-x: auto; margin: 14px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    min-width: 560px;
+  }
+  th, td {
+    border: 1px solid var(--line);
+    padding: 9px 12px;
+    vertical-align: top;
+    text-align: left;
+  }
+  th { background: #faf6f0; color: #374151; font-weight: 700; }
+  tbody tr:nth-child(even) td { background: #fdfcfa; }
+  /* Steps */
+  .steps { counter-reset: step; list-style: none; padding-left: 0; }
+  .steps > li {
+    counter-increment: step;
+    position: relative;
+    padding-left: 44px;
+    margin: 12px 0;
+  }
+  .steps > li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0; top: 0;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--brand-soft);
+    border: 1px solid var(--brand-line);
+    color: var(--brand-dark);
+    font-weight: 800;
+    font-size: 13px;
+    display: grid; place-items: center;
+  }
+  /* Screenshots */
+  .shots { display: grid; gap: 20px; }
+  figure {
+    margin: 18px 0;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 14px;
+  }
+  figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid #f0ebe6;
+    border-radius: 12px;
+    background: #fafafa;
+  }
+  figcaption {
+    margin-top: 10px;
+    color: #4b5563;
+    font-size: 14px;
+  }
+  figcaption strong { color: #111827; }
+  .mobile-shot { max-width: 390px; margin-left: auto; margin-right: auto; }
+  /* Quick reference */
+  .kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; margin: 14px 0; }
+  .kpi .item { background: var(--brand-soft); border: 1px solid var(--brand-line); border-radius: 14px; padding: 12px 14px; }
+  .kpi .label { font-size: 12px; color: #9a3412; }
+  .kpi .value { font-size: 20px; font-weight: 800; color: var(--brand-dark); }
+  .md-badge { display: inline-block; background: var(--brand-soft); color: var(--brand-dark); border: 1px solid var(--brand-line); border-radius: 8px; padding: 1px 8px; font-size: 12px; font-weight: 700; }
+  footer { text-align: center; color: #9ca3af; font-size: 12px; margin-top: 22px; }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; padding: 16px 12px 48px; }
+    aside { position: static; max-height: none; }
+    aside nav { flex-direction: row; flex-wrap: wrap; }
+    aside .side-note { display: none; }
+    .hero { padding: 24px; }
+    .hero h1 { font-size: 26px; }
+    section { padding: 20px 18px; }
+  }
+  @media print {
+    body { background: #fff; }
+    .layout { display: block; max-width: none; padding: 0; }
+    aside { display: none; }
+    section, .hero { box-shadow: none; break-inside: avoid; }
+    a { color: inherit; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand"><span class="mark">🧾</span> Shop POS Manual</div>
+    <div class="ver">Easy Order v0.24.0 · 24 ธ.ค. 2569</div>
+    <nav>
+      <a href="#overview">ภาพรวม</a>
+      <a href="#roles">บทบาทและสิทธิ์</a>
+      <a href="#start">เริ่มต้นใช้งาน / เปิดกะ</a>
+      <a href="#sell">ขายหน้าร้าน (POS)</a>
+      <a href="#collect">รับชำระ &amp; คืนเงิน</a>
+      <a href="#shift">กะและรายงานปิดรอบวัน</a>
+      <a href="#staff">โหมดพนักงาน &amp; สิทธิ์</a>
+      <a href="#rules">สูตรและกติกา</a>
+      <a href="#trouble">แก้ปัญหาเบื้องต้น</a>
+      <a href="#sop">SOP พนักงานหน้าร้าน</a>
+      <a href="#screenshots">ภาพประกอบ 18 ภาพ</a>
+      <a href="#ops">ภาคผนวก Admin/Ops</a>
+      <a href="#links">ลิงก์ที่เกี่ยวข้อง</a>
+    </nav>
+    <div class="side-note">
+      คู่มือนี้ใช้สำหรับ <strong>Platform Admin</strong>, <strong>เจ้าของร้าน</strong> และ <strong>พนักงานหน้าร้าน</strong><br /><br />
+      ฉบับ Markdown: <a href="README.md">README.md</a>
+    </div>
+  </aside>
+
+  <main>
+    <header class="hero">
+      <span class="eyebrow">คู่มือใช้งาน · เอกสารทางการ</span>
+      <h1>ระบบ POS ร้านค้า — ขายหน้าร้านครบวงจร (Shop POS)</h1>
+      <p>ขาย <strong>สินค้าปลีก · เมนูอาหาร/เครื่องดื่ม · งานพิมพ์เอกสาร · ค่าเช่า PS5</strong> ในตะกร้าเดียว บิลเดียว ใบเสร็จเดียว
+        รองรับเงินสด / พร้อมเพย์ QR / ลงบัญชีเงินเชื่อ / แบ่งจ่ายหลายวิธี, เปิด–ปิดกะแคชเชียร์พร้อมนับเงินในลิ้นชัก,
+        รับชำระบิลค้าง/คืนเงินบางส่วน และปิดรอบวันด้วยรายงาน Z-report</p>
+      <div class="chips">
+        <span class="chip">Platform Admin</span>
+        <span class="chip">เจ้าของร้าน</span>
+        <span class="chip">พนักงานหน้าร้าน</span>
+        <span class="chip">v0.24.0 · 2026-12-24</span>
+      </div>
+    </header>
+
+    <section id="overview">
+      <h2><span class="num">01</span> ภาพรวม</h2>
+      <p>POS ร้านค้า (Shop POS) คือหน้าขายหน้าร้านที่รวมทุกโมดูลของร้านไว้ใน <strong>ตะกร้าเดียว บิลเดียว ใบเสร็จเดียว</strong>
+        ทำงานบนหลัก <strong>ราคาและยอดคิดฝั่งเซิร์ฟเวอร์จากฐานข้อมูลเท่านั้น</strong> และทุกการเขียนถูกบันทึก audit</p>
+
+      <div class="grid two">
+        <div class="tile">
+          <h4>🛒 บิลเดียวจบ</h4>
+          <p>ลูกค้าซื้อน้ำ + ขนม + ปริ้นต์เอกสาร + เล่น PS5 ในรายการเดียว จ่ายครั้งเดียว (หรือแบ่งจ่าย/ลงบัญชี) ออกใบเสร็จเดียว รายงานแยกตามประเภทได้</p>
+        </div>
+        <div class="tile">
+          <h4>🖥️ POS รวมศูนย์กลาง</h4>
+          <p>หน้า <code>/shop/pos</code> (เจ้าของ/Admin impersonate) และ <code>/staff/pos</code> (พนักงานที่มีสิทธิ์ <code>pos_sell</code>) ใช้หน้าจอและ engine เดียวกัน</p>
+        </div>
+        <div class="tile">
+          <h4>🧩 ต้องเปิดโมดูลก่อน</h4>
+          <p>แท็บ <strong>สินค้า / พิมพ์เอกสาร / ค่าเช่า</strong> แสดงเมื่อโมดูลนั้นเปิดใช้งานจริง (สองชั้น) เท่านั้น; แท็บ <strong>เมนู</strong> มีเสมอ</p>
+        </div>
+        <div class="tile">
+          <h4>🔒 ราคา–สต็อก–กันกดซ้ำ</h4>
+          <p>ราคา/สต็อก/งานพิมพ์/ค่าเช่าตรวจซ้ำตอนชำระ ตัดสต็อกในธุรกรรมเดียวกับบิล และกันกดซ้ำด้วย idempotency key</p>
+        </div>
+        <div class="tile">
+          <h4>💵 ครบทุกวิธีจ่าย</h4>
+          <p>เงินสด · พร้อมเพย์ QR (พนักงานตรวจการโอนเอง) · ลงบัญชีเงินเชื่อ · แบ่งจ่ายหลายวิธี (2–6 รายการจ่าย)</p>
+        </div>
+        <div class="tile">
+          <h4>📊 กะและรายงาน Z-report</h4>
+          <p>เปิดกะด้วยเงินทนตั้งต้น, บิลผูก <code>shift_id</code>, ปิดกะเทียบเงินนับได้กับยอดที่ควรมี, รายงานปิดรอบวันตามเวลาไทย</p>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <strong class="title">ยังไม่ทำในเวอร์ชัน v0.24.0 (Non-goals)</strong>
+        payment gateway / ตรวจสลิปอัตโนมัติ · บาร์โค้ดสแกนเนอร์ · เครื่องพิมพ์ใบเสร็จ ESC/POS (พิมพ์ผ่านเบราว์เซอร์/PDF) ·
+        ขายสินค้าปลีกผ่าน kiosk · ชำระหนี้เงินเชื่อเดิมรวมกับสินค้าใหม่ในบิลเดียว · เปิด POS แบบออฟไลน์ ·
+        คืนสต็อก/คืนสิทธิ์งานพิมพ์/ค่าเช่าอัตโนมัติเมื่อคืนเงิน
+      </div>
+
+      <h3>ข้อจำกัดที่ควรรู้ก่อนใช้งาน (v0.24.0)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>เรื่อง</th><th>พฤติกรรมปัจจุบัน</th><th>แนวทางปฏิบัติ</th></tr></thead>
+          <tbody>
+            <tr><td>ตัวเลือกเมนู (options)</td><td>หน้า POS ยังไม่มี UI เลือกตัวเลือกเมนู (options) ในตะกร้า</td><td>ถ้าเมนูมีกลุ่มตัวเลือกที่ <strong>บังคับเลือก</strong> จะชำระที่ POS ไม่ผ่าน — ใช้ช่องทางที่เลือกตัวเลือกได้ หรือแก้เมนูไม่ให้มีกลุ่มบังคับเลือกชั่วคราว</td></tr>
+            <tr><td>รับชำระบิลค้าง</td><td>ปุ่มในหน้าออเดอร์รับ <strong>เต็มจำนวน</strong> (เงินสด/พร้อมเพย์) หรือ <strong>แบ่งจ่ายที่ยอดรวมเท่ากับยอดค้าง</strong></td><td>รับบางส่วนแบบอิสระยังไม่มีใน UI นี้</td></tr>
+            <tr><td>ลงบัญชี + แบ่งจ่าย</td><td>ใช้ร่วมกันไม่ได้ (<code>tab_mixed_unsupported</code>)</td><td>บิลลงบัญชีต้องจ่ายด้วย “ลงบัญชี” วิธีเดียวทั้งบิล</td></tr>
+            <tr><td>ปิดกะกับบิลลงบัญชี</td><td>บิล <code>tab</code> ที่เปิดในกะยังเป็น <code>unpaid</code> จึงทำให้ปิดกะไม่ได้</td><td>เก็บเงินบิลลงบัญชีที่ <code>/shop/tabs/[customerId]</code> (หรือยกเลิกบิล) ให้ครบก่อนปิดกะ</td></tr>
+            <tr><td>คืนเงิน</td><td>บันทึกเฉพาะการคืนเงิน/ยกเลิกบิล ไม่คืนสต็อก ไม่ย้อนงานพิมพ์/ค่าเช่า และไม่หักแต้มคืนอัตโนมัติ</td><td>จัดการคืนของ/แต้มแยกตามกระบวนการของร้าน</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="roles">
+      <h2><span class="num">02</span> บทบาทและสิทธิ์การใช้งาน</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>บทบาท</th><th>ทำอะไรได้</th><th>เข้าที่ไหน</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Platform Admin</strong><br /><code>platform_admin</code></td>
+              <td>เปิด/ปิดสิทธิ์โมดูลให้ร้าน (<code>retail</code> / <code>print</code> / <code>rental</code>) ที่หน้าแอดมิน; <strong>impersonate ร้าน</strong> (“ดูแบบร้าน”) เพื่อใช้ POS/กะ/รายงานแทนเจ้าของร้านได้ (อ่าน–เขียน) โดย audit บันทึกเป็นแอดมินตัวจริง</td>
+              <td><code>/admin/shops/[shopId]</code> → <code>/shop/pos</code> · <code>/shop/shifts</code> · <code>/shop/reports/daily</code></td></tr>
+            <tr><td><strong>เจ้าของร้าน</strong><br /><code>shop_owner</code></td>
+              <td>ใช้ได้ทุกฟีเจอร์: เปิด/ปิดโมดูลที่ <code>/shop/settings</code>, จัดการสินค้า/สต็อก, ตั้งราคาพิมพ์, จัดการเครื่องเช่า, ขาย POS, รับชำระ/คืนเงิน, เปิด-ปิดกะ, ดูรายงานปิดรอบวัน/กำไร, กำหนดสิทธิ์พนักงาน</td>
+              <td><code>/shop/pos</code> · <code>/shop/shifts</code> · <code>/shop/reports/daily</code> · <code>/shop/reports/profit</code> · <code>/shop/staff</code></td></tr>
+            <tr><td><strong>พนักงาน</strong><br /><code>branch_staff</code></td>
+              <td>ใช้ <code>/staff/pos</code> ถ้ามี <code>pos_sell</code>; รับชำระบิลที่ <code>/staff/orders/[id]</code> ถ้ามี <code>pos_sell</code>; คืนเงินถ้ามี <code>pos_refund</code>; เปิด-ปิดกะถ้ามี <code>pos_shift</code> (ถ้าไม่มีเห็นประวัติกะแบบอ่านอย่างเดียว); ดู <code>/staff/shifts</code> ได้ถ้ามีอย่างน้อยหนึ่งใน <code>pos_shift</code> / <code>pos_sell</code> / <code>pos_refund</code>; รับชำระค่าเช่าที่หน้าผู้ดูแลค่าเช่าถ้ามี <code>rental_manage</code></td>
+              <td><code>/staff/pos</code> · <code>/staff/orders</code> · <code>/staff/shifts</code> · หน้าผู้ดูแลค่าเช่า</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout info">
+        <strong class="title">ค่าเริ่มต้นของพนักงานใหม่</strong>
+        <code>pos_sell</code> เท่านั้น — เจ้าของร้านต้องไปติ๊กให้สิทธิ์ <code>pos_refund</code> / <code>pos_shift</code> / <code>rental_manage</code> เพิ่มที่ <code>/shop/staff</code> (ดู §7)
+      </div>
+
+      <h3>2.1 ตารางสิทธิ์แบบละเอียด</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>การกระทำ</th><th>เจ้าของร้าน</th><th>Admin impersonate</th><th>พนักงาน <code>pos_sell</code></th><th>พนักงาน <code>pos_refund</code></th><th>พนักงาน <code>pos_shift</code></th></tr></thead>
+          <tbody>
+            <tr><td>เข้าหน้า <code>/shop/pos</code> / <code>/staff/pos</code> และขาย/ออกบิล</td><td>✅</td><td>✅</td><td>✅</td><td>—</td><td>—</td></tr>
+            <tr><td>รับชำระบิลค้างที่หน้าออเดอร์</td><td>✅</td><td>✅</td><td>✅</td><td>—</td><td>—</td></tr>
+            <tr><td>คืนเงิน / ยกเลิกบิล (<code>pos_refund</code>)</td><td>✅</td><td>✅</td><td>❌</td><td>✅</td><td>—</td></tr>
+            <tr><td>เปิด-ปิดกะ (<code>pos_shift</code>)</td><td>✅</td><td>✅</td><td>❌</td><td>—</td><td>✅</td></tr>
+            <tr><td>ดูประวัติกะ (<code>/staff/shifts</code>)</td><td>✅</td><td>✅</td><td>✅ (อ่านอย่างเดียวถ้าไม่มี <code>pos_shift</code>)</td><td>✅</td><td>✅</td></tr>
+            <tr><td>ดูรายงานปิดรอบวัน <code>/shop/reports/daily</code></td><td>✅</td><td>✅</td><td>❌ (ไม่มี route ฝั่งพนักงาน)</td><td>❌</td><td>❌</td></tr>
+            <tr><td>จัดการสิทธิ์พนักงาน <code>/shop/staff</code></td><td>✅</td><td>✅</td><td>❌</td><td>❌</td><td>❌</td></tr>
+            <tr><td>เปิด/ปิดโมดูลร้าน <code>/shop/settings</code></td><td>✅</td><td>✅</td><td>❌</td><td>❌</td><td>❌</td></tr>
+            <tr><td>จัดการสินค้า/สต็อก <code>/shop/products</code></td><td>✅</td><td>✅</td><td>❌</td><td>❌</td><td>❌</td></tr>
+            <tr><td>ตั้งราคาพิมพ์ <code>/shop/print/settings</code></td><td>✅</td><td>✅</td><td>❌</td><td>❌</td><td>❌</td></tr>
+            <tr><td>จัดการเครื่องเช่า/ราคา <code>/shop/rental/resources</code></td><td>✅</td><td>✅</td><td>❌</td><td>❌</td><td>❌</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout info">
+        <strong class="title">โมดูล 2 ชั้น (ต้องเปิดทั้งคู่)</strong>
+        <code>retail</code> = <code>retail_allowed_by_admin</code> ∧ <code>retail_enabled</code> ·
+        <code>print</code> = <code>print_allowed_by_admin</code> ∧ <code>print_enabled</code> ·
+        <code>rental</code> = <code>rental_allowed_by_admin</code> ∧ <code>rental_enabled</code><br />
+        Admin เปิดชั้นบนที่ <code>/admin/shops/[shopId]</code>, เจ้าของร้านเปิดที่ <code>/shop/settings</code> — ถ้าชั้นใดปิด แท็บนั้นจะไม่แสดงใน POS และ action ฝั่งเซิร์ฟเวอร์จะปฏิเสธ (<code>module_disabled</code>)<br />
+        เมนู (<code>menu</code>) ไม่มี toggle เปิดปิด แสดงใน POS เสมอ
+      </div>
+
+      <h3>2.2 URL ที่เกี่ยวข้อง</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Path</th><th>บทบาท</th><th>หน้าที่</th></tr></thead>
+          <tbody>
+            <tr><td><code>/shop/pos</code></td><td>เจ้าของ/แอดมิน impersonate</td><td>หน้าขายหน้าร้านรวม (สินค้า/เมนู/พิมพ์/ค่าเช่า + ตะกร้า + ชำระเงิน)</td></tr>
+            <tr><td><code>/staff/pos</code></td><td>พนักงาน (<code>pos_sell</code>)</td><td>หน้าขายหน้าร้านรวมของพนักงาน (ใช้ engine เดียวกัน)</td></tr>
+            <tr><td><code>/shop/shifts</code></td><td>เจ้าของ/แอดมิน impersonate</td><td>เปิด-ปิดกะ + สรุปกะปัจจุบัน + ประวัติกะ + ลิงก์รายงานปิดรอบวัน</td></tr>
+            <tr><td><code>/staff/shifts</code></td><td>พนักงาน (<code>pos_shift</code>/<code>pos_sell</code>/<code>pos_refund</code>)</td><td>หน้าประวัติกะของพนักงาน (เปิด-ปิดได้เฉพาะมี <code>pos_shift</code>)</td></tr>
+            <tr><td><code>/shop/orders/[id]</code></td><td>เจ้าของ/แอดมิน impersonate</td><td>รายละเอียดออเดอร์ + ปุ่มรับชำระ/คืนเงิน (ทุกสิทธิ์)</td></tr>
+            <tr><td><code>/staff/orders/[id]</code></td><td>พนักงาน (<code>pos_sell</code>/<code>pos_refund</code>/<code>pos_shift</code>)</td><td>รายละเอียดบิลของพนักงาน + ปุ่มที่ถูกคุมด้วย <code>pos_sell</code> / <code>pos_refund</code></td></tr>
+            <tr><td><code>/shop/orders/[id]/receipt</code></td><td>เจ้าของ/แอดมิน impersonate</td><td>ใบเสร็จ printable (ปุ่มพิมพ์/บันทึก PDF ของเบราว์เซอร์)</td></tr>
+            <tr><td><code>/staff/orders/[id]/receipt</code></td><td>พนักงาน</td><td>ใบเสร็จ printable ของพนักงาน</td></tr>
+            <tr><td><code>/shop/reports/daily</code></td><td>เจ้าของ/แอดมิน impersonate</td><td>รายงานปิดรอบวัน (Z-report) ตามวันเวลาไทย + ปุ่มพิมพ์ + ลิงก์รายงานกำไร</td></tr>
+            <tr><td><code>/shop/reports/profit</code></td><td>เจ้าของ/แอดมิน impersonate</td><td>รายงานกำไร/ต้นทุน/มูลค่าสต็อก (ใช้ <code>cost_satang</code> ของสินค้า)</td></tr>
+            <tr><td><code>/shop/products</code></td><td>เจ้าของ/แอดมิน impersonate</td><td>จัดการสินค้าปลีก สต็อก ราคา/ต้นทุน/จุดแจ้งเตือนสต็อกต่ำ</td></tr>
+            <tr><td><code>/shop/staff</code></td><td>เจ้าของ/แอดมิน impersonate</td><td>เพิ่มพนักงาน + ติ๊กสิทธิ์ <code>pos_sell</code> / <code>pos_refund</code> / <code>pos_shift</code> / <code>rental_manage</code></td></tr>
+            <tr><td><code>/shop/settings</code></td><td>เจ้าของ/แอดมิน impersonate</td><td>เปิด/ปิดโมดูล <code>print</code> / <code>retail</code> / <code>rental</code> (เห็นเฉพาะที่ Admin อนุญาต)</td></tr>
+            <tr><td><code>/admin/shops/[shopId]</code></td><td>Platform Admin</td><td>เปิด/ปิด allowed ของโมดูลให้ร้าน + ลิงก์ดูแบบร้าน (impersonate)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="start">
+      <h2><span class="num">03</span> เริ่มต้นใช้งาน: เตรียมโมดูล · เปิดกะ · รู้จักหน้าจอ POS</h2>
+
+      <h3>3.1 เปิดโมดูลและเตรียมข้อมูลก่อนขาย</h3>
+      <ol class="steps">
+        <li><strong>Platform Admin:</strong> ไปที่ <code>/admin/shops/[shopId]</code> → เปิด allowed ให้โมดูลที่ต้องการ (<code>พิมพ์เอกสาร</code>, <code>สินค้าปลีก</code>, <code>ให้เช่า PS5</code>)</li>
+        <li><strong>เจ้าของร้าน:</strong> ไปที่ <code>/shop/settings</code> → เปิด toggle ของโมดูลนั้น (ต้องเปิดทั้งสองชั้น)</li>
+        <li>เตรียมข้อมูลของแต่ละโมดูล:
+          <ul>
+            <li><strong>สินค้าปลีก:</strong> <code>/shop/products</code> → เพิ่มสินค้า ราคา ต้นทุน หน่วย และจำนวนสต็อก (ถ้าเปิด track stock) — ดูภาพ <code>screenshots/18-retail-products.png</code></li>
+            <li><strong>พิมพ์เอกสาร:</strong> <code>/shop/print/settings</code> ตั้งกติกราคาพิมพ์ + ดูคิวงานพิมพ์ที่ <code>/shop/print</code> (งานที่ยังไม่ชำระจะไปโผล่ในแท็บ “พิมพ์เอกสาร” ของ POS)</li>
+            <li><strong>ค่าเช่า PS5:</strong> <code>/shop/rental/resources</code> ตั้งเครื่อง/ราคา; เซสชันที่ <strong>หยุดแล้วแต่ยังไม่ชำระ</strong> จะไปโผล่ในแท็บ “ค่าเช่า” ของ POS</li>
+            <li><strong>PromptPay QR:</strong> ต้องตั้งค่า PromptPay ของร้านไว้ก่อน (ถ้าไม่ตั้ง ตัวเลือก “พร้อมเพย์ QR” จะไม่แสดง และเซิร์ฟเวอร์ปฏิเสธ <code>promptpay_unavailable</code>)</li>
+            <li><strong>เมนู:</strong> เตรียมที่ <code>/shop/menu</code> (ราคา/สถานะขาย)</li>
+          </ul>
+        </li>
+      </ol>
+      <figure>
+        <img src="screenshots/18-retail-products.png" alt="หน้าจัดการสินค้าปลีก แสดงราคา ต้นทุน และสต็อก" />
+        <figcaption><strong>ภาพ 18 — <code>/shop/products</code>:</strong> จัดการสินค้าปลีก ราคา ต้นทุน และจำนวนสต็อก (ข้อมูลสาธิตในร้าน Demo)</figcaption>
+      </figure>
+
+      <h3>3.2 เปิดกะแคชเชียร์ (ก่อนเริ่มขาย)</h3>
+      <ol class="steps">
+        <li>ไปที่ <strong><code>/shop/shifts</code></strong> (หรือกดปุ่ม <strong>“เปิด/ปิดกะ”</strong> มุมขวาบนของหน้า POS) — ถ้ายังไม่มีกะที่เปิดอยู่ จะเห็นการ์ด <strong>“เปิดกะใหม่”</strong></li>
+        <li>กรอก <strong>เงินทนตั้งต้น (บาท)</strong> — เงินสดในลิ้นชักตอนเริ่มกะ (เช่น <code>500.00</code>)</li>
+        <li>กรอก <strong>หมายเหตุ (ไม่บังคับ)</strong> — เช่น <code>กะเช้า</code></li>
+        <li>กด <strong>“เปิดกะ”</strong> → ขึ้น toast <strong>“เปิดกะแล้ว”</strong> และหน้าแสดงการ์ด <strong>“กะที่เปิดอยู่”</strong> พร้อมยอด เงินทนตั้งต้น / รับเงินสด / คืนเงินสด / เงินสดที่ควรมี</li>
+      </ol>
+      <div class="callout warn">
+        <strong class="title">ข้อกำหนดสำคัญ</strong>
+        หนึ่งร้านเปิดกะได้ <strong>ครั้งละหนึ่งกะเท่านั้น</strong> — ถ้ามีกะเปิดอยู่แล้ว กดเปิดกะใหม่จะได้ข้อความ “มีกะที่เปิดอยู่แล้ว กรุณาปิดกะเดิมก่อน”<br />
+        ถ้ายังไม่เปิดกะ ขายใน POS ได้ตามปกติ แต่แถบสถานะจะเป็นสีเหลือง <strong>“ยังไม่ได้เปิดกะ — บิลจะไม่ผูกกับกะ”</strong> (บิลจะไม่ถูกนับในเงินสดที่ควรมีของกะ)
+      </div>
+      <figure>
+        <img src="screenshots/01-shift-open-form.png" alt="หน้ากะแคชเชียร์แสดงการ์ดเปิดกะใหม่" />
+        <figcaption><strong>ภาพ 01 — <code>/shop/shifts</code>:</strong> การ์ด <strong>เปิดกะใหม่</strong> (เงินทนตั้งต้น/หมายเหตุ) ก่อนเริ่มขาย</figcaption>
+      </figure>
+
+      <h3>3.3 หน้าจอ POS ประกอบด้วยอะไร</h3>
+      <p>หน้า <code>/shop/pos</code> และ <code>/staff/pos</code> เรียงจากบนลงล่าง:</p>
+      <ol>
+        <li><strong>หัวข้อ + ปุ่ม “เปิด/ปิดกะ”</strong> (ปุ่มนี้ซ่อนถ้าผู้ใช้ไม่มีสิทธิ์ <code>pos_shift</code>)</li>
+        <li><strong>แถบสถานะกะ:</strong> สีเขียว = มีกะเปิดอยู่ พร้อมเวลาเปิดและเงินทนตั้งต้น; สีเหลือง = ยังไม่ได้เปิดกะ</li>
+        <li><strong>แท็บเลือกหมวดสินค้า:</strong> <code>สินค้า</code> (retail) · <code>เมนู</code> (อาหาร/เครื่องดื่ม) · <code>พิมพ์เอกสาร</code> (งานพิมพ์ค้างชำระ) · <code>ค่าเช่า</code> (เซสชันเช่าที่จบแล้วยังไม่ชำระ) — แท็บของโมดูลที่เปิดใช้งานเท่านั้น</li>
+        <li><strong>รายการสินค้าในแท็บที่เลือก:</strong> กด <strong>“เพิ่ม”</strong> เพื่อใส่ตะกร้า; สินค้าที่มีสต็อกจะแสดง “เหลือ …” และเพิ่มเกินสต็อกไม่ได้; เมื่อเพิ่มแล้วจะเป็นปุ่ม +/- พร้อมจำนวน</li>
+        <li><strong>การ์ด “ตะกร้า”:</strong> รายการทั้งหมด (แก้จำนวน/ลบได้), ยอดรวม, ช่อง <strong>ส่วนลด (บาท)</strong>, <strong>ยอดสุทธิ</strong></li>
+        <li><strong>การ์ด “ชำระเงิน”:</strong> ชื่อลูกค้า (ไม่บังคับ), เบอร์โทร (ไม่บังคับ), หมายเหตุ, ปุ่มวิธีจ่าย (<code>เงินสด</code> / <code>พร้อมเพย์ QR</code> / <code>ลงบัญชี</code> / <code>แบ่งจ่าย</code>) และปุ่ม <strong>“ชำระเงิน / ออกบิล (฿…)”</strong></li>
+      </ol>
+      <figure>
+        <img src="screenshots/02-pos-retail-sale.png" alt="หน้า POS ร้าน Demo แสดงแถบกะ แท็บสินค้า ตะกร้า และการ์ดชำระเงิน" />
+        <figcaption><strong>ภาพ 02 — <code>/shop/pos</code>:</strong> แถบกะเปิดอยู่ (เงินทนตั้งต้น ฿500), แท็บ สินค้า/เมนู/พิมพ์เอกสาร/ค่าเช่า, ตะกร้า (น้ำดื่ม ×2 + มันฝรั่งทอด), การ์ดชำระเงิน (เงินสด)</figcaption>
+      </figure>
+    </section>
+
+    <section id="sell">
+      <h2><span class="num">04</span> ขายหน้าร้าน (POS): บิลเดียวขายได้ทุกอย่าง</h2>
+
+      <h3>4.1 การเพิ่มรายการลงตะกร้า (แต่ละแท็บ)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>แท็บ</th><th>สิ่งที่แสดง</th><th>เงื่อนไขการเพิ่ม</th></tr></thead>
+          <tbody>
+            <tr><td><strong>สินค้า</strong></td><td>สินค้าปลีกที่ขายอยู่ เรียงตามที่ตั้งค่า</td><td>เพิ่มได้ตามสต็อก (<code>trackStock</code>); ถ้าไม่ติดสต็อกเพิ่มได้ถึง 99 ชิ้น; สินค้าหมดแสดงป้าย “เหลือ 0”</td></tr>
+            <tr><td><strong>เมนู</strong></td><td>หมวด/เมนูที่เปิดขาย (เหมือนเมนู kiosk)</td><td>เพิ่มได้ถึง 99 ต่อรายการ; ราคาเป็นราคาเมนู ณ ตอนชำระ</td></tr>
+            <tr><td><strong>พิมพ์เอกสาร</strong></td><td>งานพิมพ์ที่ <code>paymentStatus = unpaid</code>, ไม่ยกเลิก, <code>pageCount &gt; 0</code>, ราคา &gt; 0</td><td>กดเพิ่ม/ลบได้ครั้งละ 1 งาน; ถ้ายังไม่ล็อกราคา ระบบจะคิดราคาตอนชำระ (แสดง “คิดราคาตอนชำระ”)</td></tr>
+            <tr><td><strong>ค่าเช่า</strong></td><td>เซสชันเช่าที่สถานะ <code>ended</code> และยังไม่ผูกออเดอร์ (<code>orderId</code> ว่าง)</td><td>กดเพิ่ม/ลบได้ครั้งละ 1 เซสชัน; ราคาตามค่าเช่าที่คำนวณตอนหยุดเซสชัน</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>รายการในตะกร้าแสดงชื่อ + ราคาต่อหน่วย × จำนวน; ปุ่ม +/- ในตะกร้าปรับจำนวนเมนู/สินค้าได้; ไอคอนถังขยะลบรายการนั้น</li>
+        <li><strong>พิมพ์/ค่าเช่า</strong> ต้องชำระผ่าน POS ก่อนจึงจะถือว่าจ่ายแล้ว — หลังชำระสำเร็จ งานพิมพ์จะถูก mark paid + ผูกออเดอร์, เซสชันเช่าจะถูกผูกออเดอร์ (settle)</li>
+        <li>งานพิมพ์ที่ชำระแล้ว/ยกเลิกแล้ว หรือเซสชันที่ยังไม่หยุด/ชำระแล้ว จะถูกปฏิเสธ (<code>print_job_invalid</code> / <code>rental_session_invalid</code>)</li>
+      </ul>
+
+      <h3>4.2 ตะกร้า ส่วนลด และข้อมูลลูกค้า</h3>
+      <ul>
+        <li><strong>ส่วนลด (บาท):</strong> กรอกท้ายบิลเป็นจำนวนเงิน (ไม่ใช่ %) ต้องไม่เกินยอดรวม — ถ้าเกินจะขึ้น “ข้อมูลไม่ถูกต้อง” และปุ่มชำระเงินจะถูกปิด</li>
+        <li><strong>ยอดสุทธิ = ยอดรวม − ส่วนลด</strong> (ถ้าลดจนเหลือ 0 ระบบออกบิลยอด 0 ได้)</li>
+        <li><strong>ชื่อลูกค้า (ไม่บังคับ) / เบอร์โทร (ไม่บังคับ):</strong> ใส่เพื่อออกใบเสร็จในชื่อลูกค้า/เก็บประวัติ; ถ้ากรอกเบอร์ ระบบ normalize และค้นหาหรือสร้างลูกค้าใหม่ให้ (ลูกค้าที่ถูกบล็อกจะถูกปฏิเสธ)</li>
+        <li><strong>หมายเหตุ:</strong> ข้อความท้ายบิล (สูงสุด 200 ตัวอักษร)</li>
+        <li><strong>ข้อจำกัด:</strong> ตะกร้าสูงสุด 50 รายการ (นับเมนู+สินค้า), จำนวนต่อรายการ 1–99</li>
+      </ul>
+
+      <h3>4.3 วิธีชำระเงิน</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>วิธีจ่าย</th><th>แสดงเมื่อ</th><th>การทำงาน</th></tr></thead>
+          <tbody>
+            <tr><td><strong>เงินสด</strong></td><td>เสมอ</td><td>บันทึก payment <code>cash</code> เท่ากับยอดสุทธิ; บิลเป็น <code>paid</code> ทันที</td></tr>
+            <tr><td><strong>พร้อมเพย์ QR</strong></td><td>ร้านตั้ง PromptPay แล้ว</td><td>บันทึก payment <code>promptpay_qr</code> เท่ากับยอดสุทธิ; <strong>พนักงานต้องตรวจการโอนเองแล้วกดยืนยัน</strong> (ไม่มี gateway/ตรวจสลิปอัตโนมัติ)</td></tr>
+            <tr><td><strong>ลงบัญชี</strong></td><td>กรอกเบอร์ลูกค้าที่ <strong>มีสิทธิ์ลงบัญชี ณ ขณะนั้น</strong> (ปุ่มจะโผล่หลังกรอกเบอร์ตรง)</td><td>สร้างบิล <code>payment_method = tab</code>, <code>payment_status = unpaid</code> + ตั้ง <code>due_at</code> และเพิ่ม <code>charge</code> เข้าบัญชีเงินเชื่อ; <strong>ไม่บันทึกการรับเงิน</strong></td></tr>
+            <tr><td><strong>แบ่งจ่าย</strong></td><td>เสมอ</td><td>เพิ่มรายการจ่ายได้ <strong>2–6 รายการ</strong> ต่อบิล; แต่ละรายการเลือก <code>เงินสด</code> / <code>พร้อมเพย์</code> (ถ้ามี) / <code>โอนเงิน</code>, กรอกจำนวนเงิน และเลขอ้างอิง (ไม่บังคับ); ผลรวมต้องตรงกับยอดสุทธิ</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout info">
+        <strong class="title">เงื่อนไขสิทธิ์ลงบัญชี (ตรวจซ้ำฝั่งเซิร์ฟเวอร์)</strong>
+        บัญชี <code>active</code> + มีรูปบัตรประชาชนและความยินยอม + ไม่มีบิลเลยกำหนด + วงเงินคงเหลือ &gt; 0 + ยอดบิลไม่เกินวงเงิน
+        ถ้าไม่ผ่าน ระบบจะขึ้น “ลูกค้าไม่สามารถลงบัญชีได้ในขณะนี้ (ไม่มีบัญชี/มียอดค้าง/เอกสารบัตรประชาชนไม่ครบ)” — ดูรายละเอียดที่
+        <a href="../customer-credit/README.md">คู่มือบัญชีเงินเชื่อ</a>
+      </div>
+      <div class="callout warn">
+        <strong class="title">ลงบัญชีใช้ร่วมกับแบ่งจ่ายไม่ได้</strong>
+        ถ้าเลือก “แบ่งจ่าย” จะไม่มีปุ่ม “ลงบัญชี” ในรายการจ่าย และเซิร์ฟเวอร์ปฏิเสธ <code>tab_mixed_unsupported</code>
+      </div>
+      <ul>
+        <li><strong>เลขอ้างอิง</strong> ในรายการแบ่งจ่ายใช้จดเลขท้ายสลิป/เลขอ้างอิงการโอน และจะแสดงในใบเสร็จ</li>
+        <li><strong>ข้อความช่วยเหลือใต้ตัวแก้ไขแบ่งจ่าย:</strong> “ยังขาดอีก ฿…”, “เกินยอด ฿…”, หรือ <strong>“ยอดครบแล้ว”</strong> (ต้องขึ้น “ยอดครบแล้ว” จึงจะกดชำระได้)</li>
+      </ul>
+      <figure>
+        <img src="screenshots/06-pos-mixed-split.png" alt="หน้า POS บิลผสม 4 ประเภทพร้อมแบ่งจ่ายเงินสดและพร้อมเพย์" />
+        <figcaption><strong>ภาพ 06 — POS บิลผสม:</strong> สินค้า + เมนู + งานพิมพ์ + ค่าเช่า ยอด ฿226.00 แบ่งจ่ายเงินสด ฿100 + พร้อมเพย์ ฿126 (ขึ้น “ยอดครบแล้ว”)</figcaption>
+      </figure>
+      <figure>
+        <img src="screenshots/09-pos-tab-credit.png" alt="หน้า POS กรอกชื่อและเบอร์ลูกค้าเพื่อเลือกวิธีลงบัญชี" />
+        <figcaption><strong>ภาพ 09 — ลงบัญชีที่ POS:</strong> กรอกชื่อ/เบอร์ลูกค้า <code>สมหญิง ทดสอบ</code> (<code>0891234567</code>) แล้วปุ่ม <strong>ลงบัญชี</strong> ปรากฏให้เลือก</figcaption>
+      </figure>
+
+      <h3>4.4 กดชำระเงิน — เกิดอะไรขึ้นฝั่งระบบ</h3>
+      <ol class="steps">
+        <li>ตรวจข้อมูลและสิทธิ์ (<code>pos_sell</code>), ตรวจว่าร้านยัง active, ผ่าน rate-limit <code>pos_checkout</code> (300 ครั้ง / 10 นาที ต่อบัญชี)</li>
+        <li><strong>คำนวณราคาใหม่ทั้งหมดจากฐานข้อมูล:</strong> ราคาเมนู/สินค้า; งานพิมพ์คิดราคาตามกติกาแล้วล็อก quote; ค่าเช่าจากเซสชัน; ตรวจสต็อกและตัดสต็อกแบบ atomic; ตรวจว่าโมดูลเปิดใช้งาน</li>
+        <li>สร้างออเดอร์ (<code>channel = counter</code>, <code>fulfillmentType = pickup</code>, <code>saleType</code> ตามประเภทรายการ: <code>retail</code> / <code>print</code> / <code>rental</code> / <code>food</code> / <code>mixed</code>) + <code>order_items</code> snapshot ชื่อ/ราคา/ชนิดรายการ (<code>line_kind</code>: <code>menu</code> / <code>product</code> / <code>print</code> / <code>rental</code>)</li>
+        <li>บันทึก <code>order_payments</code> 1 แถวต่อ 1 รายการจ่าย (ผูก <code>shift_id</code> ของกะที่เปิดอยู่) — ถ้าเป็น <code>tab</code> จะไม่สร้าง payment แต่สร้าง ledger <code>charge</code> เข้าบัญชีลูกค้าแทน</li>
+        <li>สรุปสถานะ:
+          <ul>
+            <li><strong>มีรายการเมนูในบิล:</strong> คงสถานะ <code>pending</code> (เข้าคิวครัว/คิวออเดอร์ตามปกติ) — บิลถูก mark <code>paid</code> (ยกเว้น <code>tab</code> ที่ยัง <code>unpaid</code>)</li>
+            <li><strong>ไม่มีรายการเมนู (สินค้าปลีก/พิมพ์/ค่าเช่าล้วน):</strong> ตั้งสถานะ <code>completed</code> อัตโนมัติเมื่อชำระแล้ว (หรือ <code>completed</code> + <code>unpaid</code> สำหรับ <code>tab</code>)</li>
+            <li>บิลที่จ่ายครบจะออก <strong>แต้มสะสม</strong> (ถ้าเปิด loyalty) ให้ครั้งเดียว</li>
+          </ul>
+        </li>
+        <li><strong>กันกดซ้ำ:</strong> ปุ่มจะเปลี่ยนเป็น “กำลังบันทึก…” และใช้ <code>idempotencyKey</code> ต่อบิล — ถ้าเน็ตกระตุกแล้วส่งซ้ำ ระบบคืนบิลเดิม ไม่สร้างบิลซ้ำ</li>
+        <li><strong>ถ้าขั้นตอนใดล้มเหลว:</strong> ระบบ rollback — void payment ที่สร้างไปแล้ว, คืนสต็อก, คืนสถานะงานพิมพ์, ถอดเซสชันเช่าที่ผูกไปแล้ว และยกเลิกออเดอร์ที่สร้างค้าง</li>
+      </ol>
+
+      <h3>4.5 หน้าผลลัพธ์และใบเสร็จ</h3>
+      <p>หลังชำระสำเร็จจะเห็นการ์ด <strong>“ชำระเงินสำเร็จ”</strong> พร้อมเลขบิล (<code>#1</code>) และยอดสุทธิ:</p>
+      <ul>
+        <li><strong>“ดู/พิมพ์ใบเสร็จ”</strong> → ไปหน้า <code>/shop/orders/[id]/receipt</code> (หรือ <code>/staff/orders/[id]/receipt</code>)</li>
+        <li><strong>“เปิดบิลใหม่”</strong> → ล้างตะกร้า/ลูกค้า/ส่วนลด/วิธีจ่าย กลับไปเริ่มบิลถัดไป</li>
+      </ul>
+      <figure>
+        <img src="screenshots/03-pos-success.png" alt="การ์ดชำระเงินสำเร็จพร้อมปุ่มดูใบเสร็จและเปิดบิลใหม่" />
+        <figcaption><strong>ภาพ 03 — หลังชำระ:</strong> <strong>ชำระเงินสำเร็จ</strong> บิล #1 · ฿55.00 + ปุ่ม “ดู/พิมพ์ใบเสร็จ” / “เปิดบิลใหม่”</figcaption>
+      </figure>
+      <p><strong>ใบเสร็จ printable</strong> แสดง: ชื่อร้าน, ใบเสร็จรับเงิน, เลขบิล + สถานะ (ชำระแล้ว/ยังไม่ชำระ) + วันที่เวลา, รายการพร้อมชนิด (<code>เมนู</code>/<code>สินค้า</code>/<code>พิมพ์</code>/<code>ค่าเช่า</code>) และตัวเลือกเมนู, ยอดรวม/ส่วนลด/ยอดสุทธิ, รายการชำระเงิน (วิธีจ่าย/อ้างอิง; ถ้ามี void จะขีดฆ่า), รายการคืนเงิน (ถ้ามี), วิธีจ่ายสรุป, เลขกะ (8 ตัวแรก), ข้อมูลลูกค้า/หมายเหตุ และข้อความขอบคุณ</p>
+      <ul>
+        <li>ปุ่ม <strong>“พิมพ์ใบเสร็จ”</strong> ใช้ฟังก์ชันพิมพ์ของเบราว์เซอร์ (หรือ Save as PDF) — <strong>ไม่มีเครื่องพิมพ์ใบเสร็จเฉพาะ/ESC-POS</strong></li>
+        <li>ถ้ามีการคืนเงินภายหลัง ใบเสร็จจะแสดงส่วน <strong>“การคืนเงิน”</strong> พร้อมเหตุผลและวิธีคืน</li>
+      </ul>
+      <div class="grid two">
+        <figure>
+          <img src="screenshots/04-pos-receipt-retail.png" alt="ใบเสร็จบิลขายปลีกเงินสด" />
+          <figcaption><strong>ภาพ 04 — ใบเสร็จบิล #1:</strong> retail, เงินสด ฿55.00, เลขกะ พร้อมปุ่มพิมพ์</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/08-pos-receipt-mixed.png" alt="ใบเสร็จบิลผสมแสดงรายการหลายชนิดและการชำระสองรายการ" />
+          <figcaption><strong>ภาพ 08 — ใบเสร็จบิลผสม #2:</strong> รายการชนิดต่าง ๆ, การชำระ 2 รายการ (เงินสด + พร้อมเพย์), วิธีจ่าย “ผสม”</figcaption>
+        </figure>
+      </div>
+
+      <h3>4.6 ตัวอย่างจากร้าน Demo (v0.24.0)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>บิล</th><th>รายการ</th><th>ยอด</th><th>การจ่าย</th><th>ผลลัพธ์</th></tr></thead>
+          <tbody>
+            <tr><td>#1</td><td>น้ำดื่ม 600ml ×2 (฿30) + มันฝรั่งทอดรสเกลือ ×1 (฿25)</td><td>฿55.00</td><td>เงินสด</td><td><code>retail</code> / <code>paid</code> / <code>completed</code>; คืนเงินทีหลัง ฿20 (เงินสด)</td></tr>
+            <tr><td>#2</td><td>โค้กกระป๋อง ×1 + อเมริกาโน่ ×1 + งานพิมพ์ PR-2412-001 ฿36 + ค่าเช่า PS5 เครื่อง 3 ฿120</td><td>฿226.00</td><td>แบ่งจ่าย: เงินสด ฿100 + พร้อมเพย์ ฿126 (REF-2412-001)</td><td><code>mixed</code> / <code>paid</code> (มีรายการเมนู จึงเป็น <code>pending</code>)</td></tr>
+            <tr><td>#3</td><td>อเมริกาโน่ ×1 (เปิดผ่าน <code>/shop/new-order</code>)</td><td>฿50.00</td><td>พร้อมเพย์ (ยังไม่ชำระ)</td><td><code>food</code> / <code>unpaid</code> / <code>pending</code> — ใช้สาธิตการรับชำระที่หน้าออเดอร์</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="collect">
+      <h2><span class="num">05</span> รับชำระเพิ่มและคืนเงิน (ออเดอร์ / ใบเสร็จ)</h2>
+
+      <h3>5.1 รับชำระบิลค้าง (<code>/shop/orders/[id]</code> หรือ <code>/staff/orders/[id]</code>)</h3>
+      <p>การ์ด <strong>“รับชำระเงิน”</strong> จะแสดงเมื่อ <strong>เข้าเงื่อนไขทั้งหมด</strong>:</p>
+      <ul>
+        <li>บิลเป็น <code>payment_status = unpaid</code></li>
+        <li>ไม่ใช่บิลยกเลิก (<code>status ≠ cancelled</code>)</li>
+        <li><strong>ไม่ใช่บิลลงบัญชี (<code>payment_method ≠ tab</code>)</strong> — บิล <code>tab</code> ต้องไปรับชำระที่ <code>/shop/tabs/[customerId]</code></li>
+        <li>ยังมียอดค้าง (<code>total − paid &gt; 0</code>)</li>
+        <li>และผู้ใช้มีสิทธิ์ <code>pos_sell</code> (สำหรับพนักงาน)</li>
+      </ul>
+      <ol class="steps">
+        <li>เปิดหน้าออเดอร์จาก <code>/shop/orders</code> หรือ <code>/staff/orders</code> หรือลิงก์จากใบเสร็จ</li>
+        <li>ในการ์ด <strong>“รับชำระเงิน”</strong> ตรวจยอดค้าง (<code>ยอดค้างชำระ ฿…</code>)</li>
+        <li>เลือกวิธีรับเงิน:
+          <ul>
+            <li><strong>“รับเงินสดเต็มจำนวน”</strong> — บันทึกเงินสดเท่ายอดค้าง ปิดบิลเป็น <code>paid</code> (ถ้าไม่มีรายการเมนูจะ <code>completed</code>)</li>
+            <li><strong>“รับพร้อมเพย์เต็มจำนวน”</strong> — แสดงเมื่อร้านตั้ง PromptPay แล้ว (พนักงานตรวจการโอนเอง)</li>
+            <li><strong>“แบ่งจ่ายหลายวิธี”</strong> — เปิดตัวแก้ไขรายการจ่าย (เงินสด/พร้อมเพย์/โอนเงิน + เลขอ้างอิง) ผลรวมต้องเท่ากับยอดค้าง → กดปุ่ม <strong>“ชำระเงิน / ออกบิล (฿…)”</strong></li>
+          </ul>
+        </li>
+        <li>สำเร็จ → toast <strong>“บันทึกรับชำระแล้ว”</strong> และหน้า refresh; ระบบออกแต้มเมื่อปิดบิลครบ</li>
+      </ol>
+      <div class="callout info">
+        <strong>หมายเหตุ:</strong> payment ที่รับใหม่จะผูกกับ <strong>กะที่เปิดอยู่ ณ ตอนรับเงิน</strong> (ถ้ามี) และถ้าเป็นบิลที่จ่ายหลายวิธี วิธีจ่ายของบิลจะกลายเป็น <code>mixed</code>
+      </div>
+      <figure>
+        <img src="screenshots/13-order-collect-split.png" alt="หน้ารายละเอียดออเดอร์แสดงการ์ดรับชำระเงินพร้อมฟอร์มแบ่งจ่าย" />
+        <figcaption><strong>ภาพ 13 — <code>/shop/orders/[id]</code>:</strong> การ์ด <strong>รับชำระเงิน</strong> บิล #3 ค้าง ฿50.00 + ฟอร์มแบ่งจ่าย ฿30 + ฿20</figcaption>
+      </figure>
+
+      <h3>5.2 คืนเงิน / ยกเลิกบิล</h3>
+      <p>การ์ด <strong>“คืนเงิน / ยกเลิกบิล”</strong> จะแสดงเมื่อ <strong>บิลชำระแล้ว (<code>paid</code>)</strong> และมียอดคืนได้เหลือ (<code>total − refunded &gt; 0</code>) และผู้ใช้มีสิทธิ์ <code>pos_refund</code> (เจ้าของ/Admin ทำได้เสมอ)</p>
+      <ol class="steps">
+        <li>กรอก <strong>จำนวนเงินคืน (บาท)</strong> — ค่าเริ่มต้นคือยอดที่ยังคืนได้; แก้เป็นบางส่วนได้ (ต้อง &gt; 0 และ ≤ ยอดที่ยังคืนได้)</li>
+        <li>เลือก <strong>วิธีคืนเงิน:</strong> <code>เงินสด</code> / <code>พร้อมเพย์</code> (ถ้ามี) / <code>โอนเงิน</code></li>
+        <li>กรอก <strong>เหตุผลการคืนเงิน</strong> (อย่างน้อย 2 ตัวอักษร สูงสุด 300 ตัวอักษร) — เช่น <code>ลูกค้าเปลี่ยนใจ</code> / <code>สินค้ามีปัญหา</code></li>
+        <li>กด <strong>“ยืนยันคืนเงิน”</strong> → toast <strong>“บันทึกการคืนเงินแล้ว”</strong></li>
+      </ol>
+      <p><strong>ผลลัพธ์:</strong></p>
+      <ul>
+        <li>บันทึก <code>order_refunds</code> แบบ <strong>append-only</strong> (ไม่ลบรายการเดิม) — คืนได้หลายครั้งจนกว่าจะครบยอด</li>
+        <li><strong>คืนเต็มจำนวน</strong> → บิลถูกตั้งสถานะ <code>cancelled</code></li>
+        <li><strong>คืนเงินสด</strong> ที่มีกะเปิดอยู่ → ผูก <code>shift_id</code> และ <strong>ลดเงินสดที่ควรมี</strong> ในกะนั้น</li>
+        <li><strong>ไม่คืนสต็อกสินค้า, ไม่ย้อนสถานะงานพิมพ์/ค่าเช่า, ไม่หักแต้มสะสมคืนอัตโนมัติ</strong> — ต้องจัดการแยกตามนโยบายร้าน</li>
+        <li>บิล <code>tab</code> (ยังไม่ชำระ) ใช้การ์ดนี้ไม่ได้ — ใช้ void/write-off ที่หน้าบัญชีเงินเชื่อ (ดูคู่มือบัญชีเงินเชื่อ)</li>
+      </ul>
+      <figure>
+        <img src="screenshots/05-order-refund-form.png" alt="ฟอร์มคืนเงินพร้อมจำนวนเงิน วิธีคืน และเหตุผล" />
+        <figcaption><strong>ภาพ 05 — <code>/shop/orders/[id]</code>:</strong> การ์ด <strong>คืนเงิน / ยกเลิกบิล</strong> (คืนเงินสด ฿20.00 + เหตุผล “ลูกค้าเปลี่ยนใจ (ตัวอย่าง)”)</figcaption>
+      </figure>
+
+      <h3>5.3 ดูรายการออเดอร์/ใบเสร็จของพนักงาน</h3>
+      <ul>
+        <li><code>/staff/orders</code> แสดงรายการออเดอร์ของร้านพร้อมลิงก์ไปหน้ารายละเอียด/ใบเสร็จ (ต้องมีสิทธิ์อย่างน้อยหนึ่งใน <code>pos_sell</code> / <code>pos_refund</code> / <code>pos_shift</code>)</li>
+        <li><code>/staff/orders/[id]</code> แสดงสรุปบิล + ปุ่ม <strong>“ดูใบเสร็จ”</strong> + การ์ดรับชำระ (ถ้ามี <code>pos_sell</code>) และการ์ดคืนเงิน (ถ้ามี <code>pos_refund</code>)</li>
+        <li>หน้าออเดอร์ของเจ้าของ (<code>/shop/orders/[id]</code>) มีปุ่มจัดการออเดอร์ครบ (เลื่อนสถานะ/ยกเลิก/ยืนยันรับเงินแบบคิว) จากการ์ดคิวออเดอร์ด้วย</li>
+      </ul>
+      <figure>
+        <img src="screenshots/15-staff-order-collect.png" alt="หน้าออเดอร์ของพนักงานแสดงการ์ดรับชำระเงิน" />
+        <figcaption><strong>ภาพ 15 — <code>/staff/orders/[id]</code>:</strong> พนักงาน (<code>pos_sell</code>) เห็นการ์ด <strong>รับชำระเงิน</strong> ของบิลค้าง (ไม่มีปุ่มคืนเงิน)</figcaption>
+      </figure>
+    </section>
+
+    <section id="shift">
+      <h2><span class="num">06</span> กะแคชเชียร์และรายงานปิดรอบวัน (Z-report)</h2>
+
+      <h3>6.1 กะที่เปิดอยู่และวิธีปิดกะ</h3>
+      <p>หน้า <code>/shop/shifts</code> (หรือ <code>/staff/shifts</code> สำหรับพนักงาน):</p>
+      <ul>
+        <li><strong>การ์ด “กะที่เปิดอยู่”:</strong> แสดง 4 ช่อง — เงินทนตั้งต้น · รับเงินสด · คืนเงินสด · <strong>เงินสดที่ควรมี</strong></li>
+        <li><strong>ฟอร์มปิดกะ:</strong> กรอก <strong>เงินสดที่นับได้ (บาท)</strong> + <strong>หมายเหตุการปิดกะ (ไม่บังคับ)</strong> → กด <strong>“ปิดกะ”</strong>
+          <ul><li>สำเร็จจะขึ้น toast <strong>“ปิดกะแล้ว (ผลต่าง ฿…)”</strong>; กะย้ายไปอยู่ใน <strong>ประวัติกะ</strong> พร้อมสถานะ <strong>ปิดแล้ว</strong></li></ul>
+        </li>
+        <li><strong>ประวัติกะ:</strong> แสดงช่วงเวลาเปิด→ปิด, ป้ายสถานะ (<code>เปิดอยู่</code>/<code>ปิดแล้ว</code>), เงินทนตั้งต้น, เงินสดที่ควรมี, เงินสดที่นับได้, <strong>ผลต่าง</strong> (<code>พอดี</code> / <code>เกิน ฿…</code> / <code>ขาด ฿…</code>) และหมายเหตุ</li>
+      </ul>
+      <div class="grid two">
+        <figure>
+          <img src="screenshots/10-shift-current-open.png" alt="หน้ากะแสดงสรุปกะที่เปิดอยู่และฟอร์มปิดกะ" />
+          <figcaption><strong>ภาพ 10 — <code>/shop/shifts</code>:</strong> <strong>กะที่เปิดอยู่</strong> (ทน ฿500, รับสด ฿155, คืนสด ฿20, ควรมี ฿635) + ฟอร์มปิดกะ + ประวัติ</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/11-shift-history-closed.png" alt="ประวัติกะแสดงกะที่ปิดแล้วและผลต่างพอดี" />
+          <figcaption><strong>ภาพ 11 — หลังปิดกะ:</strong> ประวัติกะ <strong>ปิดแล้ว</strong> นับได้ ฿635.00 ผลต่าง <strong>พอดี</strong> หมายเหตุ “ปิดกะตรงเวลา”</figcaption>
+        </figure>
+      </div>
+
+      <div class="callout danger">
+        <strong class="title">เงื่อนไขที่ทำให้ปิดกะไม่ได้ (ระบบตรวจซ้ำฝั่งเซิร์ฟเวอร์)</strong>
+        <ol>
+          <li><strong>“ปิดกะไม่ได้: ยังมีบิลที่ค้างชำระในกะนี้”</strong> — มีบิล <code>unpaid</code> (ไม่ยกเลิก) ที่ผูก <code>shift_id</code> ของกะนี้ เช่น บิล <code>tab</code> ที่เปิดขายในกะ หรือบิลที่ยังไม่ได้เก็บเงิน
+            → เก็บเงินบิลนั้น (รวมถึงไปเก็บหนี้ <code>tab</code> ที่ <code>/shop/tabs/[customerId]</code>) หรือยกเลิกบิลให้เรียบร้อยก่อน</li>
+          <li><strong>“ปิดกะไม่ได้: ยังมีเซสชันเช่าที่เปิดอยู่หรือยังไม่ชำระ”</strong> — ต้องหยุดเซสชันที่กำลังใช้งาน และ settle/ยกเลิกเซสชันที่หยุดแล้วแต่ยังไม่ชำระ <strong>ทั้งร้าน</strong> ก่อนปิดกะ</li>
+        </ol>
+      </div>
+
+      <p><strong>สูตรเงินสดในกะ:</strong></p>
+      <pre><code>เงินสดที่ควรมี (expected) = เงินทนตั้งต้น + เงินสดรับเข้า (payments method=cash) − เงินสดคืน (refunds method=cash)
+ผลต่าง (variance)          = เงินสดที่นับได้ − เงินสดที่ควรมี</code></pre>
+      <ul>
+        <li>ค่าบวก = เงินเกิน (overshort positive), ค่าลบ = เงินขาด — ระบบบันทึกไว้ในกะและ audit</li>
+        <li><strong>ไม่มีการแก้ยอดย้อนหลัง / ลบกะ:</strong> กะที่ปิดแล้วเป็นประวัติ; เปิดกะใหม่เพื่อเริ่มรอบถัดไป</li>
+        <li>ถ้าไม่มีสิทธิ์ <code>pos_shift</code> (เช่นพนักงานมีแค่ <code>pos_sell</code>) จะเห็นข้อความ <strong>“คุณไม่มีสิทธิ์เปิด-ปิดกะ — ดูประวัติกะได้อย่างเดียว”</strong> และไม่มีฟอร์มเปิด/ปิดกะ (ดูภาพ 16)</li>
+      </ul>
+
+      <h3>6.2 รายงานปิดรอบวัน <code>/shop/reports/daily</code> (เจ้าของ/Admin เท่านั้น)</h3>
+      <ul>
+        <li>เลือก <strong>วันที่</strong> (ค่าเริ่มต้นวันนี้ ตามเวลาไทย Asia/Bangkok) แล้วกด <strong>“ดูรายงาน”</strong></li>
+        <li>กด <strong>“พิมพ์รายงาน”</strong> เพื่อพิมพ์/บันทึก PDF; ปุ่ม <strong>“รายงานกำไร”</strong> ไปหน้า <code>/shop/reports/profit</code> (ช่วงวันที่ + ต้นทุน/กำไร/มูลค่าสต็อก)</li>
+      </ul>
+      <div class="callout info">
+        <strong class="title">การ์ดสรุปตัวเลข 10 ช่อง</strong>
+        จำนวนบิล · ชำระแล้ว · ยังไม่ชำระ · ยอดขายรวม (gross) · ส่วนลด · คืนเงิน ·
+        <strong>ยอดขายสุทธิ = ยอดขายรวม − คืนเงิน</strong> · เงินสดรับเข้า · เงินสดคืน · <strong>เงินสดสุทธิ = เงินสดรับเข้า − เงินสดคืน</strong>
+      </div>
+      <ul>
+        <li><strong>แยกตามประเภทการขาย (<code>sale_type</code>):</strong> อาหาร/เครื่องดื่ม · สินค้าปลีก · พิมพ์เอกสาร · ให้เช่า · ผสม (จำนวนบิล + ยอดเงิน)</li>
+        <li><strong>แยกตามประเภทรายการ (<code>line_kind</code>):</strong> เมนู · สินค้าปลีก · พิมพ์เอกสาร · ค่าเช่า (จำนวนชิ้น + ยอดเงิน)</li>
+        <li><strong>แยกตามวิธีจ่าย:</strong> เงินสด · พร้อมเพย์ QR · ลงบัญชี · โอนเงิน (จำนวนครั้ง + ยอดเงิน)</li>
+        <li><strong>รายการคืนเงิน:</strong> ลิงก์ไปออเดอร์ + เหตุผล + เวลา + วิธี + ยอด (แสดงสีแดง)</li>
+        <li><strong>กะในวันนี้:</strong> เวลาเปิด→ปิด, เงินทนตั้งต้น, ผลต่าง</li>
+      </ul>
+      <figure>
+        <img src="screenshots/12-daily-report.png" alt="หน้ารายงานปิดรอบวันแสดงสรุปยอดขาย การแยกประเภท และรายการคืนเงิน" />
+        <figcaption><strong>ภาพ 12 — <code>/shop/reports/daily</code>:</strong> รายงานปิดรอบวัน (3 บิล, gross ฿331, refunds ฿20, net ฿311, net cash ฿135) + แยกประเภท/วิธีจ่าย/กะ</figcaption>
+      </figure>
+      <h4>กติกาการนับในรายงาน</h4>
+      <ul>
+        <li>นับตาม <strong>วันที่สร้างออเดอร์</strong> (<code>orders.created_at</code>) ในช่วง 00:00–24:00 เวลาไทยของวันที่เลือก; payments/refunds/shifts นับตามเวลาที่เกิดรายการในช่วงเดียวกัน</li>
+        <li>บิลยกเลิกจะถูกนับเฉพาะเมื่อ <strong>มีเงินเคลื่อนไหวจริง</strong> (มี payment หรือ refund) — บิลยกเลิกที่ไม่มีเงินเข้าไม่ถูกนับ</li>
+        <li>บิลเก่าที่ชำระก่อนมีตาราง <code>order_payments</code> จะมี fallback นับยอดจาก <code>orders</code> เฉพาะวิธีจ่ายที่ไม่ใช่ <code>tab</code>/<code>mixed</code></li>
+        <li><code>gross</code> คือผลรวม <code>orders.total_satang</code> (หลังส่วนลดแล้ว) — <code>discount</code> แสดงแยกเป็นข้อมูลประกอบ ไม่ได้เอาไปลบซ้ำใน <code>netSales</code></li>
+        <li>รายงานปิดรอบวันเป็นของเจ้าของ/Admin impersonate — พนักงานไม่มีหน้า <code>/staff/reports/daily</code></li>
+      </ul>
+    </section>
+
+    <section id="staff">
+      <h2><span class="num">07</span> โหมดพนักงาน (<code>/staff</code>) และการให้สิทธิ์</h2>
+
+      <h3>7.1 การให้สิทธิ์พนักงานโดยเจ้าของร้าน</h3>
+      <ol class="steps">
+        <li>ไปที่ <strong><code>/shop/staff</code></strong> → เลือกบัญชีพนักงานในรายการ “พนักงานทั้งหมด”</li>
+        <li>ในส่วน <strong>“สิทธิ์การใช้งาน POS”</strong> ติ๊ก/ยกเลิก:
+          <ul>
+            <li><strong>ขายหน้าร้าน (<code>pos_sell</code>)</strong> — ใช้ <code>/staff/pos</code>, รับชำระที่หน้าออเดอร์, ยืนยันรับเงิน/เลื่อนสถานะคิว</li>
+            <li><strong>คืนเงิน (<code>pos_refund</code>)</strong> — เห็นการ์ดคืนเงิน/ยกเลิกบิลที่หน้าออเดอร์</li>
+            <li><strong>เปิด-ปิดกะ (<code>pos_shift</code>)</strong> — เห็นฟอร์มเปิด/ปิดกะที่ <code>/staff/shifts</code> และปุ่ม “เปิด/ปิดกะ” ใน POS</li>
+            <li><strong>คุมเครื่องเช่า (<code>rental_manage</code>)</strong> — ใช้จอผู้ดูแลค่าเช่า <code>/rental/attendant</code> (เริ่ม/หยุด/เก็บเงิน/ปล่อยเครื่อง)</li>
+          </ul>
+        </li>
+        <li>กด <strong>“บันทึกสิทธิ์”</strong> → toast <strong>“บันทึกสิทธิ์แล้ว”</strong> (บันทึก audit <code>staff_permissions_updated</code>)</li>
+        <li>พนักงานใหม่ได้ค่าเริ่มต้น <strong><code>pos_sell</code></strong>; ถ้าต้องการปิดบัญชีชั่วคราวใช้ปุ่มเปิด/ปิดสถานะ หรือบังคับออกจากระบบ (kick out) ได้ที่หน้านี้</li>
+      </ol>
+      <figure>
+        <img src="screenshots/17-staff-permissions.png" alt="หน้าจัดการพนักงานแสดงตัวเลือกสิทธิ์การใช้งาน POS" />
+        <figcaption><strong>ภาพ 17 — <code>/shop/staff</code>:</strong> เจ้าของร้านกำหนด <strong>สิทธิ์การใช้งาน POS</strong> ของพนักงาน (ขายหน้าร้าน/คืนเงิน/เปิด-ปิดกะ/คุมเครื่องเช่า)</figcaption>
+      </figure>
+
+      <h3>7.2 หน้าจอฝั่งพนักงาน</h3>
+      <ul>
+        <li><strong><code>/staff/pos</code></strong> — หน้าจอ POS เดียวกับเจ้าของร้าน: ถ้ามี <code>pos_shift</code> จะมีปุ่ม “เปิด/ปิดกะ” และแถบสถานะกะ; ถ้าไม่มีจะไม่มีปุ่มนั้น (แต่ยังเห็นแถบสถานะกะและขายได้)</li>
+        <li><strong><code>/staff/orders</code> และ <code>/staff/orders/[id]</code></strong> — ดูบิลและรับชำระ/คืนเงินตามสิทธิ์</li>
+        <li><strong><code>/staff/shifts</code></strong> — เห็นเฉพาะเมื่อมี <code>pos_shift</code> / <code>pos_sell</code> / <code>pos_refund</code>; ถ้าไม่มี <code>pos_shift</code> เป็นโหมดอ่านอย่างเดียว</li>
+        <li><strong>ไม่เห็นลิงก์รายงานปิดรอบวัน/กำไร/ตั้งค่าสินค้า/ตั้งราคาพิมพ์</strong> — เป็นหน้าของเจ้าของร้าน</li>
+      </ul>
+      <div class="grid two">
+        <figure>
+          <img src="screenshots/14-staff-pos.png" alt="หน้าจอ POS ของพนักงานแสดงแถบสถานะกะสีเหลืองและรายการสินค้า" />
+          <figcaption><strong>ภาพ 14 — <code>/staff/pos</code>:</strong> พนักงาน (<code>pos_sell</code> เดี่ยว) ขายสินค้าปลีก; แถบเหลือง “ยังไม่ได้เปิดกะ” และไม่มีปุ่มเปิด/ปิดกะ</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/16-staff-shifts-readonly.png" alt="หน้าประวัติกะของพนักงานแสดงข้อความอ่านอย่างเดียว" />
+          <figcaption><strong>ภาพ 16 — <code>/staff/shifts</code>:</strong> พนักงานไม่มี <code>pos_shift</code> เห็นข้อความ <strong>อ่านอย่างเดียว</strong> + ประวัติกะ (ไม่มีฟอร์มเปิด/ปิด)</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="rules">
+      <h2><span class="num">08</span> สูตร กติกา และข้อจำกัดที่ควรรู้</h2>
+
+      <h3>8.1 ราคาและยอดเงิน</h3>
+      <ul>
+        <li>เก็บเงินเป็น <strong>สตางค์ (integer)</strong> ตลอด; แสดงผลเป็นบาททศนิยม 2 ตำแหน่ง</li>
+        <li><code>subtotal</code> = Σ(unitPrice × qty); <code>discount</code> ∈ [0, subtotal]; <code>total</code> = subtotal − discount</li>
+        <li>ราคาที่ใช้คือราคาในฐานข้อมูล ณ ขณะชำระ (ไม่รับราคาจาก client) — ถ้าแก้ราคา/ปิดขาย/สต็อกไม่พอระหว่างทำรายการ ระบบจะปฏิเสธพร้อมรหัสข้อผิดพลาด</li>
+        <li>งานพิมพ์ที่ยังไม่เคยล็อก quote จะถูกคิดราคาด้วย <code>calculatePrintPrice</code> ตามกติกราคาของร้านแล้ว <strong>ล็อก</strong> (<code>quote_locked_at</code>) ตอนชำระ; ต้องมีราคา &gt; 0</li>
+        <li>เซสชันเช่าที่นำมาชำระต้องเป็น <code>ended</code> และยังไม่ผูกออเดอร์; ค่าเช่าใช้ <code>charge_satang</code> ที่คำนวณไว้</li>
+      </ul>
+
+      <h3>8.2 การจ่ายเงินและการปิดบิล</h3>
+      <pre><code>single tender:  payments = [{ method, amount = total, reference? }]   (total &gt; 0)
+split tender:   payments = 1..6 rows; Σ amount = total; method ∈ {cash, promptpay_qr, transfer}
+tab:            payments = [] (ไม่บันทึกเงิน); credit ledger charge = total; order unpaid + dueAt
+total = 0:      ไม่มี payments; บิลถือว่าชำระแล้ว (cash)</code></pre>
+      <ul>
+        <li><code>order.payment_method</code>: ถ้ามีหลายวิธีในบิลเดียว → <code>mixed</code>; ถ้าวิธีเดียว → วิธีนั้น; บิลลงบัญชี (<code>tab</code>) → <code>tab</code></li>
+        <li>สถานะบิล: <code>paid</code> เมื่อยอด active payments ≥ total (หรือ total = 0); <code>pending</code> ถ้ามีรายการเมนู; <code>completed</code> ถ้าไม่มีรายการเมนูและไม่ใช่ <code>tab</code></li>
+        <li>บิล <code>tab</code> เป็น <code>unpaid</code> จนกว่าจะมีการรับชำระผ่านหน้าบัญชีเงินเชื่อ (FIFO) — ไม่สามารถใช้ปุ่มรับชำระที่หน้าออเดอร์ได้</li>
+      </ul>
+
+      <h3>8.3 สิทธิ์และข้อจำกัดฝั่งเซิร์ฟเวอร์</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Action</th><th>สิทธิ์</th><th>Rate limit</th><th>Audit action</th></tr></thead>
+          <tbody>
+            <tr><td><code>posCheckoutAction</code></td><td><code>pos_sell</code></td><td>300 / 10 นาที ต่อ <code>(shopId, actor)</code></td><td><code>pos_checkout</code></td></tr>
+            <tr><td><code>recordPosPaymentAction</code></td><td><code>pos_sell</code></td><td>300 / 10 นาที ต่อ <code>(shopId, actor)</code></td><td><code>pos_payment_recorded</code></td></tr>
+            <tr><td><code>splitPosPaymentAction</code></td><td><code>pos_sell</code></td><td>300 / 10 นาที ต่อ <code>(shopId, actor)</code></td><td><code>pos_payment_recorded</code> (<code>split: true</code>)</td></tr>
+            <tr><td><code>refundOrderAction</code></td><td><code>pos_refund</code></td><td>60 / ชั่วโมง ต่อ <code>(shopId, actor)</code></td><td><code>pos_refunded</code></td></tr>
+            <tr><td><code>openShiftAction</code></td><td><code>pos_shift</code></td><td>30 / ชั่วโมง ต่อ <code>(shopId, actor)</code></td><td><code>shift_opened</code></td></tr>
+            <tr><td><code>closeShiftAction</code></td><td><code>pos_shift</code></td><td>30 / ชั่วโมง ต่อ <code>(shopId, actor)</code></td><td><code>shift_closed</code></td></tr>
+            <tr><td><code>updateStaffPermissionsAction</code></td><td><code>requireShopWrite()</code> (เจ้าของ/Admin impersonate)</td><td>—</td><td><code>staff_permissions_updated</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><code>requireShopPermission()</code> ให้เจ้าของร้าน (<code>shop_owner</code>) และ Admin ที่ impersonate ผ่านทุกสิทธิ์โดยอัตโนมัติ; <code>branch_staff</code> ต้องมีสิทธิ์นั้นใน <code>users.permissions</code></li>
+        <li>ทุก query scope ด้วย <code>shopId</code>; repo สำคัญมี <code>import "server-only"</code>; <code>requireShopWrite()</code> ใช้กับงานจัดการร้าน/พนักงาน</li>
+        <li>ข้อมูลใน audit เก็บ actor จริง (พนักงาน/เจ้าของ/Admin) + metadata เช่น method/amount/payments/orderNo/saleType (ไม่เก็บเลขบัตรหรือข้อมูลอ่อนไหว)</li>
+      </ul>
+
+      <h3>8.4 กติกากะ (Shift)</h3>
+      <ul>
+        <li>หนึ่งร้านมีกะ <code>open</code> ได้ไม่เกิน 1 กะ (ตรวจซ้ำฝั่งเซิร์ฟเวอร์)</li>
+        <li>เงินสดที่ควรมี = <code>opening_float + Σ payments(cash, shift) − Σ refunds(cash, shift)</code></li>
+        <li>ปิดกะไม่ได้ถ้ามีบิล <code>unpaid</code> ที่ไม่ยกเลิกและผูก <code>shift_id</code> ของกะนั้น หรือมี rental session <code>active</code>/ยังไม่ settle ทั้งร้าน</li>
+        <li>หลังปิดกะจะเก็บ <code>expected_cash_satang</code>, <code>counted_cash_satang</code>, <code>variance_satang</code>, <code>closed_by</code>, <code>closed_at</code>, <code>note</code></li>
+        <li>บิลที่ขายตอนไม่มีกะเปิด (<code>shift_id = null</code>) ยังขายได้ แต่ไม่ถูกนับในกะ; การรับชำระบิลเก่าตอนมีกะเปิดจะผูก payment กับกะปัจจุบัน (แม้ออเดอร์เดิมจะไม่มี <code>shift_id</code>)</li>
+      </ul>
+
+      <h3>8.5 ข้อจำกัดที่ยืนยันจากโค้ด v0.24.0</h3>
+      <ul>
+        <li><strong>ตัวเลือกเมนู:</strong> <code>CheckoutMixedBillUseCase</code> รองรับ <code>optionChoiceIds</code> แต่ <code>PosWorkspace</code> ยังไม่ส่งตัวเลือกจาก UI — เมนูที่มีกลุ่มตัวเลือกแบบ <code>minSelect &gt; 0</code> จะไม่สามารถชำระผ่าน POS ได้ (ขึ้นข้อความให้เลือกตัวเลือก)</li>
+        <li><strong>รับชำระบางส่วนแบบอิสระ:</strong> action รองรับระบุยอดบางส่วน แต่ UI หน้าออเดอร์มีปุ่มเต็มจำนวน/แบ่งจ่ายที่ต้องรวมเท่ายอดค้างเท่านั้น</li>
+        <li><strong>คืนเงินไม่คืนสต็อก/ไม่ย้อนงานพิมพ์หรือค่าเช่า/ไม่หักแต้ม</strong></li>
+        <li><strong>ไม่มีการตรวจสลิป/ตัดเงินอัตโนมัติ</strong> — PromptPay QR เป็นการบันทึกหลังพนักงานตรวจสอบเอง</li>
+        <li><strong>พิมพ์ใบเสร็จผ่านเบราว์เซอร์เท่านั้น</strong> — ยังไม่มี ESC/POS หรือหน้าจอลูกค้า (customer display)</li>
+        <li><strong>ยังไม่มีการขายปลีกผ่าน kiosk และบาร์โค้ดสแกนเนอร์</strong> (อยู่ในแผน Phase 5 ที่ยังไม่ทำ)</li>
+      </ul>
+
+      <h3>8.6 ลงบัญชีที่ POS กับหนี้เดิม</h3>
+      <ul>
+        <li>การขายที่ POS แล้วเลือก <strong>“ลงบัญชี”</strong> จะสร้าง <strong>บิลใหม่</strong> และเพิ่ม <code>charge</code> ยอดบิลใหม่เข้าบัญชีลูกค้า (ไม่นำไปตัดบิลเก่า)</li>
+        <li>การรับชำระหนี้เดิมทำที่ <code>/shop/tabs/[customerId]</code> (FIFO) <strong>แยกจากบิลใหม่</strong> — ยังไม่รองรับรวมหนี้เดิม + สินค้าใหม่ไว้ในบิล/ใบเสร็จเดียว</li>
+        <li>บิล POS ที่เป็น <code>tab</code> ใช้ “ลงบัญชี” เป็นวิธีเดียวทั้งบิล (ห้ามผสมกับเงินสด/QR/โอนในบิลเดียวกัน)</li>
+      </ul>
+    </section>
+
+    <section id="trouble">
+      <h2><span class="num">09</span> แก้ปัญหาเบื้องต้น (Troubleshooting)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>อาการ</th><th>สาเหตุที่พบบ่อย</th><th>วิธีแก้</th></tr></thead>
+          <tbody>
+            <tr><td>ไม่เห็นแท็บ “สินค้า” / “พิมพ์เอกสาร” / “ค่าเช่า” ใน POS</td><td>โมดูลยังไม่เปิดครบสองชั้น (Admin allowed + ร้าน enabled)</td><td>ให้ Admin เปิด allowed ที่ <code>/admin/shops/[shopId]</code> และเจ้าของเปิดที่ <code>/shop/settings</code></td></tr>
+            <tr><td>ไม่เห็นปุ่ม “พร้อมเพย์ QR”</td><td>ร้านยังไม่ได้ตั้ง PromptPay</td><td>ตั้งค่า PromptPay ของร้านก่อน; ระหว่างนี้ใช้เงินสด/แบ่งจ่าย (โอนเงิน) ได้</td></tr>
+            <tr><td>ไม่เห็นปุ่ม “ลงบัญชี” แม้กรอกเบอร์แล้ว</td><td>เบอร์ไม่ตรงลูกค้าในระบบ / บัญชีไม่ active / ไม่มีรูปบัตร+consent / มียอดเลยกำหนด / วงเงินคงเหลือ 0</td><td>ตรวจที่ <code>/shop/tabs/[customerId]</code> หรือ <code>/shop/customers</code> — ต้องกรอกชื่อ+เบอร์ให้ตรง; เก็บยอดเดิม/อัปโหลดบัตร/เพิ่มวงเงินตามเงื่อนไข</td></tr>
+            <tr><td>ขึ้น “ลงบัญชีใช้ร่วมกับแบ่งจ่ายไม่ได้” หรือ <code>tab_mixed_unsupported</code></td><td>พยายามผสม <code>tab</code> กับ tender อื่น</td><td>ใช้ “ลงบัญชี” วิธีเดียวทั้งบิล (โดยปกติ UI ซ่อนปุ่มให้แล้ว; เกิดได้จากการเรียก action ตรง)</td></tr>
+            <tr><td>ขึ้น “ลงบัญชีต้องกรอกชื่อและเบอร์ลูกค้าที่มีบัญชีเงินเชื่อ”</td><td>ยังไม่ได้กรอกเบอร์หรือลูกค้าไม่มีสิทธิ์</td><td>กรอกชื่อ+เบอร์ลูกค้าที่มีสิทธิ์ แล้วกด “ลงบัญชี” อีกครั้ง</td></tr>
+            <tr><td>ขึ้น “ลูกค้าไม่สามารถลงบัญชีได้ในขณะนี้…” (<code>tab_denied</code>)</td><td>สิทธิ์ลงบัญชีถูกปฏิเสธ (ไม่มีบัญชี/มียอดค้าง/เอกสารบัตรไม่ครบ)</td><td>เก็บเงินสด/QR แทน หรือให้เจ้าของจัดการบัญชีเงินเชื่อก่อน</td></tr>
+            <tr><td>ขึ้น “ยอดชำระไม่ตรงกับยอดบิล”</td><td>จำนวนในรายการแบ่งจ่ายรวมไม่เท่ายอดสุทธิ/ยอดค้าง</td><td>ตรวจข้อความ “ยอดครบแล้ว” ก่อนกดชำระ; แก้จำนวนแต่ละรายการให้รวมตรง</td></tr>
+            <tr><td>ขึ้น “ยอดชำระเกินยอดที่ค้าง” (<code>overpay</code>)</td><td>รับเงินเกินยอดค้าง (เช่น กดซ้ำ/แก้ยอดไม่ครบ)</td><td>ตรวจยอดค้างล่าสุด รับไม่เกินยอดคงเหลือ</td></tr>
+            <tr><td>ขึ้น “สินค้าบางรายการสต็อกไม่พอ” / “สินค้าบางรายการปิดการขายอยู่”</td><td>สต็อกถูกตัดไปก่อนหน้า หรือสินค้าถูกปิดขาย</td><td>รีเฟรชหน้า ตรวจสอบสต็อกที่ <code>/shop/products</code>; เติมสต็อกหรือเอาสินค้าออกจากตะกร้า</td></tr>
+            <tr><td>ขึ้น “งานพิมพ์ไม่สามารถชำระได้” / “เซสชันเช่าไม่สามารถชำระได้”</td><td>งานพิมพ์ถูกชำระ/ยกเลิกไปแล้ว หรือเซสชันยังไม่หยุด/ถูก settle ไปแล้ว</td><td>รีเฟรชหน้า POS; ตรวจ <code>/shop/print</code> หรือ <code>/shop/rental</code></td></tr>
+            <tr><td>ขึ้น “โมดูลนี้ยังไม่เปิดใช้งาน” (<code>module_disabled</code>)</td><td>ส่งรายการของโมดูลที่ปิดอยู่ (เช่น เปิด POS ค้างไว้แล้วแอดมินปิดโมดูล)</td><td>เปิดโมดูลใหม่หรือลบรายการนั้นออก</td></tr>
+            <tr><td>ขึ้น “ทำรายการบ่อยเกินไป กรุณารอสักครู่”</td><td>โดน rate limit (checkout/รับชำระ 300/10 นาที, คืนเงิน 60/ชม., เปิด-ปิดกะ 30/ชม.)</td><td>รอสักครู่แล้วลองใหม่; ตรวจว่ามีการกดซ้ำ/ค้างหรือไม่</td></tr>
+            <tr><td>ปิดกะไม่ได้ “ยังมีบิลที่ค้างชำระในกะนี้”</td><td>มีบิล <code>unpaid</code> ในกะ เช่น บิล <code>tab</code> ที่เปิดขายในกะ</td><td>เก็บเงินบิลนั้น (รวมถึงเก็บหนี้ <code>tab</code> ที่ <code>/shop/tabs/[customerId]</code>) หรือยกเลิกบิลก่อนปิดกะ</td></tr>
+            <tr><td>ปิดกะไม่ได้ “ยังมีเซสชันเช่าที่เปิดอยู่หรือยังไม่ชำระ”</td><td>มีเซสชันเช่าที่กำลังเล่นหรือหยุดแล้วยังไม่ settle</td><td>ไปที่ <code>/shop/rental</code> หรือ <code>/rental/attendant</code> → หยุด/เก็บเงิน/ยกเลิกเซสชันให้ครบก่อนปิดกะ</td></tr>
+            <tr><td>ขึ้น “มีกะที่เปิดอยู่แล้ว กรุณาปิดกะเดิมก่อน”</td><td>พยายามเปิดกะซ้อน</td><td>ปิดกะเดิมที่ <code>/shop/shifts</code> (หรือ <code>/staff/shifts</code>) ก่อนเปิดกะใหม่</td></tr>
+            <tr><td>เปิดกะแล้วบิลไม่ผูกกะ / แถบเหลือง “ยังไม่ได้เปิดกะ”</td><td>ขายตอนไม่มีกะเปิด (หรือปิดกะไปก่อนแล้ว)</td><td>เปิดกะก่อนเริ่มขาย; บิลที่ไม่มี <code>shift_id</code> จะไม่ถูกนับในเงินสดของกะ</td></tr>
+            <tr><td>ปิดกะแล้วผลต่างไม่ตรง</td><td>นับเงินผิด / มีการคืนเงินสด/รับเงินสดที่ไม่ได้บันทึกผ่านระบบ / ลืมเงินทนตั้งต้น</td><td>ตรวจยอด “เงินสดรับเข้า/คืน” ในกะและรายการ payments/refunds; อย่าแก้ DB ตรง — บันทึกหมายเหตุและตรวจสอบ audit</td></tr>
+            <tr><td>พนักงานมองไม่เห็นปุ่มคืนเงิน/เปิด-ปิดกะ</td><td>ยังไม่ได้ให้สิทธิ์ <code>pos_refund</code> / <code>pos_shift</code></td><td>เจ้าของไปติ๊กที่ <code>/shop/staff</code> → บันทึกสิทธิ์; พนักงานรีเฟรชหน้าใหม่</td></tr>
+            <tr><td>พนักงานไม่มีปุ่ม “เปิด/ปิดกะ” ใน POS</td><td>ไม่มีสิทธิ์ <code>pos_shift</code> (มีแค่ <code>pos_sell</code>)</td><td>ให้เจ้าของเพิ่มสิทธิ์ <code>pos_shift</code> หรือให้เจ้าของเปิด/ปิดกะ</td></tr>
+            <tr><td>พนักงานเปิด <code>/shop/reports/daily</code> ไม่ได้</td><td>หน้ารายงานเป็นของเจ้าของ/Admin เท่านั้น</td><td>ให้เจ้าของดูรายงาน/พิมพ์ส่งให้</td></tr>
+            <tr><td>ใบเสร็จพิมพ์ออกมาไม่มีหัว/ท้ายตามต้องการ</td><td>ใบเสร็จใช้ฟังก์ชันพิมพ์ของเบราว์เซอร์ (ไม่มี ESC/POS)</td><td>ตั้งค่า print ของเบราว์เซอร์ (ซ่อน header/footer) หรือ Save as PDF</td></tr>
+            <tr><td>รับชำระบิล <code>tab</code> ที่หน้าออเดอร์ไม่ได้</td><td>บิล <code>tab</code> ต้องชำระผ่านบัญชีเงินเชื่อเท่านั้น</td><td>ไปที่ <code>/shop/tabs/[customerId]</code> → บันทึกรับเงิน (FIFO)</td></tr>
+            <tr><td>คืนเงินแล้วสต็อกไม่เพิ่ม</td><td>การคืนเงินบันทึกเฉพาะการเงิน ไม่คืนสต็อก/ไม่ย้อนงานพิมพ์/ค่าเช่า</td><td>ปรับสต็อกที่ <code>/shop/products</code> (หรือใช้การปรับสต็อก) และจัดการงานพิมพ์/ค่าเช่า/แต้มแยก</td></tr>
+            <tr><td>เมนูที่มีตัวเลือกบังคับชำระใน POS ไม่ผ่าน</td><td>POS ยังไม่มี UI เลือกตัวเลือกเมนู</td><td>ใช้ช่องทางที่เลือกตัวเลือกได้ หรือปรับเมนู/ปิดกลุ่มบังคับชั่วคราว</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="sop">
+      <h2><span class="num">10</span> SOP สำหรับพนักงานหน้าร้าน (v0.24.0)</h2>
+      <div class="callout ok">
+        <strong class="title">สรุป</strong>
+        พนักงานใช้ <code>/staff/pos</code> + <code>/staff/orders</code> + <code>/staff/shifts</code> ได้ตามสิทธิ์ที่เจ้าของให้;
+        <strong>ไม่สามารถเข้าหน้าจัดการร้าน/รายงาน/ตั้งค่า/จัดการสิทธิ์ได้</strong>
+      </div>
+      <ol class="steps">
+        <li><strong>ก่อนเริ่มขาย:</strong> ตรวจว่ามีกะเปิดอยู่หรือไม่ (แถบเขียว/เหลืองบน POS) — ถ้ามีสิทธิ์ <code>pos_shift</code> และยังไม่มีกะ ให้เปิดกะด้วยเงินทนตั้งต้นตามที่เจ้าของกำหนด; ถ้าไม่มีสิทธิ์ แจ้งเจ้าของ/หัวกะเปิดให้</li>
+        <li><strong>ขายหน้าร้าน (<code>pos_sell</code>):</strong>
+          <ul>
+            <li>เลือกแท็บให้ตรงรายการ (สินค้า/เมนู/พิมพ์เอกสาร/ค่าเช่า) → เพิ่มลงตะกร้า → ตรวจจำนวน/ยอด/ส่วนลด</li>
+            <li>ถ้าลูกค้าขอใบเสร็จในชื่อ/ประวัติ ให้กรอกชื่อ+เบอร์; ถ้าลูกค้าขอ <strong>ลงบัญชี</strong> ให้กรอกชื่อ+เบอร์ให้ตรงบัญชีและรอปุ่ม “ลงบัญชี” ปรากฏ (ถ้าไม่ผ่าน ให้เก็บเงินสด/QR)</li>
+            <li>เลือกวิธีจ่าย → ตรวจยอด → กด <strong>“ชำระเงิน / ออกบิล”</strong> → ดูหน้าสำเร็จ → กด <strong>“ดู/พิมพ์ใบเสร็จ”</strong> ให้ลูกค้าตามต้องการ</li>
+            <li>ถ้าแบ่งจ่าย ตรวจให้ขึ้น <strong>“ยอดครบแล้ว”</strong> และกรอกเลขอ้างอิงการโอนทุกครั้ง</li>
+          </ul>
+        </li>
+        <li><strong>รับชำระบิลค้าง (<code>pos_sell</code>):</strong> เปิด <code>/staff/orders/[id]</code> → ตรวจยอดค้าง → รับเงินสด/พร้อมเพย์เต็มจำนวน หรือแบ่งจ่ายให้ครบ → แจ้งลูกค้าว่าปิดบิลแล้ว</li>
+        <li><strong>คืนเงิน (<code>pos_refund</code>):</strong> ตรวจบิลว่า <code>paid</code> → เปิดการ์ด <strong>“คืนเงิน / ยกเลิกบิล”</strong> → กรอกจำนวนที่คืน (ไม่เกินยอดที่คืนได้) → เลือกวิธีคืน → <strong>กรอกเหตุผลอย่างน้อย 2 ตัวอักษร</strong> → กด <strong>“ยืนยันคืนเงิน”</strong> → แจ้งเจ้าของ/หัวกะทุกครั้ง; ถ้าไม่มีสิทธิ์ <code>pos_refund</code> ห้ามทำเอง ให้เรียกเจ้าของร้าน</li>
+        <li><strong>ปิดกะ (<code>pos_shift</code>):</strong> ก่อนปิด ตรวจว่าไม่มีบิลค้างชำระในกะและไม่มีเซสชันเช่าค้าง → นับเงินสดในลิ้นชักจริง → กรอก <strong>เงินสดที่นับได้</strong> + หมายเหตุถ้ามี → กด <strong>“ปิดกะ”</strong> → ตรวจผลต่าง; ถ้าไม่พอดี ให้แจ้งเจ้าของทันทีและบันทึกหมายเหตุ (ห้ามแก้ยอด)</li>
+        <li><strong>ข้อห้าม:</strong> ห้ามแก้ไขฐานข้อมูล/ยอดเงินเอง, ห้ามใช้บัญชีคนอื่นขาย, ห้ามให้รหัสผ่าน/สิทธิ์กับผู้อื่น, ห้ามปิดกะทิ้งไว้โดยมีบิลค้าง, ห้ามยืนยัน PromptPay โดยไม่ตรวจการโอนจริง</li>
+        <li><strong>กรณีผิดพลาด/สงสัย:</strong> แจ้งเจ้าของร้านหรือ Platform Admin เพื่อตรวจสอบ audit log (action <code>pos_*</code>, <code>shift_*</code>, <code>staff_permissions_updated</code>)</li>
+      </ol>
+      <p style="font-size:13px;color:var(--muted)">เป้าหมายอนาคต: barcode scanner, เครื่องพิมพ์ใบเสร็จ ESC/POS, kiosk ขายสินค้าปลีก และตัวเลือกเมนูใน POS (ยังไม่ทำใน v0.24.0)</p>
+    </section>
+
+    <section id="screenshots">
+      <h2><span class="num">11</span> ภาพประกอบขั้นตอนการใช้งาน (18 ภาพ)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>ภาพ</th><th>คำอธิบาย</th></tr></thead>
+          <tbody>
+            <tr><td>01</td><td><a href="screenshots/01-shift-open-form.png">01-shift-open-form.png</a></td><td><code>/shop/shifts</code>: การ์ด <strong>เปิดกะใหม่</strong> (เงินทนตั้งต้น/หมายเหตุ) ก่อนเริ่มขาย</td></tr>
+            <tr><td>02</td><td><a href="screenshots/02-pos-retail-sale.png">02-pos-retail-sale.png</a></td><td><code>/shop/pos</code>: แถบกะเปิดอยู่ (ทน ฿500), แท็บ สินค้า/เมนู/พิมพ์เอกสาร/ค่าเช่า, ตะกร้า (น้ำดื่ม ×2 + มันฝรั่งทอด), การ์ดชำระเงิน (เงินสด)</td></tr>
+            <tr><td>03</td><td><a href="screenshots/03-pos-success.png">03-pos-success.png</a></td><td>หลังชำระ: <strong>ชำระเงินสำเร็จ</strong> บิล #1 · ฿55.00 + ปุ่ม “ดู/พิมพ์ใบเสร็จ” / “เปิดบิลใหม่”</td></tr>
+            <tr><td>04</td><td><a href="screenshots/04-pos-receipt-retail.png">04-pos-receipt-retail.png</a></td><td>ใบเสร็จบิล #1 (retail, เงินสด ฿55.00, เลขกะ) พร้อมปุ่มพิมพ์</td></tr>
+            <tr><td>05</td><td><a href="screenshots/05-order-refund-form.png">05-order-refund-form.png</a></td><td><code>/shop/orders/[id]</code>: การ์ด <strong>คืนเงิน / ยกเลิกบิล</strong> (คืนเงินสด ฿20.00 + เหตุผล)</td></tr>
+            <tr><td>06</td><td><a href="screenshots/06-pos-mixed-split.png">06-pos-mixed-split.png</a></td><td>POS บิลผสม 4 ประเภท (สินค้า+เมนู+พิมพ์+ค่าเช่า) ยอด ฿226.00 พร้อม <strong>แบ่งจ่าย</strong> เงินสด ฿100 + พร้อมเพย์ ฿126 (ยอดครบแล้ว)</td></tr>
+            <tr><td>07</td><td><a href="screenshots/07-pos-mixed-success.png">07-pos-mixed-success.png</a></td><td>หลังชำระบิลผสม: <strong>ชำระเงินสำเร็จ</strong> บิล #2 · ฿226.00</td></tr>
+            <tr><td>08</td><td><a href="screenshots/08-pos-receipt-mixed.png">08-pos-receipt-mixed.png</a></td><td>ใบเสร็จบิลผสม #2: รายการชนิดต่าง ๆ, การชำระ 2 รายการ (เงินสด + พร้อมเพย์), วิธีจ่าย “ผสม”</td></tr>
+            <tr><td>09</td><td><a href="screenshots/09-pos-tab-credit.png">09-pos-tab-credit.png</a></td><td>POS แท็บเมนู: กรอกชื่อ/เบอร์ลูกค้า สมหญิง ทดสอบ (<code>0891234567</code>) แล้วปุ่ม <strong>ลงบัญชี</strong> ปรากฏให้เลือก</td></tr>
+            <tr><td>10</td><td><a href="screenshots/10-shift-current-open.png">10-shift-current-open.png</a></td><td><code>/shop/shifts</code>: <strong>กะที่เปิดอยู่</strong> (ทน ฿500, รับสด ฿155, คืนสด ฿20, ควรมี ฿635) + ฟอร์มปิดกะ + ประวัติ</td></tr>
+            <tr><td>11</td><td><a href="screenshots/11-shift-history-closed.png">11-shift-history-closed.png</a></td><td>หลังปิดกะ: ประวัติกะ <strong>ปิดแล้ว</strong> นับได้ ฿635.00 ผลต่าง <strong>พอดี</strong> หมายเหตุ “ปิดกะตรงเวลา”</td></tr>
+            <tr><td>12</td><td><a href="screenshots/12-daily-report.png">12-daily-report.png</a></td><td><code>/shop/reports/daily</code>: <strong>รายงานปิดรอบวัน</strong> (3 บิล, gross ฿331, refunds ฿20, net ฿311, net cash ฿135) + แยกประเภท/วิธีจ่าย/กะ</td></tr>
+            <tr><td>13</td><td><a href="screenshots/13-order-collect-split.png">13-order-collect-split.png</a></td><td><code>/shop/orders/[id]</code>: การ์ด <strong>รับชำระเงิน</strong> บิล #3 ค้าง ฿50.00 + ฟอร์มแบ่งจ่าย ฿30 + ฿20</td></tr>
+            <tr><td>14</td><td><a href="screenshots/14-staff-pos.png">14-staff-pos.png</a></td><td><code>/staff/pos</code>: พนักงาน (<code>pos_sell</code> เดี่ยว) ขายสินค้าปลีก; แถบเหลือง “ยังไม่ได้เปิดกะ” และไม่มีปุ่มเปิด/ปิดกะ</td></tr>
+            <tr><td>15</td><td><a href="screenshots/15-staff-order-collect.png">15-staff-order-collect.png</a></td><td><code>/staff/orders/[id]</code>: พนักงานเห็นการ์ด <strong>รับชำระเงิน</strong> ของบิลค้าง (ไม่มีปุ่มคืนเงิน)</td></tr>
+            <tr><td>16</td><td><a href="screenshots/16-staff-shifts-readonly.png">16-staff-shifts-readonly.png</a></td><td><code>/staff/shifts</code>: พนักงานไม่มี <code>pos_shift</code> เห็นข้อความ <strong>อ่านอย่างเดียว</strong> + ประวัติกะ (ไม่มีฟอร์มเปิด/ปิด)</td></tr>
+            <tr><td>17</td><td><a href="screenshots/17-staff-permissions.png">17-staff-permissions.png</a></td><td><code>/shop/staff</code>: เจ้าของร้านกำหนด <strong>สิทธิ์การใช้งาน POS</strong> ของพนักงาน (ขายหน้าร้าน/คืนเงิน/เปิด-ปิดกะ/คุมเครื่องเช่า)</td></tr>
+            <tr><td>18</td><td><a href="screenshots/18-retail-products.png">18-retail-products.png</a></td><td><code>/shop/products</code>: จัดการสินค้าปลีก ราคา ต้นทุน และจำนวนสต็อก</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size:13px;color:var(--muted)">ภาพทั้งหมดถูกแสดงประกอบในหัวข้อที่เกี่ยวข้องด้านบน — ถ่ายจากร้านตัวอย่าง (Demo, slug <code>demo</code>) ด้วยบัญชี <code>owner@demo.easyorder.test</code>, <code>staff@demo.easyorder.test</code> และ <code>admin@easyorder.test</code> · ไฟล์อยู่ในโฟลเดอร์ <code>screenshots/</code></p>
+      <figure>
+        <img src="screenshots/07-pos-mixed-success.png" alt="การ์ดชำระเงินสำเร็จของบิลผสมบิลที่สอง" />
+        <figcaption><strong>ภาพ 07 — หลังชำระบิลผสม:</strong> <strong>ชำระเงินสำเร็จ</strong> บิล #2 · ฿226.00</figcaption>
+      </figure>
+    </section>
+
+    <section id="ops">
+      <h2><span class="num">12</span> ภาคผนวกสำหรับ Admin / Technical Ops</h2>
+      <ul>
+        <li><strong>Actions (server actions):</strong> <a href="../../../src/presentation/actions/pos-actions.ts"><code>src/presentation/actions/pos-actions.ts</code></a> — <code>posCheckoutAction</code>, <code>recordPosPaymentAction</code>, <code>splitPosPaymentAction</code>, <code>refundOrderAction</code>;
+          <a href="../../../src/presentation/actions/shift-actions.ts"><code>src/presentation/actions/shift-actions.ts</code></a> — <code>openShiftAction</code>, <code>closeShiftAction</code>;
+          <code>updateStaffPermissionsAction</code> ใน <code>src/presentation/actions/shop-actions.ts</code>
+          <ul><li>ทุก action ใช้ zod validate, ตรวจสิทธิ์ <code>requireShopPermission(...)</code>, ผ่าน <code>sensitiveActionGuard</code> (ยกเว้น update staff permissions ที่ใช้ <code>requireShopWrite()</code>), เขียน audit และ <code>revalidatePath</code> หน้า POS/ออเดอร์/กะ/รายงานที่เกี่ยวข้อง</li></ul>
+        </li>
+        <li><strong>Use cases:</strong> <code>CheckoutMixedBillUseCase</code> (mixed bill + tender + tab + idempotency + rollback), <code>RecordOrderPaymentUseCase</code>, <code>SplitPaymentUseCase</code>, <code>RefundOrderUseCase</code>, <code>OpenShiftUseCase</code>, <code>CloseShiftUseCase</code>, <code>GetDailyReportUseCase</code>, <code>GetShiftOverviewUseCase</code>, <code>GetProfitReportUseCase</code>, <code>GetInventoryValuationUseCase</code></li>
+        <li><strong>Database / migrations:</strong>
+          <ul>
+            <li><code>drizzle/0039_retail_products_inventory.sql</code> — <code>products</code>, <code>inventory_movements</code>, gates <code>shops.retail_*</code></li>
+            <li><code>drizzle/0040_print_pricing_payment.sql</code> — <code>print_pricing_rules</code>, <code>print_jobs.page_count/price_satang/payment_status/order_id/...</code></li>
+            <li><code>drizzle/0041_rental_ps5.sql</code> — <code>rental_resources</code>, <code>rental_sessions</code>, gates <code>shops.rental_*</code></li>
+            <li><code>drizzle/0042_pos_shifts_payments_refunds.sql</code> — <code>pos_shifts</code>, <code>order_payments</code> (unique <code>idempotency_key</code>), <code>order_refunds</code>, <code>orders.sale_type/shift_id</code>, <code>order_items.line_kind/ref_id/metadata</code>, enum <code>mixed</code></li>
+            <li><strong>Production migration:</strong> ปัจจุบันค้างชุด <code>0036–0050</code> (รวม POS <code>0039–0042</code>) ตาม <a href="../../DEPLOYMENT.md">docs/DEPLOYMENT.md</a> §3.1 — ก่อน <code>db:migrate</code> ให้รัน <code>npm run db:align-migrations</code> dry-run แล้ว <code>-- --apply</code> ตามขั้นตอน</li>
+            <li><strong>แก้ไข journal (found during POS manual):</strong> <code>drizzle/meta/_journal.json</code> เคยมี <code>when</code> ของ <code>0050_credit_id_card</code> ต่ำกว่า <code>0049_lucky_draw</code> ทำให้ Drizzle ข้าม 0050 → แก้ <code>when</code> เป็น <code>1798621200000</code> และรัน <code>npm run db:migrate</code> ผ่านในเครื่องทดสอบแล้ว (คอลัมน์ 0050 ครบ)</li>
+          </ul>
+        </li>
+        <li><strong>Audit actions:</strong> <code>pos_checkout</code>, <code>pos_payment_recorded</code>, <code>pos_refunded</code>, <code>shift_opened</code>, <code>shift_closed</code>, <code>staff_permissions_updated</code> (รวมถึง <code>retail_module_updated</code>, <code>print_module_updated</code>, <code>rental_module_updated</code>) — actor เป็นผู้ใช้จริง (staff/owner/admin impersonate) และมี metadata ที่จำเป็นต่อการตรวจสอบ</li>
+        <li><strong>Rate limit (<code>sensitiveActionGuard</code>):</strong> checkout 300/10 นาที, รับชำระ (record/split) 300/10 นาที ต่อ <code>(shopId, actor)</code>, คืนเงิน 60/ชม., เปิด/ปิดกะ 30/ชม. — ใช้ key <code>pos_checkout:</code>, <code>pos_payment:</code>, <code>pos_refund:</code>, <code>shift_open:</code>, <code>shift_close:</code> + แจ้งเตือนความผิดปกติ</li>
+        <li><strong>Security / tenancy:</strong> ทุก repo query scope <code>shopId</code>; Drizzle repos + secret services มี <code>import "server-only"</code>; ตรวจ <code>requireShopAccess()</code> / <code>requireShopPermission()</code> / <code>requireShopWrite()</code> ที่ route/action; ราคา/ยอด/ส่วนลด/ค่าพิมพ์/ค่าเช่าคำนวณจาก DB; สต็อกตัดในธุรกรรมเดียวกับ order + rollback; idempotency key กัน double-submit (checkout <code>key:0..n</code>, payment idempotency, split prefix)</li>
+        <li><strong>i18n:</strong> namespace <code>pos</code>, <code>shift</code> ใน <code>messages/th.json</code> + อยู่ใน allowlist ของ client (<code>src/i18n/client-namespaces.ts</code> — shop และ staff ใช้ <code>pos</code>, <code>shift</code>); หน้า server ใช้ <code>getTranslations("pos"|"shift")</code></li>
+        <li><strong>UI components:</strong> <code>PosWorkspace</code> + <code>SplitTenderEditor</code> (<code>src/presentation/components/pos/</code>), <code>OrderPosActions</code>, <code>ShiftManager</code> (<code>src/presentation/components/shift/</code>), <code>OrderReceiptView</code> (<code>src/presentation/views/pos/</code>), <code>PosPageView</code> (<code>src/presentation/views/pos/</code>), หน้า <code>/shop/reports/daily</code>, <code>/shop/reports/profit</code>, <code>/shop/products</code>, <code>/shop/staff</code></li>
+        <li><strong>Tests:</strong>
+          <ul>
+            <li><code>src/application/use-cases/pos/pos.integration.test.ts</code> — mixed bill (product+menu+print+rental), split payment (cash 100 + QR 50, overpay rejected), refund partial→full cancels order, shift variance (500+1200−200=1500 counted 1450 → −50), close shift blocked by unpaid bills/active rentals, daily report splits by sale_type/line_kind/method/refunds/cash</li>
+            <li><code>src/presentation/actions/pos-actions.integration.test.ts</code> — staff <code>pos_sell</code> checkout + audit, unauthorized staff rejected, cross-shop item rejected, refund requires <code>pos_refund</code>, shift actions require <code>pos_shift</code>, owner implicit allowed, shift rate limit alert, admin impersonation audit, update staff permissions audited/tenant-scoped</li>
+            <li><code>src/domain/services/retail.test.ts</code>, <code>print-gates.test.ts</code>, <code>rental-gates.test.ts</code>, <code>print-pricing.test.ts</code>, <code>rental-billing.test.ts</code> + integration tests ของ retail/print/rental</li>
+          </ul>
+        </li>
+        <li><strong>Known constraints ในโค้ด (v0.24.0):</strong>
+          <ul>
+            <li><code>PosWorkspace</code> ไม่ส่ง <code>optionChoiceIds</code> → เมนูที่มีกลุ่มตัวเลือก <code>minSelect &gt; 0</code> ชำระผ่าน POS ไม่ได้ (ดู §8.5)</li>
+            <li><code>RefundOrderUseCase</code> ไม่คืนสต็อก/ไม่คืนสถานะงานพิมพ์/ค่าเช่า/ไม่หักแต้ม</li>
+            <li><code>DrizzleOrderRepository.countUnpaidByShift</code> นับบิล <code>tab</code> ที่ยัง <code>unpaid</code> ด้วย → บิล <code>tab</code> ที่เปิดในกะต้อง settle/ยกเลิกก่อนปิดกะ</li>
+            <li><code>OrderPosActions</code> ให้รับชำระแบบเต็มจำนวนหรือ split ที่รวมเท่ายอดค้างเท่านั้น (ไม่มีช่องกรอกบางส่วนอิสระ)</li>
+          </ul>
+        </li>
+        <li><strong>Module gates:</strong> <code>isRetailEffective</code>, <code>isPrintEffective</code>, <code>isRentalEffective</code> = <code>*AllowedByAdmin &amp;&amp; *Enabled</code>; toggle ฝั่งแอดมิน <code>/admin/shops/[shopId]</code>, toggle ร้าน <code>/shop/settings</code></li>
+      </ul>
+      <div class="callout ok">
+        <strong class="title">ฉบับ Markdown สำหรับ repo / ค้นหา</strong>
+        เนื้อหาเดียวกันอยู่ใน <a href="README.md">README.md</a> — และสเปกเชิงเทคนิคเต็มอยู่ใน <a href="../../specs/shop-pos-universe.md">docs/specs/shop-pos-universe.md</a>
+      </div>
+    </section>
+
+    <section id="links">
+      <h2><span class="num">13</span> ลิงก์ที่เกี่ยวข้อง</h2>
+      <ul>
+        <li>สเปกและบันทึกการตัดสินใจ POS: <a href="../../specs/shop-pos-universe.md">docs/specs/shop-pos-universe.md</a></li>
+        <li>คู่มือบัญชีเงินเชื่อลูกค้า (“ลงบัญชี”): <a href="../customer-credit/README.md">docs/manuals/customer-credit/README.md</a></li>
+        <li>คู่มือ Lucky Draw: <a href="../lucky-draw/README.md">docs/manuals/lucky-draw/README.md</a></li>
+        <li>เอกสาร deploy / cron / migration: <a href="../../DEPLOYMENT.md">docs/DEPLOYMENT.md</a></li>
+        <li>บันทึกการเปลี่ยนแปลง: <a href="../../../CHANGELOG.md">CHANGELOG.md</a></li>
+      </ul>
+      <p style="font-size:13px;color:var(--muted)">เอกสารนี้อ้างอิงจาก <code>docs/specs/shop-pos-universe.md</code>, โค้ดจริงใน <code>src/application/use-cases/pos/</code>, <code>src/application/use-cases/shift/</code>, <code>src/presentation/actions/pos-actions.ts</code>, <code>src/presentation/actions/shift-actions.ts</code> และการทดสอบ UI จริงบนร้าน Demo (Easy Order v0.24.0)</p>
+    </section>
+
+    <footer>Easy Order — Shop POS Manual · v0.24.0 · 24 ธันวาคม 2569 · อ้างอิงสเปก <code>docs/specs/shop-pos-universe.md</code></footer>
+  </main>
+</div>
+</body>
+</html>

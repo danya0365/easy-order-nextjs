@@ -5,6 +5,21 @@
 
 ## [Unreleased]
 
+### Added
+- **คู่มือใช้งานระบบ POS ร้านค้า (Shop POS) สำหรับ Admin / เจ้าของร้าน / พนักงาน** — `docs/manuals/pos/`
+  (`README.md` + ฉบับ HTML `index.html` พร้อมภาพหน้าจอจริง 18 ภาพ): ภาพรวม/ขอบเขต v0.24.0,
+  บทบาทและสิทธิ์ (`pos_sell` / `pos_refund` / `pos_shift` / `rental_manage` + impersonate),
+  เปิดโมดูล + เปิดกะแคชเชียร์, POS ขายรวม (สินค้าปลีก/เมนู/พิมพ์/ค่าเช่า), ส่วนลด/ข้อมูลลูกค้า,
+  วิธีจ่ายเงินสด/PromptPay QR/ลงบัญชี/แบ่งจ่าย, ใบเสร็จและมุมมองผลลัพธ์, รับชำระบิลค้างและคืนเงิน,
+  กะ/ผลต่าง/เงื่อนไขปิดกะ, รายงานปิดรอบวัน (Z-report), สิทธิ์พนักงาน, สูตร/ข้อจำกัด,
+  troubleshooting, SOP พนักงาน และภาคผนวก Ops
+
+### Fixed
+- **Drizzle journal: `0050_credit_id_card` ถูกข้ามตอน migrate** — `drizzle/meta/_journal.json`
+  กำหนด `when` ของ 0050 ไว้ก่อน `0049_lucky_draw` (future-dated) ทำให้ Drizzle มองข้าม migration
+  0050; แก้ `when` เป็น `1798621200000` (เรียงหลัง 0049) และยืนยัน `npm run db:migrate`
+  ผ่านบนฐานข้อมูลทดสอบ (คอลัมน์เอกสารลูกหนี้/PDPA ครบ)
+
 ## [0.24.0] - 2026-12-23
 
 ### Added
