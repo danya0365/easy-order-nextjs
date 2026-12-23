@@ -5,6 +5,29 @@
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-23
+
+### Added
+- **โหมดจอคิวออเดอร์สด (KDS)** — `/shop/orders/kds` (เจ้าของ/แอดมิน) และ `/staff/orders/kds`
+  (พนักงานที่มี `pos_sell`) ใน route group ใหม่ `app/(kds-focus)` ใช้ `FocusShell` พร้อม back link
+  ไปหน้าเดิม; แสดงสรุปจำนวน **รอรับ / กำลังทำ / พร้อมเสิร์ฟ**, การ์ดออเดอร์ refresh อัตโนมัติทุก 15 วิ,
+  ปุ่มเลื่อนสถานะ `pending → preparing → ready → completed`, ยืนยันรับเงิน, ยกเลิก;
+  ไม่มีประวัติ/ปุ่มจัดการไรเดอร์/ลิงก์หน้าลูกค้า (เหมาะกับแท็บเล็ตประจำครัว/เคาน์เตอร์)
+- **ปุ่ม "โหมดจอคิว"** บนหน้า `/shop/orders` (ทุกเจ้าของ/แอดมิน) และ `/staff/orders`
+  (เฉพาะพนักงานที่มี `pos_sell`)
+- **โหมดพิมพ์ station** — `/shop/print` ย้ายเข้า route group ใหม่ `app/(print-focus)`
+  ซ่อน chrome หลัก (ใช้ `FocusShell` back ไป `/shop` + ปุ่มตั้งราคาพิมพ์บน top bar) เหลือคิวงานพิมพ์
+  + ฟอร์ม walk-in; `/shop/print/settings` ยังอยู่ใน shell ร้าน
+- `OrderQueue` มีโหมด `kds`: summary counts, การ์ดปุ่มขนาดใหญ่, ซ่อน history และจัดการไรเดอร์
+
+### Changed
+- `advanceOrderStatusAction` และ `confirmOrderPaymentAction` เปลี่ยนจาก `requireShopWrite()`
+  เป็น `requireShopPermission("pos_sell")` — พนักงานขายเลื่อนสถานะ/ยืนยันรับเงินในคิวได้
+  (เจ้าของ/แอดมิน impersonate ใช้ได้เหมือนเดิม) + เพิ่ม rate-limit guard ผ่าน
+  `sensitiveActionGuard` และ audit ยังบันทึก actor จริง (staff/เจ้าของ/แอดมิน)
+- เพิ่ม integration test: staff `pos_sell` เลื่อนสถานะ/ยืนยันรับเงิน + audit, staff ไม่มีสิทธิ์ถูกปฏิเสธ,
+  เจ้าของยังใช้ได้; เพิ่ม route group `kdsFocus`/`printFocus` ใน client namespace mapping
+
 ## [0.21.0] - 2026-12-23
 
 ### Added

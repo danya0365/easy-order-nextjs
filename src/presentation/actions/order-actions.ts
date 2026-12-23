@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
 
 import { container } from "@/src/infrastructure/di/container";
 import {
   requireShopWrite,
+  requireShopPermission,
   operatorContext,
 } from "@/src/infrastructure/auth/session";
 import { requireKioskShop } from "@/src/infrastructure/auth/kiosk";
@@ -46,6 +48,12 @@ const ONLINE_ORDER_RATE_WINDOW_MS = 5 * 60_000;
 // Self-service "I paid" confirmations from a kiosk device — bounded per device+IP.
 const SELF_PAY_RATE_LIMIT = 60;
 const SELF_PAY_RATE_WINDOW_MS = 5 * 60_000;
+// Counter staff/owner moving orders along the queue or confirming payment —
+// generous hourly-ish cap per operator (same scale as POS payments).
+const ORDER_STATUS_RATE_LIMIT = 300;
+const ORDER_STATUS_RATE_WINDOW_MS = 10 * 60_000;
+const ORDER_PAYMENT_RATE_LIMIT = 300;
+const ORDER_PAYMENT_RATE_WINDOW_MS = 10 * 60_000;
 
 export interface PlaceOrderResult {
   ok?: true;
@@ -518,7 +526,23 @@ export async function advanceOrderStatusAction(
   reason?: string,
 ): Promise<{ error?: string }> {
   try {
-    const { actor, shopId } = await requireShopWrite();
+    // Owner/admin, or counter staff with `pos_sell` (KDS / queue screen).
+    const { actor, shopId } = await requireShopPermission("pos_sell");
+    const ip = await getClientIp();
+    const guard = await container.sensitiveActionGuard.check({
+      key: `order_status:${shopId}:${actor.id}`,
+      limit: ORDER_STATUS_RATE_LIMIT,
+      windowMs: ORDER_STATUS_RATE_WINDOW_MS,
+      shopId,
+      actorUserId: actor.id,
+      ip,
+      alertTitle: "⚠️ มีการเปลี่ยนสถานะออเดอร์ถี่ผิดปกติ",
+      alertBody: `บัญชีหนึ่งเปลี่ยนสถานะออเดอร์เกิน ${ORDER_STATUS_RATE_LIMIT} ครั้งใน 10 นาที`,
+    });
+    if (!guard.allowed) {
+      const t = await getTranslations("pos");
+      return { error: t("errors.rate_limited") };
+    }
     const why = typeof reason === "string" ? reason.trim().slice(0, 200) : "";
     await new AdvanceOrderStatusUseCase(
       container.orderRepository,
@@ -531,7 +555,7 @@ export async function advanceOrderStatusAction(
       targetType: "order",
       targetId: orderId,
       shopId,
-      ip: await getClientIp(),
+      ip,
       metadata: to === "cancelled" ? { to, reason: why || null } : { to },
     });
     revalidatePath("/shop/orders");
@@ -548,7 +572,23 @@ export async function confirmOrderPaymentAction(
   orderId: string,
 ): Promise<{ error?: string }> {
   try {
-    const { actor, shopId } = await requireShopWrite();
+    // Owner/admin, or counter staff with `pos_sell` (KDS / queue screen).
+    const { actor, shopId } = await requireShopPermission("pos_sell");
+    const ip = await getClientIp();
+    const guard = await container.sensitiveActionGuard.check({
+      key: `order_payment:${shopId}:${actor.id}`,
+      limit: ORDER_PAYMENT_RATE_LIMIT,
+      windowMs: ORDER_PAYMENT_RATE_WINDOW_MS,
+      shopId,
+      actorUserId: actor.id,
+      ip,
+      alertTitle: "⚠️ มีการยืนยันรับเงินถี่ผิดปกติ",
+      alertBody: `บัญชีหนึ่งยืนยันรับเงินเกิน ${ORDER_PAYMENT_RATE_LIMIT} ครั้งใน 10 นาที`,
+    });
+    if (!guard.allowed) {
+      const t = await getTranslations("pos");
+      return { error: t("errors.rate_limited") };
+    }
     await new ConfirmOrderPaymentUseCase(
       container.orderRepository,
       new EarnPointsFromOrderUseCase(
@@ -568,7 +608,7 @@ export async function confirmOrderPaymentAction(
       targetType: "order",
       targetId: orderId,
       shopId,
-      ip: await getClientIp(),
+      ip,
     });
     revalidatePath("/shop/orders");
     revalidatePath("/staff");

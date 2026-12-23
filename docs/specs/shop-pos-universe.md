@@ -396,6 +396,17 @@ namespace ใหม่: `retail`, `rental`, `pos`, `shift` (เพิ่มใ�
       เริ่ม/ขยาย/ยกเลิก/เก็บเงิน, timer สด, สรุปว่าง/ใช้งาน/เกินเวลา/รอชำระ, เปิดจอค้าง + refresh อัตโนมัติ,
       แสดงคิวจองวันนี้พร้อมเช็คอินเริ่มเซสชันผูกกับการจอง, พนักงานกด "ไม่มา / ปล่อยเครื่อง" ได้
       และมีการ์ดเครื่องเตือนคิวจองถึงเวลา/ใกล้ถึงเวลา
+- [x] จอคิวออเดอร์สด (KDS) — `/shop/orders/kds` (เจ้าของ/แอดมิน) และ `/staff/orders/kds`
+      (พนักงานที่มี `pos_sell`) ใน `app/(kds-focus)` ใช้ `FocusShell` (back ไป `/shop/orders`
+      หรือ `/staff/orders`), สรุปจำนวนรอรับ/กำลังทำ/พร้อมเสิร์ฟ, การ์ด `OrderQueue` โหมด KDS
+      (refresh 15 วิ, ปุ่มเลื่อนสถานะ + ยืนยันรับเงิน + ยกเลิก, ไม่มี history/ปุ่มจัดการไรเดอร์)
+      และปุ่ม "โหมดจอคิว" บนหน้า `/shop/orders` / `/staff/orders`
+- [x] โหมดพิมพ์ station — `/shop/print` ย้ายเข้า `app/(print-focus)` ใช้ `FocusShell`
+      (back ไป `/shop`, ปุ่มตั้งราคาพิมพ์ใน top bar), เหลือคิวงานพิมพ์ + ฟอร์ม walk-in;
+      `/shop/print/settings` ยังอยู่ใน shell ร้าน
+- [x] action คิวออเดอร์เปิดให้พนักงาน `pos_sell` — `advanceOrderStatusAction` และ
+      `confirmOrderPaymentAction` เปลี่ยนเป็น `requireShopPermission("pos_sell")` +
+      rate-limit guard ผ่าน `sensitiveActionGuard` (audit เป็น actor จริง)
 - [ ] kiosk ขายสินค้าปลีก (ตู้เย็น self-pickup) — ต้องคิดเรื่อง trust/สต็อกก่อน
 - [ ] barcode scanner + เครื่องพิมพ์ใบเสร็จ ESC/POS
 - [x] สิทธิ์พนักงานรายโมดูล (ขาย/คืนเงิน/ปิดกะ/คุมเครื่องเช่า)

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { ClipboardList } from "lucide-react";
+import { ClipboardList, Monitor } from "lucide-react";
 
+import { hasStaffPermission } from "@/src/domain/types/permissions";
 import { requireStaffPagePermission } from "@/src/infrastructure/auth/session";
 import { container } from "@/src/infrastructure/di/container";
 import { satangToBaht } from "@/src/presentation/lib/money";
@@ -25,11 +26,12 @@ function cap(s: string): string {
 
 /** Staff order lookup: recent bills to collect payment on or refund. */
 export default async function StaffOrdersPage() {
-  const { shopId } = await requireStaffPagePermission(
+  const { user, shopId } = await requireStaffPagePermission(
     "pos_sell",
     "pos_refund",
     "pos_shift",
   );
+  const canKds = hasStaffPermission(user, "pos_sell");
   const [tPos, tOrder] = await Promise.all([
     getTranslations("pos"),
     getTranslations("order"),
@@ -44,13 +46,24 @@ export default async function StaffOrdersPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-xl font-bold text-foreground">
-          {tPos("staffOrdersTitle")}
-        </h1>
-        <p className="mt-0.5 text-sm text-muted">
-          {tPos("staffOrdersSubtitle")}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-foreground">
+            {tPos("staffOrdersTitle")}
+          </h1>
+          <p className="mt-0.5 text-sm text-muted">
+            {tPos("staffOrdersSubtitle")}
+          </p>
+        </div>
+        {canKds && (
+          <Link
+            href="/staff/orders/kds"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm font-medium text-foreground transition hover:bg-muted-surface"
+          >
+            <Monitor className="size-4" />
+            {tOrder("kdsEnter")}
+          </Link>
+        )}
       </div>
 
       <Card>

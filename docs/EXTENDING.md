@@ -81,7 +81,8 @@ Some routes are a single job-to-be-done (customer booking `/s/[slug]/rental`, st
 at `/staff`) and should NOT inherit the main app chrome — no app header, role email/logout,
 notifications, theme switcher, storefront header, or bottom tab bars:
 - Put the route in its own **route group** (`app/(shop-customer-focus)/…`, `app/(staff-focus)/…`,
-  `app/(rental-focus)/…`) so the full URL stays the same but the parent layout is not inherited.
+  `app/(rental-focus)/…`, `app/(kds-focus)/…`, `app/(print-focus)/…`) so the full URL stays the
+  same but the parent layout is not inherited.
 - Render [`FocusShell`](../src/presentation/components/layout/FocusShell.tsx): a slim top bar with
   an explicit **back link** (a real parent URL — never `router.back()`, deep links must not trap),
   page title/subtitle, optional essential actions, and the task content.
@@ -90,6 +91,13 @@ notifications, theme switcher, storefront header, or bottom tab bars:
 - The PS5 rental attendant board (`/rental/attendant`, shared by the owner and staff with
   `rental_manage`) is another focus route: `requireRentalManageAccess()` + `isRentalEffective()`
   + billing state gate in `app/(rental-focus)/layout.tsx`.
+- Live order queue display (KDS) — `/shop/orders/kds` (owner/admin, back to `/shop/orders`) and
+  `/staff/orders/kds` (staff with `pos_sell`, back to `/staff/orders`) live in `app/(kds-focus)`;
+  both render `OrderQueue` in `kds` mode (summary counts, larger actions, no history) and reuse
+  `advanceOrderStatusAction` / `confirmOrderPaymentAction` (now `requireShopPermission("pos_sell")`).
+- Print station — `/shop/print` lives in `app/(print-focus)` (back to `/shop`, settings link in the
+  top bar) so the queue + walk-in form run without shop chrome; `/shop/print/settings` stays in
+  the main shop shell.
 - Use it only for single-purpose flows; multi-view modules still use the Module shell below.
 
 ## UI / theming / brand

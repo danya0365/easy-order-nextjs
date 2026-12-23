@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { migrateTestDb, seedShop } from "@/src/test/helpers";
 import { ensurePathAliases } from "@/src/test/ensure-path-aliases";
 import { container } from "@/src/infrastructure/di/container";
+import { AUDIT_ACTIONS } from "@/src/application/services/AuditLogger";
+import type { StaffPermission } from "@/src/domain/types/permissions";
 
 // --- Mock the Next request-context modules the order actions import. ---------
 let sessionToken: string | null = null; // es_session (operator / POS)
@@ -74,6 +76,39 @@ async function menuItem(shopId: string, priceSatang = 6000) {
     name: "อเมริกาโน่",
     priceSatang,
   });
+}
+
+async function seedStaff(
+  shopId: string,
+  email: string,
+  permissions: StaffPermission[],
+): Promise<{ id: string }> {
+  const branch = (await container.branchRepository.listByShop(shopId))[0];
+  return container.userRepository.create({
+    email,
+    passwordHash: "x",
+    role: "branch_staff",
+    shopId,
+    branchId: branch.id,
+    permissions,
+  });
+}
+
+async function auditItems(shopId: string) {
+  return (await container.auditLogRepository.pageByShop(shopId, { limit: 100 }))
+    .items;
+}
+
+/** Seed a pending cash order on behalf of the owner (returns its id). */
+async function seedPendingOrder(shopId: string, ownerId: string, priceSatang = 5000) {
+  const item = await menuItem(shopId, priceSatang);
+  await loginAs(ownerId);
+  const placed = await actions.placeOrderForCustomerAction({
+    cart: [{ menuItemId: item.id, quantity: 1 }],
+    paymentMethod: "cash",
+  });
+  assert.ok(placed.ok && placed.orderId, placed.error);
+  return placed.orderId!;
 }
 
 /** Simulate this device having scanned the shop's order QR (claim cookie). */
@@ -258,4 +293,75 @@ test("placeOnlineOrderAction: cookie minted for ANOTHER shop → rejected", asyn
   });
   assert.ok(res.error, "cross-shop order-access cookie must be rejected");
   assert.equal((await container.orderRepository.listActiveByShop(a.shop.id)).length, 0);
+});
+
+test("advanceOrderStatusAction: branch_staff with pos_sell advances the queue (audited as staff)", async () => {
+  const { shop, ownerId } = await seedShop("ord-act-kds-advance");
+  const orderId = await seedPendingOrder(shop.id, ownerId);
+  const staff = await seedStaff(shop.id, "kitchen@staff.test", ["pos_sell"]);
+  await loginAs(staff.id);
+
+  const res = await actions.advanceOrderStatusAction(orderId, "preparing");
+  assert.equal(res.error, undefined, res.error);
+
+  const order = await container.orderRepository.findById(shop.id, orderId);
+  assert.equal(order?.status, "preparing");
+
+  const audit = await auditItems(shop.id);
+  const row = audit.find((a) => a.action === AUDIT_ACTIONS.orderStatusChanged);
+  assert.equal(row?.actorUserId, staff.id);
+  assert.equal(row?.actorRole, "branch_staff");
+});
+
+test("confirmOrderPaymentAction: branch_staff with pos_sell confirms payment (audited as staff)", async () => {
+  const { shop, ownerId } = await seedShop("ord-act-kds-pay");
+  const orderId = await seedPendingOrder(shop.id, ownerId);
+  const staff = await seedStaff(shop.id, "cashier@staff.test", ["pos_sell"]);
+  await loginAs(staff.id);
+
+  const res = await actions.confirmOrderPaymentAction(orderId);
+  assert.equal(res.error, undefined, res.error);
+
+  const order = await container.orderRepository.findById(shop.id, orderId);
+  assert.equal(order?.paymentStatus, "paid");
+
+  const audit = await auditItems(shop.id);
+  const row = audit.find(
+    (a) => a.action === AUDIT_ACTIONS.orderPaymentConfirmed,
+  );
+  assert.equal(row?.actorUserId, staff.id);
+  assert.equal(row?.actorRole, "branch_staff");
+});
+
+test("KDS order actions: branch_staff without pos_sell is rejected", async () => {
+  const { shop, ownerId } = await seedShop("ord-act-kds-noperm");
+  const orderId = await seedPendingOrder(shop.id, ownerId);
+  const staff = await seedStaff(shop.id, "refundonly@staff.test", [
+    "pos_refund",
+  ]);
+  await loginAs(staff.id);
+
+  const advance = await actions.advanceOrderStatusAction(orderId, "preparing");
+  assert.ok(advance.error, "advance must be rejected");
+  const pay = await actions.confirmOrderPaymentAction(orderId);
+  assert.ok(pay.error, "payment confirmation must be rejected");
+
+  const order = await container.orderRepository.findById(shop.id, orderId);
+  assert.equal(order?.status, "pending");
+  assert.equal(order?.paymentStatus, "unpaid");
+});
+
+test("KDS order actions: shop_owner can still advance and confirm payment", async () => {
+  const { shop, ownerId } = await seedShop("ord-act-kds-owner");
+  const orderId = await seedPendingOrder(shop.id, ownerId);
+  await loginAs(ownerId);
+
+  const advance = await actions.advanceOrderStatusAction(orderId, "preparing");
+  assert.equal(advance.error, undefined, advance.error);
+  const pay = await actions.confirmOrderPaymentAction(orderId);
+  assert.equal(pay.error, undefined, pay.error);
+
+  const order = await container.orderRepository.findById(shop.id, orderId);
+  assert.equal(order?.status, "preparing");
+  assert.equal(order?.paymentStatus, "paid");
 });

@@ -42,6 +42,7 @@ import {
 } from "@/src/presentation/components/rider/RiderContact";
 import { RiderAvatar } from "@/src/presentation/components/rider/RiderAvatar";
 import { satangToBaht } from "@/src/presentation/lib/money";
+import { cn } from "@/src/presentation/components/ui/cn";
 import { Card } from "@/src/presentation/components/ui/Card";
 import { Button } from "@/src/presentation/components/ui/Button";
 import { Badge } from "@/src/presentation/components/ui/Badge";
@@ -94,11 +95,14 @@ export function OrderQueue({
   historyInitial,
   historyCursor,
   riders = [],
+  kds = false,
 }: {
   activeOrders: QueueOrder[];
   historyInitial: QueueOrder[];
   historyCursor: string | null;
   riders?: RiderOption[];
+  /** Focus-mode live queue display: summary counts, larger actions, no history. */
+  kds?: boolean;
 }) {
   const t = useTranslations("order");
   const router = useRouter();
@@ -114,6 +118,25 @@ export function OrderQueue({
 
   return (
     <div className="flex flex-col gap-4">
+      {kds && (
+        <div className="grid grid-cols-3 gap-2">
+          <KdsStat
+            label={t("statusPending")}
+            value={byStatus("pending").length}
+            valueClassName="text-warning"
+          />
+          <KdsStat
+            label={t("statusPreparing")}
+            value={byStatus("preparing").length}
+            valueClassName="text-brand-700"
+          />
+          <KdsStat
+            label={t("statusReady")}
+            value={byStatus("ready").length}
+            valueClassName="text-success"
+          />
+        </div>
+      )}
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-muted">{t("autoRefreshHint")}</p>
         <Button variant="outline" size="sm" onClick={() => router.refresh()}>
@@ -137,17 +160,48 @@ export function OrderQueue({
                 {t(`status${cap(status)}` as StatusKey)} ({orders.length})
               </h2>
               {orders.map((order) => (
-                <OrderCard key={order.id} order={order} riders={riders} />
+                <OrderCard
+                  key={order.id}
+                  order={order}
+                  riders={riders}
+                  kds={kds}
+                />
               ))}
             </section>
           );
         })
       )}
 
-      <HistorySection
-        initialItems={historyInitial}
-        initialCursor={historyCursor}
-      />
+      {!kds && (
+        <HistorySection
+          initialItems={historyInitial}
+          initialCursor={historyCursor}
+        />
+      )}
+    </div>
+  );
+}
+
+function KdsStat({
+  label,
+  value,
+  valueClassName,
+}: {
+  label: string;
+  value: number;
+  valueClassName?: string;
+}) {
+  return (
+    <div className="rounded-2xl bg-card px-3 py-2.5 ring-1 ring-border">
+      <p className="text-xs text-muted">{label}</p>
+      <p
+        className={cn(
+          "text-2xl font-bold tabular-nums text-foreground",
+          valueClassName,
+        )}
+      >
+        {value}
+      </p>
     </div>
   );
 }
@@ -166,9 +220,11 @@ function cap(s: string): string {
 export function OrderCard({
   order,
   riders = [],
+  kds = false,
 }: {
   order: QueueOrder;
   riders?: RiderOption[];
+  kds?: boolean;
 }) {
   const t = useTranslations("order");
   const tr = useTranslations("rider");
@@ -290,13 +346,20 @@ export function OrderCard({
       )}
 
       {customerNote && order.customerId && (
-        <Link
-          href={`/shop/customers/${order.customerId}`}
-          className="mt-2 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
-        >
-          <StickyNote className="mt-0.5 size-4 shrink-0" />
-          <span className="min-w-0 break-words">{customerNote}</span>
-        </Link>
+        kds ? (
+          <p className="mt-2 flex items-start gap-2 rounded-lg bg-warning-surface px-3 py-2 text-sm text-foreground">
+            <StickyNote className="mt-0.5 size-4 shrink-0 text-warning" />
+            <span className="min-w-0 break-words">{customerNote}</span>
+          </p>
+        ) : (
+          <Link
+            href={`/shop/customers/${order.customerId}`}
+            className="mt-2 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+          >
+            <StickyNote className="mt-0.5 size-4 shrink-0" />
+            <span className="min-w-0 break-words">{customerNote}</span>
+          </Link>
+        )
       )}
 
       {order.deliveryAddress && (
@@ -331,7 +394,20 @@ export function OrderCard({
             {order.deliveryStatus ? tr(DELIVERY_KEY[order.deliveryStatus]) : tr("deliveryNone")}
             {order.codCollected && <Badge tone="success">{tr("codCollected")}</Badge>}
           </span>
-          {(order.deliveryStatus === null || order.deliveryStatus === "assigned") ? (
+          {kds ? (
+            (() => {
+              const r = riders.find((x) => x.id === order.riderId);
+              return r ? (
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="flex items-center gap-2 font-medium text-foreground">
+                    <RiderAvatar rider={r} size={28} />
+                    {r.name}
+                  </span>
+                  <RiderContactButtons rider={r} />
+                </div>
+              ) : null;
+            })()
+          ) : (order.deliveryStatus === null || order.deliveryStatus === "assigned") ? (
             riders.length === 0 ? (
               <Link href="/shop/riders" className="text-xs text-brand-700 underline">
                 {tr("addRiderLink")}
@@ -391,15 +467,27 @@ export function OrderCard({
         {t("total", { amount: satangToBaht(order.totalSatang) })}
       </p>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div
+        className={cn(
+          "mt-3 flex flex-wrap items-center gap-2",
+          kds && "mt-4",
+        )}
+      >
         {next && (
-          <Button onClick={() => advance(next)} disabled={pending}>
+          <Button
+            size={kds ? "lg" : "md"}
+            className={kds ? "flex-1" : undefined}
+            onClick={() => advance(next)}
+            disabled={pending}
+          >
             {t(NEXT_LABEL_KEY[order.status])}
           </Button>
         )}
         {!paid && order.paymentMethod !== "tab" && (
           <Button
             variant="outline"
+            size={kds ? "lg" : "md"}
+            className={kds ? "flex-1" : undefined}
             onClick={confirmPayment}
             disabled={pending}
           >
@@ -407,7 +495,12 @@ export function OrderCard({
           </Button>
         )}
         {order.status !== "completed" && order.status !== "cancelled" && (
-          <Button variant="ghost" onClick={cancel} disabled={pending}>
+          <Button
+            variant="ghost"
+            size={kds ? "sm" : "md"}
+            onClick={cancel}
+            disabled={pending}
+          >
             {t("cancel")}
           </Button>
         )}
