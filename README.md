@@ -55,8 +55,9 @@ Deliberate (approved) deviations from the base init SKILL: **Turso instead of Su
 | [docs/FORKING.md](docs/FORKING.md) | Step-by-step clone runbook (this app was made with it) |
 | [docs/TESTING.md](docs/TESTING.md) | Test runner, in-memory DB, helpers, e2e |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Vercel / Turso / R2 / LINE setup + env + cron |
-| [docs/specs/customer-credit-tab.md](docs/specs/customer-credit-tab.md) | Spec + progress: บัญชีเงินเชื่อลูกค้า ("ลงบัญชี") |
+| [docs/specs/customer-credit-tab.md](docs/specs/customer-credit-tab.md) | Spec + progress: บัญชีเงินเชื่อลูกค้า ("ลงบัญชี") — คู่มือใช้งานที่ [docs/manuals/customer-credit/README.md](docs/manuals/customer-credit/README.md) |
 | [docs/manuals/lucky-draw/README.md](docs/manuals/lucky-draw/README.md) | คู่มือใช้งาน Lucky Draw สำหรับ Admin/เจ้าของร้าน/พนักงาน (+ [ฉบับ HTML พร้อมภาพ](docs/manuals/lucky-draw/index.html)) |
+| [docs/manuals/customer-credit/README.md](docs/manuals/customer-credit/README.md) | คู่มือใช้งานบัญชีเงินเชื่อลูกค้า ("ลงบัญชี") สำหรับ Admin/เจ้าของร้าน/พนักงาน (+ [ฉบับ HTML พร้อมภาพ](docs/manuals/customer-credit/index.html)) |
 | [VERSIONING.md](VERSIONING.md) | SemVer + release flow |
 
 ## Getting started

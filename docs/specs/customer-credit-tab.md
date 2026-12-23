@@ -2,6 +2,8 @@
 
 > สถานะ: **P1 + P2 เสร็จ** · เจ้าของงาน: agent session 2026-12-14 · เอกสารนี้คือ source of truth
 > ของฟีเจอร์ — อัปเดต checkbox ทุกครั้งที่ทำขั้นนั้นเสร็จ (ใช้ดู progress)
+> คู่มือใช้งานสำหรับ Admin / เจ้าของร้าน / พนักงาน: [`docs/manuals/customer-credit/README.md`](../manuals/customer-credit/README.md)
+> (+ [ฉบับ HTML พร้อมภาพหน้าจอ](../manuals/customer-credit/index.html))
 
 ## โจทย์
 
