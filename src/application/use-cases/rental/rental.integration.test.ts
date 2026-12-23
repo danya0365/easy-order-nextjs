@@ -1,7 +1,12 @@
 import { before, test } from "node:test";
 import assert from "node:assert/strict";
 
-import { migrateTestDb, seedShop } from "@/src/test/helpers";
+import {
+  createMemoryStorage,
+  migrateTestDb,
+  seedShop,
+  TEST_PNG_BYTES,
+} from "@/src/test/helpers";
 import { container } from "@/src/infrastructure/di/container";
 import { UpdateRentalModuleSettingsUseCase } from "./UpdateRentalModuleSettingsUseCase";
 import { CreateRentalResourceUseCase } from "./CreateRentalResourceUseCase";
@@ -486,12 +491,15 @@ test("settle tab charges the customer credit ledger and leaves an open bill", as
   await new OpenCreditAccountUseCase(
     container.customerRepository,
     container.customerCreditRepository,
+    createMemoryStorage(),
   ).execute({
     shopId: shop.id,
     customerId: customer.id,
     creditLimitSatang: 100_000,
     dueDays: 7,
     openedBy: ownerId,
+    idCard: { contentType: "image/png", bytes: TEST_PNG_BYTES },
+    idCardConsent: true,
   });
 
   const r = await createResource(shop.id);

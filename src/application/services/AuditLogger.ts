@@ -80,6 +80,8 @@ export const AUDIT_ACTIONS = {
   creditPaymentReceived: "credit_payment_received",
   creditPaymentVoided: "credit_payment_voided",
   creditBillWrittenOff: "credit_bill_written_off",
+  creditIdCardUploaded: "credit_id_card_uploaded",
+  creditIdCardRemoved: "credit_id_card_removed",
   tabsExported: "tabs_exported",
   printModuleUpdated: "print_module_updated",
   printJobStatusChanged: "print_job_status_changed",

@@ -34,6 +34,20 @@ export const customerCreditAccounts = sqliteTable(
     autoIncreaseEnabled: integer({ mode: "boolean" }).notNull().default(false),
     /** Consecutive bills fully settled before/at their due instant. */
     onTimeStreak: integer().notNull().default(0),
+    /**
+     * Private storage key for the debtor's ID-card photo (PDPA-restricted:
+     * served only through the owner/admin-gated route, never public).
+     * Null on accounts created before the requirement or after removal.
+     */
+    idCardPhotoKey: text(),
+    idCardPhotoUploadedAt: text(),
+    idCardPhotoUploadedBy: text().references(() => users.id, {
+      onDelete: "set null",
+    }),
+    /** When the shop recorded the debtor's notice/consent for this photo. */
+    idCardConsentAt: text(),
+    /** Version of the PDPA notice/consent text the debtor agreed to. */
+    idCardConsentVersion: text(),
     note: text(),
     openedBy: text().references(() => users.id, { onDelete: "set null" }),
     openedAt: text().notNull().$defaultFn(() => new Date().toISOString()),

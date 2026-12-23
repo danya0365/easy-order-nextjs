@@ -2,7 +2,12 @@ import { before, test } from "node:test";
 import assert from "node:assert/strict";
 import { eq } from "drizzle-orm";
 
-import { migrateTestDb, seedShop } from "@/src/test/helpers";
+import {
+  createMemoryStorage,
+  migrateTestDb,
+  seedShop,
+  TEST_PNG_BYTES,
+} from "@/src/test/helpers";
 import { db, schema } from "@/src/infrastructure/db/client";
 import { container } from "@/src/infrastructure/di/container";
 import { CreateMenuCategoryUseCase } from "@/src/application/use-cases/menu/CreateMenuCategoryUseCase";
@@ -87,12 +92,18 @@ async function setup(slug: string, priceSatang = 12000, limitSatang = 50000) {
     "0812345678",
     "สมชาย",
   );
-  await new OpenCreditAccountUseCase(customers(), credit()).execute({
+  await new OpenCreditAccountUseCase(
+    customers(),
+    credit(),
+    createMemoryStorage(),
+  ).execute({
     shopId: shop.id,
     customerId: customer.id,
     creditLimitSatang: limitSatang,
     dueDays: 7,
     openedBy: ownerId,
+    idCard: { contentType: "image/png", bytes: TEST_PNG_BYTES },
+    idCardConsent: true,
   });
   return { shop, ownerId, customer, item };
 }
@@ -439,5 +450,21 @@ test("another shop cannot read or settle the account", async () => {
       performedBy: b.ownerId,
     }),
     /ไม่พบบัญชีเงินเชื่อ/,
+  );
+});
+
+test("tab order is denied when the account lacks ID-card photo/consent", async () => {
+  const { shop, ownerId, customer, item } = await setup("tab-missing-idcard");
+  await credit().updateAccount(shop.id, customer.id, {
+    idCardPhotoKey: null,
+    idCardPhotoUploadedAt: null,
+    idCardPhotoUploadedBy: null,
+    idCardConsentAt: null,
+    idCardConsentVersion: null,
+  });
+
+  await assert.rejects(
+    () => placeOrder(shop.id, item.id, customer.phone, ownerId),
+    /รูปบัตรประชาชน/,
   );
 });

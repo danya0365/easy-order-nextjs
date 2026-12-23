@@ -554,6 +554,11 @@ describe("print pricing + payment", () => {
       creditLimitSatang: 100_000,
       dueDays: 7,
       openedBy: null,
+      idCardPhotoKey: `credit-ids/${shop.id}/${customer.id}-test.png`,
+      idCardPhotoUploadedAt: "2026-12-23T00:00:00.000Z",
+      idCardPhotoUploadedBy: null,
+      idCardConsentAt: "2026-12-23T00:00:00.000Z",
+      idCardConsentVersion: "2026-12-23",
     });
     const pdf = await uploadFile(
       shop.slug,

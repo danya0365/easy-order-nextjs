@@ -41,11 +41,13 @@ async function runOrphanedFiles(): Promise<{
   // the cleanup scans, so their keys must be supplied as referenced — otherwise
   // every such photo would be treated as orphaned and deleted after the grace
   // window.
-  const [menuImageKeys, shopImageKeys, printFileKeys] = await Promise.all([
-    container.menuItemRepository.allImageKeys(),
-    container.shopImageRepository.allStorageKeys(),
-    container.printFileRepository.listAllStorageKeys(),
-  ]);
+  const [menuImageKeys, shopImageKeys, printFileKeys, creditIdCardKeys] =
+    await Promise.all([
+      container.menuItemRepository.allImageKeys(),
+      container.shopImageRepository.allStorageKeys(),
+      container.printFileRepository.listAllStorageKeys(),
+      container.customerCreditRepository.allIdCardPhotoKeys(),
+    ]);
   return new CleanOrphanedFilesUseCase(
     container.paymentRepository,
     container.slipStorage,
@@ -54,6 +56,7 @@ async function runOrphanedFiles(): Promise<{
       ...menuImageKeys,
       ...shopImageKeys,
       ...printFileKeys,
+      ...creditIdCardKeys,
     ],
   });
 }

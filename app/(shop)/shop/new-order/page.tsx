@@ -4,6 +4,7 @@ import { GetKioskMenuUseCase } from "@/src/application/use-cases/menu/GetKioskMe
 import { StaffOrderEntry } from "@/src/presentation/components/order/StaffOrderEntry";
 import { isRetailEffective } from "@/src/domain/services/retail";
 import { ListSellableProductsUseCase } from "@/src/application/use-cases/retail/ListRetailUseCases";
+import { hasCreditIdCard } from "@/src/domain/services/credit-tab";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,7 @@ export default async function NewOrderPage() {
   const tabEligibleCustomerIds: string[] = [];
   for (const account of accounts) {
     if (account.status !== "active") continue;
+    if (!hasCreditIdCard(account)) continue;
     if (account.creditLimitSatang - account.outstandingSatang <= 0) continue;
     const bills = await container.customerCreditRepository.listOpenBills(
       shopId,

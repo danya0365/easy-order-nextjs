@@ -11,7 +11,7 @@ import { EmptyState } from "@/src/presentation/components/ui/EmptyState";
 import { KioskOrdering } from "@/src/presentation/components/kiosk/KioskOrdering";
 import { getMemberToken } from "@/src/infrastructure/auth/member";
 import { loadTabAvailability } from "@/src/application/use-cases/credit-tab/CreditAccountUseCases";
-import { tabDueAt } from "@/src/domain/services/credit-tab";
+import { hasCreditIdCard, tabDueAt } from "@/src/domain/services/credit-tab";
 import { formatDate } from "@/src/presentation/lib/format-date";
 
 export const dynamic = "force-dynamic";
@@ -97,6 +97,7 @@ async function loadKioskTabOption(
       bound.customer.id,
     );
     if (!account || account.status !== "active" || hasOverdueBill) return null;
+    if (!hasCreditIdCard(account)) return null;
     if (availableSatang <= 0) return null;
     return { dueLabel: formatDate(tabDueAt(new Date(), account.dueDays)) };
   } catch {

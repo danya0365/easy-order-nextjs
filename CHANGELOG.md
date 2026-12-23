@@ -5,7 +5,26 @@
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-23
+
 ### Added
+- **บังคับรูปถ่ายบัตรประชาชนลูกหนี้ + ความยินยอม PDPA (บัญชีเงินเชื่อ)** — ตาม
+  `docs/specs/customer-credit-tab.md` (migration `0050_credit_id_card.sql`):
+  - คอลัมน์ `id_card_photo_key / id_card_photo_uploaded_at / id_card_photo_uploaded_by /
+    id_card_consent_at / id_card_consent_version` บน `customer_credit_accounts`
+  - เปิดบัญชีต้องแนบรูปบัตรประชาชน + บันทึกความยินยอม (หนังสือแจ้งย่อ + ลิงก์ `/privacy`);
+    ตรวจ magic bytes PNG/JPG/WEBP/HEIC ≤ 5MB; เก็บ private ที่ `credit-ids/<shopId>/...`
+  - `UploadCreditIdCardUseCase` / `RemoveCreditIdCardUseCase` + actions
+    (`uploadCreditIdCardAction` / `removeCreditIdCardAction`, owner/admin impersonate,
+    audit `credit_id_card_uploaded` / `credit_id_card_removed`, rate-limit 30/10 นาที)
+  - `missing-id-card` ใน `tabDecision` — บัญชีที่ไม่มีรูป/consent ลงบัญชีใหม่ไม่ได้
+    (ยังรับชำระบิลค้างเดิมได้); UI เตือน/ป้ายในหน้าลูกค้า ทะเบียนลูกหนี้ บัญชีเงินเชื่อ
+    และฟอร์มเปิดบัญชี (`CreditIdCardFields`, `CreditIdCardPanel`)
+  - Private API `GET /api/credit-id-cards/[customerId]` — เฉพาะเจ้าของร้านหรือ
+    platform_admin ที่ impersonate ร้าน (staff/member/kiosk/public = 401/403/404,
+    `Cache-Control: private, no-store`, `nosniff`)
+- **คู่มือใช้งานบัญชีเงินเชื่อลูกค้า ("ลงบัญชี") v0.24.0** — เพิ่มหัวข้อรูปบัตรประชาชน/PDPA,
+  missing-id-card, การชำระหนี้เดิมแยกจากสินค้าใหม่, troubleshooting, audit/rate-limit/ลบข้อมูล
 - **คู่มือใช้งาน Lucky Draw สำหรับ Admin / เจ้าของร้าน / พนักงาน** — `docs/manuals/lucky-draw/`
   (`README.md` + ฉบับ HTML `index.html` พร้อมภาพหน้าจอ 14 ภาพ): สิทธิ์ 2 ชั้น, ขั้นตอนเปิดโมดูล,
   สร้าง/แก้ร่าง/เปิดแคมเปญ, สูตรสิทธิ์/งบ, จับ manual/monthly, แจ้ง/รับรางวัล, PDPA,
@@ -15,6 +34,16 @@
   บทบาท/สิทธิ์, เปิดบัญชี, ลงบัญชีทุกช่องทาง (เคาน์เตอร์/POS/kiosk/งานพิมพ์/ค่าเช่า) + มัดจำ 30%,
   รับชำระ FIFO/void/ตัดหนี้สูญ/ใบแจ้งยอด, แจ้งเตือน 3 เทมเพลต, หน้าฝั่งลูกค้า/PDPA,
   สูตรและ auto-increase, SOP พนักงาน (อ่านอย่างเดียว), troubleshooting, cron/Ops
+
+### Changed
+- **PDPA/การลบข้อมูลลูกหนี้:** `AnonymizeCustomerUseCase` ลบไฟล์รูปบัตร + ล้างฟิลด์ consent;
+  `CleanOrphanedFilesUseCase` ดูแล namespace `credit-ids/` (24 ชม.)
+- เอกสาร `/privacy` เพิ่มรายละเอียดการเก็บ/ใช้รูปบัตรประชาชนลูกหนี้ วัตถุประสงค์ ระยะเวลา
+  สิทธิ์เจ้าของข้อมูล และช่องทางติดต่อ
+- **การชำระหนี้ค้างเดิมยืนยันพฤติกรรม:** ใช้ `/shop/tabs/[customerId]` (`SettleTabPaymentUseCase`
+  FIFO/void/writeoff) — ยังไม่รองรับรวมหนี้เดิมกับสินค้าใหม่ในบิลเดียว
+  (`CheckoutMixedBillUseCase` ใช้ `tab` เป็น tender ของยอดบิลใหม่เท่านั้น และปฏิเสธการผสม
+  `tab` กับ tender อื่นด้วย `tab_mixed_unsupported`)
 
 ## [0.23.1] - 2026-12-23
 

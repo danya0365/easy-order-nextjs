@@ -45,6 +45,11 @@ function toAccount(r: AccountRow): CustomerCreditAccount {
     outstandingSatang: r.outstandingSatang,
     autoIncreaseEnabled: r.autoIncreaseEnabled,
     onTimeStreak: r.onTimeStreak,
+    idCardPhotoKey: r.idCardPhotoKey ?? null,
+    idCardPhotoUploadedAt: r.idCardPhotoUploadedAt ?? null,
+    idCardPhotoUploadedBy: r.idCardPhotoUploadedBy ?? null,
+    idCardConsentAt: r.idCardConsentAt ?? null,
+    idCardConsentVersion: r.idCardConsentVersion ?? null,
     note: r.note ?? null,
     openedBy: r.openedBy ?? null,
     openedAt: r.openedAt,
@@ -153,6 +158,11 @@ export class DrizzleCustomerCreditRepository implements ICustomerCreditRepositor
         autoIncreaseEnabled: input.autoIncreaseEnabled ?? false,
         note: input.note ?? null,
         openedBy: input.openedBy,
+        idCardPhotoKey: input.idCardPhotoKey,
+        idCardPhotoUploadedAt: input.idCardPhotoUploadedAt,
+        idCardPhotoUploadedBy: input.idCardPhotoUploadedBy,
+        idCardConsentAt: input.idCardConsentAt,
+        idCardConsentVersion: input.idCardConsentVersion,
       })
       .returning();
     return toAccount(r);
@@ -184,6 +194,21 @@ export class DrizzleCustomerCreditRepository implements ICustomerCreditRepositor
         ...(patch.suspendedReason !== undefined
           ? { suspendedReason: patch.suspendedReason }
           : {}),
+        ...(patch.idCardPhotoKey !== undefined
+          ? { idCardPhotoKey: patch.idCardPhotoKey }
+          : {}),
+        ...(patch.idCardPhotoUploadedAt !== undefined
+          ? { idCardPhotoUploadedAt: patch.idCardPhotoUploadedAt }
+          : {}),
+        ...(patch.idCardPhotoUploadedBy !== undefined
+          ? { idCardPhotoUploadedBy: patch.idCardPhotoUploadedBy }
+          : {}),
+        ...(patch.idCardConsentAt !== undefined
+          ? { idCardConsentAt: patch.idCardConsentAt }
+          : {}),
+        ...(patch.idCardConsentVersion !== undefined
+          ? { idCardConsentVersion: patch.idCardConsentVersion }
+          : {}),
         updatedAt: new Date().toISOString(),
       })
       .where(
@@ -195,6 +220,16 @@ export class DrizzleCustomerCreditRepository implements ICustomerCreditRepositor
       .returning();
     if (!r) throw new Error("ไม่พบบัญชีเงินเชื่อ");
     return toAccount(r);
+  }
+
+  async allIdCardPhotoKeys(): Promise<string[]> {
+    const rows = await db
+      .select({ key: schema.customerCreditAccounts.idCardPhotoKey })
+      .from(schema.customerCreditAccounts)
+      .where(isNotNull(schema.customerCreditAccounts.idCardPhotoKey));
+    return rows
+      .map((r) => r.key)
+      .filter((k): k is string => typeof k === "string" && k.length > 0);
   }
 
   async appendEntry(

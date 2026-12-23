@@ -21,6 +21,17 @@ export interface CreditAccountLike {
   creditLimitSatang: number;
   outstandingSatang: number;
   dueDays: number;
+  /** Private debtor ID-card photo key — required before new credit. */
+  idCardPhotoKey: string | null;
+  /** Recorded PDPA notice/consent timestamp — required with the photo. */
+  idCardConsentAt: string | null;
+}
+
+/** True when the debtor ID-card photo and its PDPA consent are on file. */
+export function hasCreditIdCard(
+  account: Pick<CreditAccountLike, "idCardPhotoKey" | "idCardConsentAt"> | null,
+): boolean {
+  return !!account?.idCardPhotoKey && !!account?.idCardConsentAt;
 }
 
 export type TabDenialCode =
@@ -28,6 +39,7 @@ export type TabDenialCode =
   | "no-account"
   | "closed"
   | "suspended"
+  | "missing-id-card"
   | "over-limit"
   | "overdue";
 
@@ -55,6 +67,9 @@ export function tabDecision(input: {
     return { allowed: false, code: "closed", availableSatang: 0 };
   if (account.status === "suspended")
     return { allowed: false, code: "suspended", availableSatang: 0 };
+  if (!hasCreditIdCard(account)) {
+    return { allowed: false, code: "missing-id-card", availableSatang: 0 };
+  }
   if (hasOverdueBill) return { allowed: false, code: "overdue", availableSatang: 0 };
 
   const limit = Math.max(0, Math.floor(account.creditLimitSatang));

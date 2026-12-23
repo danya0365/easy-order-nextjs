@@ -9,6 +9,7 @@ import { isRetailEffective } from "@/src/domain/services/retail";
 import { isPrintEffective } from "@/src/domain/services/print-gates";
 import { isRentalEffective } from "@/src/domain/services/rental-gates";
 import { calculatePrintPrice } from "@/src/domain/services/print-pricing";
+import { hasCreditIdCard } from "@/src/domain/services/credit-tab";
 import {
   PosWorkspace,
   type PosPrintJobOption,
@@ -110,6 +111,7 @@ export async function PosPageView({
   const eligibleIds = new Set<string>();
   for (const account of accounts) {
     if (account.status !== "active") continue;
+    if (!hasCreditIdCard(account)) continue;
     if (account.creditLimitSatang - account.outstandingSatang <= 0) continue;
     const bills = await container.customerCreditRepository.listOpenBills(
       shopId,

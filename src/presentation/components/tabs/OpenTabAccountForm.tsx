@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useCallback, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -9,6 +9,7 @@ import { Button } from "@/src/presentation/components/ui/Button";
 import { FormField } from "@/src/presentation/components/ui/FormField";
 import { Input } from "@/src/presentation/components/ui/Input";
 import { useToast } from "@/src/presentation/components/ui/Toast";
+import { CreditIdCardFields } from "./CreditIdCardFields";
 
 /** Owner opens a credit line for one customer (defaults: 1,000฿ · 7 days). */
 export function OpenTabAccountForm({
@@ -24,6 +25,8 @@ export function OpenTabAccountForm({
   const toast = useToast();
   const router = useRouter();
   const [pending, start] = useTransition();
+  const [idCardReady, setIdCardReady] = useState(false);
+  const onIdCardReady = useCallback((ready: boolean) => setIdCardReady(ready), []);
 
   function submit(formData: FormData) {
     start(async () => {
@@ -83,7 +86,11 @@ export function OpenTabAccountForm({
           </span>
         </span>
       </label>
-      <Button type="submit" loading={pending} disabled={pending}>
+      <CreditIdCardFields
+        disabled={pending}
+        onReadyChange={onIdCardReady}
+      />
+      <Button type="submit" loading={pending} disabled={pending || !idCardReady}>
         {pending ? t("opening") : t("openSubmit")}
       </Button>
     </form>

@@ -7,7 +7,7 @@ import { Card } from "@/src/presentation/components/ui/Card";
 import { Badge } from "@/src/presentation/components/ui/Badge";
 import { satangToBaht } from "@/src/presentation/lib/money";
 import { formatDate } from "@/src/presentation/lib/format-date";
-import type { AgingBucket } from "@/src/domain/services/credit-tab";
+import { hasCreditIdCard, type AgingBucket } from "@/src/domain/services/credit-tab";
 
 const AGING_KEY = {
   current: "aging0",
@@ -154,6 +154,10 @@ export async function TabsListView({ shopId }: { shopId: string }) {
                         ? t("statusSuspended")
                         : t("statusClosed")}
                   </Badge>
+                  {d.account.status !== "closed" &&
+                    !hasCreditIdCard(d.account) && (
+                      <Badge tone="danger">{t("idCardMissingBadge")}</Badge>
+                    )}
                   <div className="flex items-center gap-1">
                     <a
                       href={`tel:${d.customer.phone}`}

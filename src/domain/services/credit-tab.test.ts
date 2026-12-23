@@ -17,6 +17,8 @@ const account = (over: Partial<CreditAccountLike> = {}): CreditAccountLike => ({
   creditLimitSatang: 50_000, // ฿500
   outstandingSatang: 0,
   dueDays: 7,
+  idCardPhotoKey: "credit-ids/shop/customer-test.jpg",
+  idCardConsentAt: "2026-12-23T00:00:00.000Z",
   ...over,
 });
 
@@ -70,6 +72,25 @@ test("no account / closed / suspended are rejected before any math", () => {
       hasOverdueBill: false,
     }).code,
     "suspended",
+  );
+});
+
+test("an account without an ID-card photo/consent cannot open new credit", () => {
+  assert.equal(
+    tabDecision({
+      account: account({ idCardPhotoKey: null }),
+      orderTotalSatang: 100,
+      hasOverdueBill: false,
+    }).code,
+    "missing-id-card",
+  );
+  assert.equal(
+    tabDecision({
+      account: account({ idCardConsentAt: null }),
+      orderTotalSatang: 100,
+      hasOverdueBill: false,
+    }).code,
+    "missing-id-card",
   );
 });
 

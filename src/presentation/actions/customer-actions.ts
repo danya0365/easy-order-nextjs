@@ -38,6 +38,8 @@ export async function anonymizeCustomerAction(
     await new AnonymizeCustomerUseCase(
       container.customerRepository,
       container.customerDeviceRepository,
+      container.customerCreditRepository,
+      container.slipStorage,
     ).execute(shopId, customerId);
     await container.auditLogger.record({
       actorUserId: actor.id,

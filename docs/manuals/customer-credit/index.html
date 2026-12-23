@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>คู่มือใช้งานบัญชีเงินเชื่อลูกค้า — ลงบัญชี (Easy Order v0.23.1)</title>
+<title>คู่มือใช้งานบัญชีเงินเชื่อลูกค้า — ลงบัญชี (Easy Order v0.24.0)</title>
 <style>
   :root {
     color-scheme: light;
@@ -300,7 +300,7 @@
 <div class="layout">
   <aside>
     <div class="brand"><span class="mark">🧾</span> Customer Credit Manual</div>
-    <div class="ver">Easy Order v0.23.1 · 23 ธ.ค. 2569</div>
+    <div class="ver">Easy Order v0.24.0 · 23 ธ.ค. 2569</div>
     <nav>
       <a href="#overview">ภาพรวม</a>
       <a href="#roles">บทบาทและสิทธิ์</a>
@@ -325,14 +325,14 @@
     <header class="hero">
       <span class="eyebrow">คู่มือใช้งาน · เอกสารทางการ</span>
       <h1>บัญชีเงินเชื่อลูกค้า (Customer Credit / “ลงบัญชี”)</h1>
-      <p>ระบบสั่งก่อน–จ่ายทีหลังสำหรับลูกค้าประจำของร้าน — เจ้าของร้านเปิดบัญชีพร้อมวงเงินและระยะเวลาชำระ,
-        ลูกค้าลงบัญชีจากเคาน์เตอร์/POS/kiosk/งานพิมพ์/ค่าเช่า, ติดตามบิลค้างและอายุหนี้,
-        บันทึกรับชำระเต็มหรือบางส่วนแบบ FIFO, ตัดหนี้สูญ, พิมพ์ใบแจ้งยอด และส่งออก CSV</p>
+      <p>ระบบสั่งก่อน–จ่ายทีหลังสำหรับลูกค้าประจำของร้าน — เจ้าของร้านเปิดบัญชีพร้อมวงเงิน ระยะเวลาชำระ
+        และ <strong>รูปถ่ายบัตรประชาชนลูกหนี้ + ความยินยอม (PDPA)</strong>, ลูกค้าลงบัญชีจากเคาน์เตอร์/POS/kiosk/งานพิมพ์/ค่าเช่า,
+        ติดตามบิลค้างและอายุหนี้, บันทึกรับชำระเต็มหรือบางส่วนแบบ FIFO, ตัดหนี้สูญ, พิมพ์ใบแจ้งยอด และส่งออก CSV</p>
       <div class="chips">
         <span class="chip">Platform Admin</span>
         <span class="chip">เจ้าของร้าน</span>
         <span class="chip">พนักงานหน้าร้าน</span>
-        <span class="chip">v0.23.1 · 2026-12-23</span>
+        <span class="chip">v0.24.0 · 2026-12-23</span>
       </div>
     </header>
 
@@ -346,6 +346,10 @@
         <div class="tile">
           <h4>👤 เปิดบัญชีโดยร้านเท่านั้น</h4>
           <p>ลูกค้าต้องมีชื่อ+เบอร์ในระบบ; ร้านเป็นผู้อนุมัติ กำหนดวงเงิน 0–1,000,000 บาท และระยะเวลาชำระ 0–90 วัน</p>
+        </div>
+        <div class="tile">
+          <h4>🪪 บังคับเอกสารลูกหนี้ (PDPA)</h4>
+          <p>ทุกบัญชีต้องมี<strong>รูปถ่ายบัตรประชาชน + บันทึกความยินยอม</strong> — เก็บ private เฉพาะเจ้าของ/Admin impersonate; พนักงาน/ลูกค้า/public เข้าถึงไม่ได้</p>
         </div>
         <div class="tile">
           <h4>🧾 ลงบัญชีหลายช่องทาง</h4>
@@ -362,10 +366,11 @@
       </div>
 
       <div class="callout warn">
-        <strong class="title">ขอบเขต v0.23.1 (P1 + P2)</strong>
+        <strong class="title">ขอบเขต v0.24.0 (P1 + P2 + เอกสารลูกหนี้ PDPA)</strong>
         ไม่มี <strong>ดอกเบี้ย / ค่าปรับ / ค่าธรรมเนียม</strong> · ไม่มี payment gateway หรือตัดบัตร · ไม่มี credit scoring/KYC ระดับธนาคาร ·
         ลูกค้าไม่สามารถสมัครหรือตั้งวงเงินเอง · <strong>ไม่มีหน้าจ่ายเงินออนไลน์</strong> (ลูกค้าชำระที่ร้านแล้วร้านบันทึกรับเงิน) ·
-        <strong>ไม่มีการส่ง SMS/LINE อัตโนมัติ</strong> (ใช้การคัดลอกข้อความ / เปิดแอป SMS / แชร์ผ่าน LINE / โทรจากอุปกรณ์)
+        <strong>ไม่มีการส่ง SMS/LINE อัตโนมัติ</strong> (ใช้การคัดลอกข้อความ / เปิดแอป SMS / แชร์ผ่าน LINE / โทรจากอุปกรณ์) ·
+        <strong>ยังไม่รองรับการชำระหนี้เดิมรวมกับสินค้าใหม่ในบิลเดียว</strong> (§4.9)
       </div>
 
       <div class="callout info">
@@ -392,7 +397,7 @@
             </tr>
             <tr>
               <td><strong>เจ้าของร้าน</strong><br /><code>shop_owner</code></td>
-              <td>เปิดบัญชี · แก้วงเงิน/วันชำระ/โน้ต/auto-increase · ระงับ–เปิดใช้ · บันทึกรับเงิน/void · ตัดหนี้สูญ ·
+              <td>เปิดบัญชี (บังคับแนบรูปบัตรประชาชน + consent) · <strong>อัปโหลด/เปลี่ยน/ลบรูปบัตรประชาชน</strong> · แก้วงเงิน/วันชำระ/โน้ต/auto-increase · ระงับ–เปิดใช้ · บันทึกรับเงิน/void · ตัดหนี้สูญ ·
                 พิมพ์ใบแจ้งยอด · ส่งออก CSV · ลงบัญชีที่เคาน์เตอร์/POS</td>
               <td><code>/shop/customers/[id]</code> · <code>/shop/tabs</code> · <code>/shop/tabs/[customerId]</code> · <code>/shop/tabs/[customerId]/statement</code></td>
             </tr>
@@ -428,6 +433,8 @@
           </thead>
           <tbody>
             <tr><td>เปิดบัญชี / แก้วงเงิน–วันชำระ / ระงับ–เปิดใช้</td><td>✅</td><td>✅</td><td>❌</td></tr>
+            <tr><td>อัปโหลด / เปลี่ยน / ลบรูปบัตรประชาชนลูกหนี้</td><td>✅</td><td>✅</td><td>❌</td></tr>
+            <tr><td>ดูรูปบัตรประชาชนลูกหนี้ (<code>/api/credit-id-cards/[customerId]</code>)</td><td>✅</td><td>✅ (ต้อง impersonate ร้าน)</td><td>❌ (403)</td></tr>
             <tr><td>ดูรายการลูกหนี้ <code>/shop/tabs</code> + สรุปรายบุคคล</td><td>✅</td><td>✅</td><td>❌</td></tr>
             <tr><td>บันทึกรับเงิน / void ใบรับเงิน / ตัดหนี้สูญ</td><td>✅</td><td>✅</td><td>❌</td></tr>
             <tr><td>พิมพ์ใบแจ้งยอด <code>/shop/tabs/[id]/statement</code></td><td>✅</td><td>✅</td><td>❌</td></tr>
@@ -448,7 +455,8 @@
             <tr><td><code>/shop/tabs</code></td><td>เจ้าของ/แอดมิน</td><td>ทะเบียนลูกหนี้ + สรุปอายุหนี้ + ปุ่มโทร/SMS + ส่งออก CSV</td></tr>
             <tr><td><code>/shop/tabs/[customerId]</code></td><td>เจ้าของ/แอดมิน</td><td>รายละเอียดบัญชี: รับเงิน, ตั้งค่าบัญชี, บิลค้าง, ledger, ประวัติรับเงิน, แจ้งเตือน</td></tr>
             <tr><td><code>/shop/tabs/[customerId]/statement</code></td><td>เจ้าของ/แอดมิน</td><td>ใบแจ้งยอดสำหรับพิมพ์/บันทึก PDF</td></tr>
-            <tr><td><code>/api/shop/tabs/export</code></td><td>เจ้าของ/แอดมิน</td><td>ดาวน์โหลด CSV อายุหนี้ (หนึ่งแถวต่อหนึ่งบิลค้าง)</td></tr>
+            <tr><td><code>/api/shop/tabs/export</code></td><td>เจ้าของ/แอดมิน</td><td>ดาวน์โหลด CSV อายุหนี้ (หนึ่งแถวต่อหนึ่งบิลค้าง) — <strong>ไม่มีรูป/ข้อมูลบัตรประชาชน</strong></td></tr>
+            <tr><td><code>/api/credit-id-cards/[customerId]</code></td><td>เจ้าของ/แอดมิน impersonate</td><td>ดูรูปบัตรประชาชนลูกหนี้แบบ private (<code>Cache-Control: private, no-store</code>) — พนักงาน/ลูกค้า/public เข้าไม่ได้</td></tr>
             <tr><td><code>/shop/new-order</code>, <code>/shop/pos</code></td><td>เจ้าของ/แอดมิน</td><td>เปิดออเดอร์/ขายหน้าร้าน + เลือก “ลงบัญชี” และมัดจำ</td></tr>
             <tr><td><code>/staff/customers/[id]</code></td><td>พนักงาน</td><td>ดูข้อมูลลูกค้า + สรุปบัญชีเงินเชื่อ (อ่านอย่างเดียว)</td></tr>
             <tr><td><code>/staff/pos</code></td><td>พนักงาน (<code>pos_sell</code>)</td><td>POS ขายหน้าร้าน + เลือก “ลงบัญชี”</td></tr>
@@ -477,6 +485,7 @@
         <li>ลูกค้าต้องมีข้อมูลอยู่ในระบบร้านแล้ว (ชื่อ + เบอร์โทร) — ถ้ายังไม่มี ให้สร้าง/เพิ่มลูกค้าที่ <code>/shop/customers</code></li>
         <li>ลูกค้าต้อง <strong>ไม่ถูกบล็อก/ระงับสิทธิ์จากร้าน</strong> (<code>blockedAt</code> ว่าง) — ถ้าถูกบล็อก ระบบจะแจ้ง “ลูกค้าถูกระงับสิทธิ์จากร้านอยู่”</li>
         <li>หนึ่งลูกค้าเปิดได้ <strong>หนึ่งบัญชีต่อร้าน</strong> — เปิดซ้ำจะแจ้ง “ลูกค้าคนนี้มีบัญชีเงินเชื่ออยู่แล้ว”</li>
+        <li><strong>ต้องมีรูปถ่ายบัตรประชาชนลูกหนี้ + ได้รับความยินยอม (PDPA)</strong> — ถ้าไม่มีรูป/ไม่ได้ติ๊กยินยอม ปุ่มเปิดบัญชีจะกดไม่ได้ และเซิร์ฟเวอร์ตรวจซ้ำเสมอ</li>
       </ol>
 
       <h3>3.2 ขั้นตอนเปิดบัญชี (เจ้าของร้าน / Admin impersonate)</h3>
@@ -489,6 +498,9 @@
             <li><strong>ระยะเวลาชำระ (วัน)</strong> — ค่าเริ่มต้น 7 วัน (นับจากวันที่สั่ง; 0–90 วัน)</li>
             <li><strong>หมายเหตุ</strong> — ไม่บังคับ (ไม่เกิน 200 ตัวอักษร)</li>
             <li><strong>ปรับวงเงินอัตโนมัติ</strong> — ไม่บังคับ (opt-in; ดู §7.4)</li>
+            <li><strong>รูปถ่ายบัตรประชาชนลูกหนี้</strong> — กดแนบรูป → ครอบ/ครอป → บันทึก (ระบบย่อขนาดอัตโนมัติ; รองรับ PNG/JPG/WEBP ≤ 5MB)</li>
+            <li><strong>หนังสือแจ้งการเก็บ/ใช้ข้อมูลบัตรประชาชน (PDPA)</strong> — กดหัวข้อเพื่ออ่านรายละเอียด</li>
+            <li><strong>ติ๊กยืนยันความยินยอม</strong> — “ข้าพเจ้าได้แจ้งหนังสือแจ้งข้างต้นให้ลูกหนี้ทราบ และได้รับความยินยอมจากลูกหนี้แล้ว”</li>
           </ul>
         </li>
         <li>กด <strong>“เปิดบัญชี”</strong> → ระบบบันทึกและขึ้น toast <strong>“เปิดบัญชีเงินเชื่อแล้ว”</strong></li>
@@ -497,7 +509,7 @@
 
       <figure>
         <img src="screenshots/01-customer-detail-open-credit-form.png" alt="หน้ารายละเอียดลูกค้าแสดงฟอร์มเปิดบัญชีเงินเชื่อ" />
-        <figcaption><strong>ภาพ 01 — เปิดบัญชีเงินเชื่อ:</strong> การ์ด “บัญชีเงินเชื่อ” ในหน้า <code>/shop/customers/[id]</code> — วงเงิน 1,000.00 บาท, ระยะเวลาชำระ 7 วัน, หมายเหตุ และตัวเลือกปรับวงเงินอัตโนมัติ</figcaption>
+        <figcaption><strong>ภาพ 01 — เปิดบัญชีเงินเชื่อ:</strong> การ์ด “บัญชีเงินเชื่อ” ในหน้า <code>/shop/customers/[id]</code> — วงเงิน 1,000.00 บาท, ระยะเวลาชำระ 7 วัน, หมายเหตุ, ตัวเลือกปรับวงเงินอัตโนมัติ และส่วน <strong>แนบรูปบัตรประชาชน + หนังสือแจ้ง/ยินยอม PDPA</strong> (ภาพอาจเป็นเวอร์ชันก่อนเพิ่มส่วนบัตร — ดู UI จริงในระบบ)</figcaption>
       </figure>
 
       <h3>3.3 ค่าที่กรอกได้และข้อจำกัด</h3>
@@ -517,6 +529,33 @@
         <li>บัญชีมีสถานะ <code>active</code> (ใช้งาน), <code>suspended</code> (ระงับ) — หน้าจอปัจจุบันมีปุ่ม <strong>ระงับบัญชี / เปิดใช้งานอีกครั้ง</strong>
           (สถานะ <code>closed</code> เป็นสถานะในฐานข้อมูลสำหรับปิดบัญชีถาวร ยังไม่มีปุ่มใน UI)</li>
       </ul>
+
+      <h3>3.4 รูปบัตรประชาชนลูกหนี้ + การจัดการตาม PDPA (v0.24.0)</h3>
+      <ul>
+        <li><strong>ทุกบัญชีต้องมี:</strong> รูปถ่ายบัตรประชาชน (<code>id_card_photo_key</code>) + วันเวลาที่อัปโหลด + ผู้บันทึก + วันเวลาความยินยอม + เวอร์ชันข้อความ (<code>id_card_consent_version</code> เช่น <code>2026-12-23</code>)</li>
+        <li><strong>ที่เก็บ:</strong> ไฟล์ private ใต้ <code>credit-ids/&lt;shopId&gt;/&lt;customerId&gt;-&lt;nonce&gt;.&lt;ext&gt;</code> — ไม่มี public URL; ตรวจชนิดไฟล์จาก magic bytes (ไม่เชื่อ MIME อย่างเดียว), จำกัด ≤ 5MB, รับ PNG/JPG/WEBP/HEIC</li>
+        <li><strong>หน้าจอบัญชี <code>/shop/tabs/[customerId]</code></strong> มีการ์ด <strong>“รูปถ่ายบัตรประชาชนลูกหนี้”</strong> (เฉพาะเจ้าของร้าน/Admin impersonate):
+          <ul>
+            <li>แสดง preview รูปผ่าน private API + เวลาอัปโหลด + เวลาที่บันทึกความยินยอม + เวอร์ชัน consent</li>
+            <li>ปุ่ม <strong>“เปลี่ยนรูปบัตรประชาชน”</strong> → ต้องแนบรูปใหม่ + ติ๊กยินยอมใหม่ → บันทึก key ใหม่แล้วลบไฟล์เก่า</li>
+            <li>ปุ่ม <strong>“ลบรูปบัตรประชาชน”</strong> → ยืนยัน → ลบทั้งไฟล์และล้างวันเวลา/เวอร์ชัน consent; <strong>บิลค้างเดิมยังชำระได้</strong> แต่บัญชีจะ <strong>ลงบัญชีใหม่ไม่ได้</strong> (<code>missing-id-card</code>) จนกว่าจะอัปโหลดรูป + ยินยอมใหม่</li>
+          </ul>
+        </li>
+        <li><strong>บัญชีเก่าก่อน v0.24.0 (ยังไม่มีรูป/consent):</strong> ระบบจะบล็อกการลงบัญชีใหม่เป็น <code>missing-id-card</code> และแสดงคำเตือน/ป้าย <strong>“ไม่มีรูปบัตรประชาชน”</strong> ในหน้าบัญชี/ทะเบียนลูกหนี้/หน้าลูกค้าของเจ้าของ; ให้เจ้าของอัปโหลดรูป + ยินยอมใหม่เพื่อปลดล็อก (ยังรับชำระบิลค้างเดิมได้ปกติ)</li>
+        <li><strong>สิทธิ์เข้าถึงรูป:</strong> เฉพาะเจ้าของร้านของร้านนั้น หรือ Platform Admin ที่กำลัง impersonate ร้านนั้น; <strong>พนักงาน (<code>branch_staff</code>) เข้าไม่ได้ (403)</strong>, ลูกค้า/member/kiosk/public เข้าไม่ได้ (401/404), ไม่ปรากฏใน CSV export, statement, หน้าลูกค้า หรือหน้า <code>/staff/customers/[id]</code></li>
+        <li><strong>PDPA erasure:</strong> การลบข้อมูลลูกค้า (PDPA) จะลบไฟล์รูปและล้างฟิลด์ consent ของบัญชีเงินเชื่อให้ด้วย; ไฟล์ที่ไม่มีใครอ้างอิงจะถูกลบโดย cron ทำความสะอาด (<code>credit-ids/</code>, เก็บชั่วคราว 24 ชม.)</li>
+      </ul>
+      <div class="callout warn">
+        <strong class="title">ข้อกฎหมายไทย (สรุปเชิงปฏิบัติ — ไม่ใช่คำปรึกษากฎหมาย)</strong>
+        <ul>
+          <li>บัตรประชาชนไทยอาจปรากฏ <strong>ศาสนา</strong> ซึ่งเป็น <strong>ข้อมูลส่วนบุคคลอ่อนไหวตาม PDPA มาตรา 26</strong> → ต้องมี <strong>ความยินยอมชัดแจ้ง</strong> (หรือฐานกฎหมายอื่นที่เหมาะสม) และควร <strong>ปิดทับ/ปิดบังศาสนาก่อนถ่าย</strong> หรือถ่ายเฉพาะด้านที่จำเป็น</li>
+          <li>ต้อง <strong>แจ้งรายละเอียดตามมาตรา 23</strong> (วัตถุประสงค์ ข้อมูลที่เก็บ ระยะเวลาเก็บ สิทธิ์ เจ้าหน้าที่ติดต่อ) — ฟอร์มมีหนังสือแจ้งย่อ + ลิงก์ <code>/privacy</code>; ร้านควรมีนโยบาย/privacy notice ของร้านเองที่ครบถ้วน</li>
+          <li><strong>เก็บเท่าที่จำเป็น</strong> (มาตรา 22) เพื่อยืนยันตัวตน/ติดตามหนี้ตามสัญญาเงินเชื่อเท่านั้น; ไม่เก็บตัวบัตรจริง; กำหนดระยะเวลาเก็บและลบเมื่อสิ้นสุดความสัมพันธ์/ไม่จำเป็น</li>
+          <li><strong>มาตรการความมั่นคงปลอดภัย</strong> (มาตรา 37): จำกัดสิทธิ์เฉพาะเจ้าของ/ผู้ดูแล, ไม่มี public URL, ไม่ส่งออกในรายงาน; หากใช้ cloud storage (เช่น R2) ควรตรวจ data residency/DPA กับผู้ให้บริการ</li>
+          <li><strong>สิทธิ์เจ้าของข้อมูล:</strong> เข้าถึง แก้ไข ลบ/ถอนความยินยอม (ทำผ่านการลบรูปในหน้าบัญชีหรือกระบวนการ PDPA ของร้าน) และแจ้งเหตุละเมิดตามกฎหมายหากเกิดขึ้น</li>
+          <li>ควรให้ <strong>ที่ปรึกษากฎหมาย/DPO ของร้านตรวจข้อความยินยอมและระยะเวลาเก็บ</strong> ก่อนใช้จริงในเชิงพาณิชย์</li>
+        </ul>
+      </div>
     </section>
 
     <section id="order">
@@ -526,6 +565,7 @@
       <p>ลูกค้าลงบัญชีได้เมื่อ <strong>เข้าเงื่อนไขทั้งหมด</strong>:</p>
       <ol>
         <li>มีบัญชีเงินเชื่อกับร้าน และสถานะเป็น <strong>ใช้งาน (<code>active</code>)</strong></li>
+        <li><strong>มีรูปถ่ายบัตรประชาชนลูกหนี้ + บันทึกความยินยอม (PDPA) ครบ</strong> — ถ้าไม่มีจะเป็น <code>missing-id-card</code></li>
         <li><strong>ไม่มียอดค้างที่เลยกำหนดชำระ</strong> (ไม่มีบิลค้างที่ <code>dueAt</code> ผ่านไปแล้ว)</li>
         <li><strong>ยอดที่จะลงบัญชีไม่เกินวงเงินที่เหลือ</strong> (<code>ยอดค้าง + ยอดที่จะเชื่อ ≤ วงเงิน</code>)</li>
         <li>ไม่ใช่ช่องทางออนไลน์ (<code>online</code>) — เคาน์เตอร์/POS/kiosk/งานพิมพ์/ค่าเช่าเท่านั้น</li>
@@ -537,6 +577,7 @@
             <tr><td><code>no-account</code></td><td>ลูกค้ายังไม่มีบัญชีเงินเชื่อ — ให้พนักงานเปิดบัญชีที่หน้าร้านก่อน</td></tr>
             <tr><td><code>closed</code></td><td>บัญชีเงินเชื่อนี้ปิดแล้ว กรุณาจ่ายเงินสด</td></tr>
             <tr><td><code>suspended</code></td><td>บัญชีเงินเชื่อถูกระงับ — กรุณาจ่ายบิลที่ค้างหรือติดต่อพนักงาน</td></tr>
+            <tr><td><code>missing-id-card</code></td><td>บัญชีเงินเชื่อยังไม่มีรูปบัตรประชาชน/ความยินยอม — ให้เจ้าของร้านอัปโหลดที่หน้าบัญชีเงินเชื่อก่อน</td></tr>
             <tr><td><code>overdue</code></td><td>มีบิลค้างเลยกำหนดชำระ กรุณาจ่ายก่อนใช้บริการลงบัญชี</td></tr>
             <tr><td><code>over-limit</code></td><td>ยอดนี้เกินวงเงินเชื่อที่เหลือ (ใช้ได้อีก … บาท)</td></tr>
           </tbody>
@@ -590,7 +631,7 @@
         <li>ใช้หน้าจอ POS รวม (<code>PosWorkspace</code>) เพื่อขายสินค้าปลีก/เมนู/งานพิมพ์/ค่าเช่าในบิลเดียว</li>
         <li>กรอก/เลือกเบอร์ลูกค้าให้ตรงกับลูกค้าที่มีบัญชีและ <strong>เข้าเงื่อนไข ณ ขณะนั้น</strong>
           (เซิร์ฟเวอร์คำนวณรายการเบอร์ที่เข้าเงื่อนไขมาให้) จึงจะเห็นปุ่มวิธีจ่าย <strong>“ลงบัญชี”</strong></li>
-        <li>ถ้าเลือก “ลงบัญชี” โดยไม่มีลูกค้าที่มีสิทธิ์ จะขึ้น “ลงบัญชีต้องกรอกชื่อและเบอร์ลูกค้าที่มีบัญชีเงินเชื่อ”</li>
+        <li>ถ้าเลือก “ลงบัญชี” โดยไม่มีลูกค้าที่มีสิทธิ์ จะขึ้น “ลงบัญชีต้องกรอกชื่อและเบอร์ลูกค้าที่มีบัญชีเงินเชื่อ” (รวมถึงกรณีบัญชียังไม่มีรูปบัตร/ความยินยอม)</li>
         <li>พนักงาน (<code>branch_staff</code>) ใช้ <code>/staff/pos</code> ได้เฉพาะเมื่อมีสิทธิ์ <code>pos_sell</code>;
           หน้า <code>/staff</code> (ฟอร์มเปิดออเดอร์ธรรมดา) ไม่มีตัวเลือกลงบัญชี</li>
       </ul>
@@ -601,6 +642,7 @@
           <ol>
             <li>เครื่องนี้มีคุกกี้สมาชิกของร้าน (<code>eo_member_&lt;slug&gt;</code>) ที่ผูกกับลูกค้าคนนั้นจริง</li>
             <li>บัญชีลูกค้าเป็น <code>active</code></li>
+            <li>มีรูปบัตรประชาชน + ความยินยอมครบ</li>
             <li>ไม่มีบิลเลยกำหนด</li>
             <li>วงเงินคงเหลือ &gt; 0</li>
           </ol>
@@ -613,8 +655,8 @@
       <ul>
         <li>ฟอร์มพิมพ์มีตัวเลือกการชำระเงิน <strong>“ลงบัญชี (สมาชิก)”</strong> — ต้องมีอุปกรณ์ที่ผูกกับสมาชิกของร้าน</li>
         <li>เมื่อส่งงานพิมพ์ด้วยวิธีนี้ ระบบจะ <strong>สร้างงานพิมพ์ + สร้างออเดอร์ + ลง charge เข้าบัญชีทันที</strong> (ออเดอร์เป็นบิลค้างจนกว่าจะชำระ)</li>
-        <li>ตรวจเงื่อนไข <code>tabDecision</code> ก่อนสร้างงาน (สถานะ active, ไม่ overdue, ไม่เกินวงเงิน) —
-          ถ้าไม่ผ่านจะได้ <code>tab_denied</code> (“ไม่สามารถลงบัญชีได้ (ไม่มีบัญชีเครดิตหรือมียอดค้าง)”)</li>
+        <li>ตรวจเงื่อนไข <code>tabDecision</code> ก่อนสร้างงาน (สถานะ active, มีรูปบัตร+ความยินยอม, ไม่ overdue, ไม่เกินวงเงิน) —
+          ถ้าไม่ผ่านจะได้ <code>tab_denied</code> (“ไม่สามารถลงบัญชีได้ (ไม่มีบัญชีเครดิต มียอดค้าง หรือเอกสารบัตรประชาชนไม่ครบ)”)</li>
         <li><strong>งานพิมพ์</strong>: ไม่มีตัวเลือกเงินมัดจำสำหรับงานพิมพ์</li>
       </ul>
 
@@ -623,7 +665,7 @@
         <li>ที่หน้าผู้ดูแลค่าเช่า (<code>/rental/attendant</code> สำหรับพนักงาน <code>rental_manage</code> หรือ <code>/shop/rental</code> สำหรับเจ้าของ)
           เมื่อจบเซสชันและกดรับชำระเงิน จะเลือกวิธี <strong>“ลงบัญชี (เครดิต)”</strong> ได้</li>
         <li>ต้องมี <code>customerId</code> ของผู้เช่าที่ผูกไว้ (ถ้าไม่มี ตัวเลือกจะถูกปิดและแจ้ง “ต้องมีลูกค้าที่ผูกเบอร์/สมาชิกเพื่อลงบัญชี”)</li>
-        <li>ระบบตรวจ <code>tabDecision</code> กับยอดค่าเช่าเต็มจำนวนก่อนสร้าง charge — ถ้าไม่ผ่านจะได้ <code>tab_denied</code> (“ลงบัญชีไม่ได้ (ไม่มีเครดิตหรือมียอดค้างชำระ)”)</li>
+        <li>ระบบตรวจ <code>tabDecision</code> กับยอดค่าเช่าเต็มจำนวนก่อนสร้าง charge — ถ้าไม่ผ่านจะได้ <code>tab_denied</code> (“ลงบัญชีไม่ได้ (ไม่มีเครดิต มียอดค้างชำระ หรือเอกสารบัตรประชาชนไม่ครบ)”)</li>
         <li>เซสชันค่าเช่าจะถูก settle เป็นออเดอร์ <code>payment_method = tab</code>, <code>payment_status = unpaid</code> พร้อม <code>due_at</code></li>
       </ul>
 
@@ -635,6 +677,19 @@
         <li><strong>ยกเลิกออเดอร์</strong> ที่ยังไม่ชำระ: ระบบ reverse เฉพาะส่วนเครดิตด้วย ledger <code>adjust</code> และคงมัดจำไว้กับร้านตามที่ระบุใน §4.3</li>
         <li>แต้มสะสม (ถ้าเปิด loyalty) <strong>จะออกให้เมื่อบิลถูกชำระครบ</strong> ไม่ใช่ตอนลงบัญชี — ชำระบิลครบเมื่อไรระบบให้แต้มครั้งเดียว (idempotent ต่อ order)</li>
         <li>บิลที่ลงบัญชีจะยังเข้าครัว/คิวตามปกติ ไม่ถูกพักเพราะยังไม่จ่าย</li>
+      </ul>
+
+      <h3>4.9 ชำระหนี้เงินเชื่อเดิม + ซื้อสินค้าใหม่ (สถานะปัจจุบัน)</h3>
+      <ul>
+        <li><strong>มีระบบชำระหนี้ค้างแล้ว:</strong> เข้าหน้า <code>/shop/tabs/[customerId]</code> → การ์ด <strong>“บันทึกรับเงิน”</strong> → ใส่จำนวน (เต็ม/บางส่วน) เลือกช่องทาง (<code>เงินสด</code> / <code>พร้อมเพย์ (QR)</code> / <code>โอนเงิน</code>) → ระบบตัดบิลเก่าสุดก่อน (FIFO) ให้อัตโนมัติ; รับเงินได้แม้บัญชีถูกระงับ และถ้าจ่ายจนยอดค้างเป็น 0 ระบบจะเปิดใช้งานบัญชีคืนให้</li>
+        <li><strong>ยังไม่สามารถรวม “หนี้เดิม” กับ “สินค้าใหม่” ไว้ในบิล/ใบเสร็จเดียวได้:</strong>
+          <ul>
+            <li>การขายสินค้า/บริการใหม่ (เมนู, retail, งานพิมพ์, ค่าเช่า) ที่ <code>/shop/new-order</code>, <code>/shop/pos</code>, <code>/staff/pos</code> สร้าง <strong>บิลใหม่</strong>; ถ้าเลือกวิธีจ่าย “ลงบัญชี” ระบบจะ <strong>charge ยอดบิลใหม่เข้าบัญชี</strong> เท่านั้น (ไม่นำเงินไปตัดบิลเก่า)</li>
+            <li>ที่ <code>/shop/pos</code> บิลผสม (mixed bill) รวมได้เฉพาะ <strong>รายการใหม่</strong> ประเภทต่าง ๆ ในบิลเดียว (เมนู + สินค้าปลีก + งานพิมพ์ + ค่าเช่าที่จบแล้ว) — แต่ถ้าใช้ “ลงบัญชี” ต้องเป็นวิธีจ่ายเดียวของบิลนั้น (ผสม <code>tab</code> กับเงินสด/QR ในบิลเดียวกันไม่ได้ → <code>tab_mixed_unsupported</code>)</li>
+            <li>การชำระหนี้เดิมกับซื้อสินค้าใหม่จึงต้องทำ <strong>แยกธุรกรรมกัน</strong>: (1) รับชำระหนี้เดิมที่ <code>/shop/tabs/[customerId]</code> แล้ว (2) ขายสินค้าใหม่ด้วยเงินสด/QR/โอน หรือลงบัญชีเป็นบิลใหม่ (ถ้าเข้าเงื่อนไข)</li>
+            <li>ถ้าต้องการ “จ่ายหนี้เก่า + ซื้อของใหม่” ในใบเสร็จเดียว ต้องพัฒนา use case/ledger allocation + UI เพิ่ม (ยังไม่รวมอยู่ในเวอร์ชันนี้)</li>
+          </ul>
+        </li>
       </ul>
     </section>
 
@@ -653,7 +708,7 @@
             <li>เกิน 30 วัน</li>
           </ul>
         </li>
-        <li><strong>รายชื่อลูกหนี้:</strong> เรียงตามยอดค้างสูงสุดก่อน แสดงชื่อ/เบอร์, จำนวนบิล, ยอดค้าง, วันครบกำหนดเก่าสุด, ป้าย <strong>“เกินกำหนด”</strong> ถ้ามีบิลเลยกำหนด, ป้ายสถานะ (<code>ใช้งาน</code> / <code>ระงับ</code>)</li>
+        <li><strong>รายชื่อลูกหนี้:</strong> เรียงตามยอดค้างสูงสุดก่อน แสดงชื่อ/เบอร์, จำนวนบิล, ยอดค้าง, วันครบกำหนดเก่าสุด, ป้าย <strong>“เกินกำหนด”</strong> ถ้ามีบิลเลยกำหนด, ป้ายสถานะ (<code>ใช้งาน</code> / <code>ระงับ</code>), และป้าย <strong>“ไม่มีรูปบัตรประชาชน”</strong> ถ้าบัญชียังไม่ครบเอกสาร</li>
         <li><strong>ปุ่มลัด:</strong> โทร (<code>tel:</code>), ส่ง SMS พร้อมข้อความแจ้งยอดค้าง, ลิงก์ <strong>“ดูบัญชี”</strong></li>
         <li><strong>ปุ่ม “ส่งออก CSV”</strong> → ดาวน์โหลด <code>/api/shop/tabs/export</code> (ดู §11)</li>
         <li>รายการจะแสดงเฉพาะบัญชีที่ไม่ใช่ <code>closed</code> และยังมีบิลค้างหรือยอดค้าง (ลูกค้าที่ไม่มียอดค้างจะไม่ปรากฏ)</li>
@@ -674,6 +729,7 @@
             <li>ลิงก์ <strong>“ใบแจ้งยอดบัญชี”</strong> ไปหน้า statement</li>
           </ul>
         </li>
+        <li><strong>การ์ดรูปถ่ายบัตรประชาชนลูกหนี้</strong> (เฉพาะเจ้าของ/Admin impersonate) — ดู §3.4; ถ้ายังไม่มีรูป/consent จะมีป้ายเตือน “ไม่มีรูปบัตรประชาชน” และปุ่มอัปโหลด</li>
         <li><strong>แจ้งเตือนลูกค้า (Reminder Box)</strong> — ดู §6.1</li>
         <li><strong>บันทึกรับเงิน</strong> — ฟอร์มรับชำระ (ดู §5.3)</li>
         <li><strong>ข้อมูลบัญชีเงินเชื่อ (ตั้งค่า)</strong> — แก้วงเงิน, วันชำระ, หมายเหตุ, ติ๊ก/ยกเลิก <strong>ปรับวงเงินอัตโนมัติ</strong> → กด <strong>“บันทึก”</strong></li>
@@ -724,6 +780,11 @@
         <li>กดซ้ำ/เน็ตกระตุก: ระบบกันซ้ำด้วย idempotency ของ ledger ต่อ <code>(payment, order)</code> และไม่ทำให้ยอดติดลบ</li>
         <li>รับเงินผิด/กดซ้ำ → ใช้การ <strong>ยกเลิกใบรับเงิน (void)</strong> ไม่มีการลบแถว ledger</li>
       </ul>
+      <div class="callout info">
+        <strong class="title">ชำระหนี้เดิมกับซื้อสินค้าใหม่?</strong>
+        ต้องทำ <strong>แยกธุรกรรม</strong> — รับชำระหนี้เดิมที่ <code>/shop/tabs/[customerId]</code> แล้วจึงขายสินค้าใหม่ (หรือกลับกัน)
+        ระบบยังไม่รองรับการรวมหนี้เดิมกับสินค้าใหม่ในบิล/ใบเสร็จเดียว — ดูรายละเอียด §4.9
+      </div>
 
       <div class="callout info">
         <strong class="title">ตัวอย่าง Demo</strong>
@@ -825,6 +886,7 @@
         </li>
         <li>หน้า <strong><code>/me</code></strong> (รายการร้านที่ผูกอุปกรณ์) แสดงยอดค้างของแต่ละร้านใต้ชื่อร้าน</li>
         <li><strong>ยังไม่มีปุ่มจ่ายเงินออนไลน์ในหน้าลูกค้า</strong> — ลูกค้าชำระที่ร้านด้วยเงินสด/โอน/พร้อมเพย์ แล้วเจ้าของร้านบันทึกรับเงินในระบบ</li>
+        <li><strong>ชำระหนี้เดิมกับซื้อสินค้าใหม่ต้องแยกกัน</strong> — ดู §4.9 (ยังไม่รองรับรวมในบิลเดียว)</li>
         <li><strong>Kiosk ไม่แสดงยอดค้าง</strong> — แสดงเฉพาะวันครบกำหนดของออเดอร์ใหม่</li>
       </ul>
       <figure class="mobile-shot">
@@ -834,10 +896,14 @@
 
       <h3>6.3 PDPA และความเป็นส่วนตัว</h3>
       <ul>
-        <li>เก็บเท่าที่จำเป็น: ชื่อ, เบอร์โทร, ยอดค้าง, ประวัติบิล/รับเงิน, หมายเหตุบัญชี</li>
+        <li>เก็บเท่าที่จำเป็น: ชื่อ, เบอร์โทร, ยอดค้าง, ประวัติบิล/รับเงิน, หมายเหตุบัญชี และ <strong>รูปถ่ายบัตรประชาชนลูกหนี้ + บันทึกความยินยอม</strong> (เฉพาะเมื่อใช้บัญชีเงินเชื่อ)</li>
+        <li><strong>รูปบัตรประชาชน:</strong> เก็บแบบ private (<code>credit-ids/</code>), เข้าถึงได้เฉพาะเจ้าของร้าน/Admin impersonate ผ่าน <code>/api/credit-id-cards/[customerId]</code> (<code>Cache-Control: private, no-store</code>) — <strong>ไม่แสดงต่อพนักงาน ลูกค้า kiosk หรือใน CSV/statement</strong>; พนักงานเห็นเพียงสรุปยอดที่ <code>/staff/customers/[id]</code> (เบอร์มาสก์) และไม่มีปุ่มจัดการ</li>
+        <li><strong>หนังสือแจ้ง/ความยินยอม:</strong> ฟอร์มเปิดบัญชีและฟอร์มเปลี่ยนรูปมีหนังสือแจ้งย่อ + checkbox ยืนยันว่าลูกหนี้ได้รับแจ้งและยินยอม; ระบบเก็บวันเวลา + เวอร์ชันข้อความ; ลิงก์นโยบาย <code>/privacy</code></li>
         <li>หน้าจอพนักงาน (<code>/staff/customers/[id]</code>) แสดง <strong>เบอร์โทรมาสก์</strong> (เช่น <code>089•••4567</code>) และ <strong>ไม่มีความสามารถแก้ไขบัญชีเงินเชื่อ</strong></li>
         <li>Admin ที่ impersonate ร้านจะเห็นเบอร์ลูกค้า <strong>แบบมาสก์</strong> ในหน้าลูกหนี้/ส่งออก CSV (ตามนโยบาย CRM) ส่วนเจ้าของร้านเห็นเบอร์เต็มเพื่อการติดต่อ</li>
-        <li>หลีกเลี่ยงการจดข้อมูลอ่อนไหวในช่องหมายเหตุ/โน้ต และไม่แชร์ภาพหน้าจอที่มีเบอร์/ยอดค้างให้บุคคลภายนอก</li>
+        <li>หลีกเลี่ยงการจดข้อมูลอ่อนไหวในช่องหมายเหตุ/โน้ต และไม่แชร์ภาพหน้าจอที่มีเบอร์/ยอดค้าง/รูปบัตรให้บุคคลภายนอก</li>
+        <li><strong>สิทธิ์ของลูกหนี้:</strong> ขอดู/แก้ไข/ลบรูปบัตรหรือถอนความยินยอมได้โดยติดต่อร้าน → เจ้าของลบรูปที่หน้าบัญชี; การลบข้อมูลลูกค้า (PDPA) ในระบบจะลบไฟล์รูป + ล้าง consent ให้; ไฟล์ตกค้างจะถูกลบด้วย cron ทำความสะอาด</li>
+        <li><strong>ข้อกฎหมายไทย:</strong> บัตรประชาชนอาจมีข้อมูลอ่อนไหว (เช่น ศาสนา) ตาม PDPA มาตรา 26 → ต้องมีความยินยอมชัดแจ้ง + แจ้งวัตถุประสงค์ (มาตรา 23) + เก็บเท่าที่จำเป็น (มาตรา 22) + มาตรการความมั่นคงปลอดภัย (มาตรา 37) + รองรับสิทธิ์/แจ้งเหตุละเมิด; ควรปิดทับศาสนาก่อนถ่าย, ไม่เก็บตัวบัตรจริง, กำหนดระยะเวลาเก็บ/ลบ และให้ที่ปรึกษากฎหมาย/DPO ตรวจข้อความก่อนใช้จริง (ดู §3.4)</li>
         <li>การลบ/ปิดข้อมูลลูกค้าที่มียอดค้างต้องใช้กระบวนการ PDPA ของร้าน (ระบบไม่ลบลูกค้าที่มีประวัติการเงินทิ้งอัตโนมัติ)</li>
       </ul>
     </section>
@@ -847,6 +913,7 @@
 
       <h3>7.1 Eligibility</h3>
       <pre><code>allowed ⟺ account.status === "active"
+          ∧ hasCreditIdCard(account)   // มีรูปบัตร + consent แล้ว
           ∧ outstandingSatang + creditPortionSatang &lt;= creditLimitSatang
           ∧ ไม่มีบิลค้างที่ now &gt; dueAt
 creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเฉพาะเคาน์เตอร์)</code></pre>
@@ -889,6 +956,8 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
             <tr><td>ยอดรับเงิน</td><td>&gt; 0 และ ≤ ยอดค้างรวม</td></tr>
             <tr><td>ความยาวหมายเหตุบัญชี</td><td>200 ตัวอักษร</td></tr>
             <tr><td>CSV export</td><td>สูงสุด 10,000 แถว (หนึ่งแถวต่อบิลค้าง)</td></tr>
+            <tr><td>รูปบัตรประชาชนลูกหนี้</td><td>PNG/JPG/WEBP/HEIC (ตรวจ magic bytes) ≤ 5MB, 1 รูปต่อบัญชี (เปลี่ยนแล้วลบเก่า)</td></tr>
+            <tr><td>หนังสือแจ้ง/consent</td><td>เวอร์ชัน <code>2026-12-23</code> (บันทึกวันเวลา + เวอร์ชัน; เปลี่ยนรูปต้องยินยอมใหม่)</td></tr>
           </tbody>
         </table>
       </div>
@@ -917,7 +986,7 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
         วงเงิน 2,000 บาท ปิดบิลตรงเวลาครบ 3 ครั้ง → <code>2,000 × 1.10 = 2,200</code> → เพิ่มเป็น 2,200 บาท (ปัดขึ้นขั้น 100)
       </div>
 
-      <h3>7.5 ตัวอย่างจากร้าน Demo (v0.23.1)</h3>
+      <h3>7.5 ตัวอย่างจากร้าน Demo (v0.24.0)</h3>
       <div class="table-wrap">
         <table>
           <thead><tr><th>ลูกค้า</th><th>สถานะ</th><th>วงเงิน</th><th>ชำระภายใน</th><th>ยอดค้าง</th><th>หมายเหตุ</th></tr></thead>
@@ -967,14 +1036,14 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
         <table>
           <thead><tr><th>อาการ</th><th>สาเหตุที่พบบ่อย</th><th>วิธีแก้</th></tr></thead>
           <tbody>
-            <tr><td>ไม่เห็นตัวเลือก “ลงบัญชี” ที่ <code>/shop/new-order</code></td><td>ลูกค้าที่เลือกไม่มีบัญชี / ถูกระงับ / มีบิลเลยกำหนด / วงเงินเต็ม / ยังไม่ได้เลือกลูกค้าให้ตรง</td><td>ตรวจสถานะใน <code>/shop/tabs/[id]</code>; เก็บเงินหรือเปิดบัญชี/เพิ่มวงเงินตามเงื่อนไข §4.1</td></tr>
+            <tr><td>ไม่เห็นตัวเลือก “ลงบัญชี” ที่ <code>/shop/new-order</code></td><td>ลูกค้าที่เลือกไม่มีบัญชี / ถูกระงับ / มีบิลเลยกำหนด / วงเงินเต็ม / ยังไม่ครบเอกสารบัตรประชาชน / ยังไม่ได้เลือกลูกค้าให้ตรง</td><td>ตรวจสถานะใน <code>/shop/tabs/[id]</code>; เก็บเงินหรือเปิดบัญชี/เพิ่มวงเงิน/อัปโหลดรูปบัตร+ยินยอมตามเงื่อนไข §4.1</td></tr>
             <tr><td><code>/staff</code> ไม่มีตัวเลือก “ลงบัญชี”</td><td>หน้า <code>/staff</code> เป็นฟอร์มเปิดออเดอร์ที่ไม่มี tab option</td><td>ให้ใช้ <code>/staff/pos</code> (ต้องมีสิทธิ์ <code>pos_sell</code>) หรือให้เจ้าของร้านทำรายการที่ <code>/shop/new-order</code></td></tr>
             <tr><td>ขึ้น “ลูกค้ายังไม่มีบัญชีเงินเชื่อ”</td><td>ยังไม่ได้เปิดบัญชี หรือเลือกเบอร์ไม่ตรงกับลูกค้าในระบบ</td><td>เปิดบัญชีที่ <code>/shop/customers/[id]</code> และตรวจว่าเบอร์ตรงกัน</td></tr>
             <tr><td>ขึ้น “ยอดนี้เกินวงเงินเชื่อที่เหลือ”</td><td>ยอดที่จะลงบัญชีมากกว่าวงเงินคงเหลือ</td><td>รับชำระยอดเดิมก่อน, เพิ่มวงเงินที่หน้าบัญชี (ต้องไม่ต่ำกว่ายอดค้าง), หรือเก็บเงินสด/มัดจำบางส่วน</td></tr>
             <tr><td>ขึ้น “มีบิลค้างเลยกำหนดชำระ”</td><td>มีบิลเก่าเลยกำหนด</td><td>เก็บชำระบิลเก่าให้หมดก่อน (รับเงินได้แม้บัญชีถูกระงับ) แล้วจึงลงบัญชีใหม่</td></tr>
             <tr><td>ขึ้น “มัดจำใช้ได้เฉพาะออเดอร์ที่ลงบัญชี” / “มัดจำได้เฉพาะออเดอร์ที่สั่งที่เคาน์เตอร์”</td><td>กรอกมัดจำกับวิธีจ่ายอื่น หรือไม่ใช่ช่องทางเคาน์เตอร์</td><td>ใช้มัดจำเฉพาะวิธี “ลงบัญชี” ที่ <code>/shop/new-order</code> (channel counter)</td></tr>
             <tr><td>กรอกมัดจำแล้ว error</td><td>มัดจำ ≤ 0 หรือ ≥ ยอดออเดอร์</td><td>ตั้งมัดจำมากกว่า 0 แต่น้อยกว่ายอดรวม (ปุ่ม 30% ช่วยคำนวณให้)</td></tr>
-            <tr><td>ไม่เห็นปุ่ม “จ่ายทีหลัง (ลงบัญชี)” ที่ kiosk</td><td>เครื่องไม่ได้ผูกสมาชิกของลูกค้าคนนั้น / บัญชีไม่ active / เลยกำหนด / วงเงินไม่พอ</td><td>ให้ลูกค้าผูกอุปกรณ์ผ่าน QR สมาชิก, เก็บยอดค้าง, หรือเปิด/เพิ่มวงเงิน</td></tr>
+            <tr><td>ไม่เห็นปุ่ม “จ่ายทีหลัง (ลงบัญชี)” ที่ kiosk</td><td>เครื่องไม่ได้ผูกสมาชิกของลูกค้าคนนั้น / บัญชีไม่ active / ไม่มีรูปบัตร+ยินยอม / เลยกำหนด / วงเงินไม่พอ</td><td>ให้ลูกค้าผูกอุปกรณ์ผ่าน QR สมาชิก, เก็บยอดค้าง, อัปโหลดรูปบัตร+ยินยอม, หรือเปิด/เพิ่มวงเงิน</td></tr>
             <tr><td>กดยืนยันชำระเงินในคิวออเดอร์ไม่ได้</td><td>บิลเป็น <code>tab</code> — ต้องรับเงินที่หน้าบัญชีเงินเชื่อ</td><td>ไปที่ <code>/shop/tabs/[customerId]</code> แล้วบันทึกรับเงิน</td></tr>
             <tr><td>ใบรับเงินผิด/Receipt ซ้ำ</td><td>บันทึกผิดจำนวน/ผิดคน/กดซ้ำ</td><td>ใช้ <strong>ยกเลิกใบรับเงิน</strong> ที่ประวัติการรับเงิน (แต้มที่ออกแล้วไม่คืนอัตโนมัติ)</td></tr>
             <tr><td>อยากแก้ยอดค้างแต่ลบ ledger ไม่ได้</td><td>ระบบเก็บ ledger แบบ immutable</td><td>ใช้ void (สำหรับรับเงินผิด) หรือ write-off (หนี้สูญ) เท่านั้น — ห้ามแก้ DB ตรง</td></tr>
@@ -983,7 +1052,13 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
             <tr><td>CSV export ขึ้น 403</td><td>บัญชีไม่ใช่เจ้าของร้าน (เช่น พนักงาน)</td><td>ให้เจ้าของร้านหรือ Admin impersonate เป็นคนส่งออก</td></tr>
             <tr><td>CSV export ขึ้น 413</td><td>บิลค้างเกิน 10,000 แถว</td><td>เก็บชำระบิลเก่าบางส่วนก่อนแล้วส่งออกใหม่</td></tr>
             <tr><td>บัญชีถูกระงับเองหลังเลยกำหนด</td><td>cron รายวัน <code>credit-tab-overdue</code> ทำงาน</td><td>รับชำระยอดค้างให้หมด (ระบบเปิดใช้งานคืนอัตโนมัติเมื่อยอดค้าง 0) หรือกด “เปิดใช้งานอีกครั้ง”</td></tr>
-            <tr><td>ขึ้น “ทำรายการถี่เกินไป กรุณารอสักครู่”</td><td>ถูก rate limit (เปิดบัญชี 20 ครั้ง/10 นาที, รับเงิน 40 ครั้ง/10 นาที ต่อร้าน+IP)</td><td>รอสักครู่แล้วลองใหม่</td></tr>
+            <tr><td>ขึ้น “ทำรายการถี่เกินไป กรุณารอสักครู่”</td><td>ถูก rate limit (เปิดบัญชี 20 ครั้ง/10 นาที, รับเงิน 40 ครั้ง/10 นาที, อัปโหลด/ลบรูปบัตร 30 ครั้ง/10 นาที ต่อร้าน+IP)</td><td>รอสักครู่แล้วลองใหม่</td></tr>
+            <tr><td>เปิดบัญชีไม่ได้ / ปุ่มเปิดบัญชีสีจาง</td><td>ยังไม่ได้แนบรูปบัตรประชาชน หรือยังไม่ติ๊กยืนยันความยินยอม (PDPA)</td><td>อัปโหลดรูป + เปิดอ่านหนังสือแจ้ง + ติ๊กยืนยันความยินยอม แล้วกดเปิดบัญชี</td></tr>
+            <tr><td>ขึ้น “บัญชีเงินเชื่อยังไม่มีรูปบัตรประชาชน/ความยินยอม” (<code>missing-id-card</code>)</td><td>บัญชีเก่ายังไม่มีรูป หรือถูกลบรูป/ถอนความยินยอม</td><td>เจ้าของร้านไปที่ <code>/shop/tabs/[customerId]</code> → การ์ดรูปบัตรประชาชน → อัปโหลดรูป + ยินยอมใหม่ (บิลค้างเดิมยังชำระได้)</td></tr>
+            <tr><td>พนักงานมองไม่เห็นรูปบัตร/ไม่พบการ์ดรูปบัตร</td><td>ระบบจำกัดสิทธิ์เฉพาะเจ้าของ/Admin impersonate — พนักงานเข้าไม่ได้ (403)</td><td>ให้เจ้าของร้าน/Admin impersonate เป็นผู้จัดการรูปบัตร; พนักงานแจ้งเจ้าของแทน</td></tr>
+            <tr><td>อยากลบรูปบัตรหรือถอนความยินยอม</td><td>ลูกหนี้ใช้สิทธิ์ PDPA</td><td>เจ้าของร้านกด <strong>“ลบรูปบัตรประชาชน”</strong> ที่ <code>/shop/tabs/[customerId]</code> (ยืนยัน) → ระบบลบไฟล์และล้าง consent; บัญชีจะลงบัญชีใหม่ไม่ได้จนกว่าจะเพิ่มใหม่</td></tr>
+            <tr><td>ไฟล์รูปบัตรอัปโหลดไม่ผ่าน</td><td>ไฟล์ใหญ่เกิน 5MB / ไม่ใช่ PNG/JPG/WEBP/HEIC จริง (เปลี่ยนนามสกุลมาก็ไม่ผ่าน magic-byte check)</td><td>ลองถ่าย/บันทึกใหม่เป็น JPG/PNG ให้ชัดและเล็กกว่า 5MB แล้วอัปโหลดอีกครั้ง</td></tr>
+            <tr><td>ชำระหนี้เดิมรวมกับซื้อสินค้าใหม่ในบิลเดียว</td><td>ระบบยังไม่รองรับ (ดู §4.9)</td><td>รับชำระหนี้เดิมที่ <code>/shop/tabs/[customerId]</code> แยกก่อน แล้วจึงขายสินค้าใหม่</td></tr>
             <tr><td>ลูกค้าไม่เห็นยอดค้างใน <code>/s/[slug]/orders</code></td><td>อุปกรณ์ยังไม่ผูกสมาชิก หรือไม่มี outstanding</td><td>ให้ลูกค้าผูกอุปกรณ์ผ่าน QR สมาชิก; ตรวจว่ามียอดค้างจริงใน <code>/shop/tabs</code></td></tr>
           </tbody>
         </table>
@@ -991,7 +1066,7 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
     </section>
 
     <section id="sop">
-      <h2><span class="num">09</span> SOP สำหรับพนักงานหน้าร้าน (v0.23.1)</h2>
+      <h2><span class="num">09</span> SOP สำหรับพนักงานหน้าร้าน (v0.24.0)</h2>
       <div class="callout warn">
         <strong class="title">สรุปสิทธิ์พนักงาน</strong>
         พนักงาน (<code>branch_staff</code>) <strong>เปิด/แก้/ระงับ/รับเงิน/ตัดหนี้/ส่งออก CSV ไม่ได้</strong> —
@@ -1008,14 +1083,14 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
         <li><strong>ลูกค้าขอชำระยอดค้าง/ขอดูยอด:</strong> ให้ติดต่อ <strong>เจ้าของร้าน/ผู้จัดการ</strong> เพื่อบันทึกรับเงินที่ <code>/shop/tabs/[customerId]</code> (พนักงานไม่สามารถบันทึกรับเงินเองได้)</li>
         <li><strong>ลูกค้าถูกระงับหรือเลยกำหนด:</strong> อธิบายว่าลงบัญชีใหม่ไม่ได้จนกว่าจะชำระยอดค้าง — ซื้อสดยังทำได้ปกติ;
           แจ้งเจ้าของร้านเพื่อเก็บเงิน/พิจารณาเปิดใช้งาน</li>
-        <li><strong>ข้อมูลส่วนตัว:</strong> ใช้ชื่อ/เบอร์เฉพาะการติดต่อหน้าร้าน อย่าถ่ายหรือส่งต่อหน้าจอที่มีข้อมูลลูกหนี้</li>
+        <li><strong>ข้อมูลส่วนตัว/รูปบัตรประชาชน:</strong> ใช้ชื่อ/เบอร์เฉพาะการติดต่อหน้าร้าน อย่าถ่ายหรือส่งต่อหน้าจอที่มีข้อมูลลูกหนี้; <strong>พนักงานไม่มีสิทธิ์ดู/อัปโหลด/ลบรูปบัตรประชาชน</strong> — ถ้าลูกค้าขอแก้ไข/ลบรูปบัตรหรือถอนความยินยอม ให้พาไปพบเจ้าของร้านหรือแจ้งเจ้าของร้านดำเนินการที่ <code>/shop/tabs/[customerId]</code></li>
         <li><strong>กรณีผิดพลาด/สงสัย:</strong> อย่าแก้ไขเอง — แจ้งเจ้าของร้านหรือ Platform Admin เพื่อตรวจสอบ audit log</li>
       </ol>
       <figure>
         <img src="screenshots/11-staff-customer-credit-readonly.png" alt="หน้าลูกค้าของพนักงานแสดงสรุบบัญชีเงินเชื่อแบบอ่านอย่างเดียว" />
         <figcaption><strong>ภาพ 11 — มุมมองพนักงาน <code>/staff/customers/[id]</code>:</strong> การ์ดบัญชีเงินเชื่อแบบอ่านอย่างเดียว (คงค้าง ฿60.00 · วงเงิน ฿2,000.00) พร้อมเบอร์มาสก์ — ไม่มีปุ่มจัดการ/รับเงิน</figcaption>
       </figure>
-      <p>เป้าหมายอนาคต (P3): เพิ่มสิทธิ์/หน้าจอให้พนักงานรับชำระบางส่วนหรือ QR settle ที่เคาน์เตอร์ (ยังไม่ทำใน v0.23.1)</p>
+      <p>เป้าหมายอนาคต (P3): เพิ่มสิทธิ์/หน้าจอให้พนักงานรับชำระบางส่วนหรือ QR settle ที่เคาน์เตอร์ (ยังไม่ทำใน v0.24.0)</p>
     </section>
 
     <section id="screenshots">
@@ -1024,7 +1099,7 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
         <table>
           <thead><tr><th>#</th><th>ภาพ</th><th>คำอธิบาย</th></tr></thead>
           <tbody>
-            <tr><td>01</td><td><a href="screenshots/01-customer-detail-open-credit-form.png">01-customer-detail-open-credit-form.png</a></td><td>หน้ารายละเอียดลูกค้า (เจ้าของร้าน): ฟอร์ม <strong>เปิดบัญชีเงินเชื่อ</strong> (วงเงิน 1,000 / 7 วัน / ตัวเลือก auto-increase)</td></tr>
+            <tr><td>01</td><td><a href="screenshots/01-customer-detail-open-credit-form.png">01-customer-detail-open-credit-form.png</a></td><td>หน้ารายละเอียดลูกค้า (เจ้าของร้าน): ฟอร์ม <strong>เปิดบัญชีเงินเชื่อ</strong> (วงเงิน 1,000 / 7 วัน / auto-increase + ส่วน <strong>แนบรูปบัตรประชาชนลูกหนี้ + หนังสือแจ้ง/ยินยอม PDPA</strong>; ภาพอาจเป็นเวอร์ชันก่อนเพิ่มส่วนบัตร — ดู UI จริงในระบบ)</td></tr>
             <tr><td>02</td><td><a href="screenshots/02-tabs-debtor-list.png">02-tabs-debtor-list.png</a></td><td><code>/shop/tabs</code>: สรุปยอดค้าง/ลูกหนี้/เกินกำหนด, อายุหนี้, รายชื่อลูกหนี้ + ปุ่มโทร/SMS/ดูบัญชี + ส่งออก CSV</td></tr>
             <tr><td>03</td><td><a href="screenshots/03-new-order-tab-deposit.png">03-new-order-tab-deposit.png</a></td><td><code>/shop/new-order</code>: เลือกลูกค้า, เลือกวิธีจ่าย <strong>ลงบัญชี</strong>, กรอก <strong>มัดจำ 30% = 57.00</strong> (ยอดรวม 190.00)</td></tr>
             <tr><td>04</td><td><a href="screenshots/04-order-result-tab.png">04-order-result-tab.png</a></td><td>ผลลัพธ์ออเดอร์: <strong>รับมัดจำแล้ว ฿57.00 · ลงบัญชี ฿133.00 · ครบกำหนด 2 ม.ค. 2570</strong> + QR ผูกสมาชิก</td></tr>
@@ -1057,18 +1132,19 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
           </ul>
         </li>
         <li><strong>Database:</strong> ตาราง <code>customer_credit_accounts</code> (unique <code>shop_id+customer_id</code>, <code>status</code>, <code>credit_limit_satang</code>, <code>due_days</code>,
-          <code>outstanding_satang</code>, <code>note</code>, <code>auto_increase_enabled</code>, <code>on_time_streak</code>, <code>suspended_*</code>),
+          <code>outstanding_satang</code>, <code>note</code>, <code>auto_increase_enabled</code>, <code>on_time_streak</code>, <code>suspended_*</code>,
+          <strong><code>id_card_photo_key</code>, <code>id_card_photo_uploaded_at</code>, <code>id_card_photo_uploaded_by</code>, <code>id_card_consent_at</code>, <code>id_card_consent_version</code></strong>),
           <code>customer_credit_ledger</code> (immutable, unique <code>idempotency_key</code>), <code>tab_payments</code> (voided ไม่ลบ),
           <code>orders.due_at</code> + <code>orders.deposit_satang</code>
           <ul>
-            <li>Migrations: <code>drizzle/0035_customer_credit_tab.sql</code> (P1) + <code>drizzle/0036_credit_tab_p2_features.sql</code> (P2: deposit/auto-increase และคอลัมน์ที่เกี่ยวข้อง)</li>
-            <li><strong>Production migration:</strong> ต้องรัน migration ที่ค้างอยู่ให้ครบก่อนใช้ P2 (ปัจจุบันค้างชุด 0036–0049 ตาม
+            <li>Migrations: <code>drizzle/0035_customer_credit_tab.sql</code> (P1) + <code>drizzle/0036_credit_tab_p2_features.sql</code> (P2: deposit/auto-increase) + <strong><code>drizzle/0050_credit_id_card.sql</code></strong> (เอกสารลูกหนี้/PDPA)</li>
+            <li><strong>Production migration:</strong> ต้องรัน migration ที่ค้างอยู่ให้ครบก่อนใช้ (ปัจจุบันค้างชุด 0036–0050 ตาม
               <a href="../../DEPLOYMENT.md">docs/DEPLOYMENT.md</a> §3.1 — ให้ <code>npm run db:align-migrations</code> dry-run แล้ว <code>-- --apply</code> ตามขั้นตอนก่อน <code>db:migrate</code>)</li>
           </ul>
         </li>
         <li><strong>Audit actions:</strong> <code>credit_account_opened</code>, <code>credit_account_updated</code>, <code>credit_account_suspended</code>,
           <code>credit_account_resumed</code>, <code>credit_payment_received</code>, <code>credit_payment_voided</code>,
-          <code>credit_bill_written_off</code>, <code>tabs_exported</code>
+          <code>credit_bill_written_off</code>, <code>tabs_exported</code>, <strong><code>credit_id_card_uploaded</code>, <code>credit_id_card_removed</code></strong>
           <ul>
             <li>actor เป็นผู้ใช้จริง (เจ้าของร้าน หรือ admin ที่ impersonate) — impersonation start/stop ถูก audit แยกใน <code>admin-actions</code></li>
           </ul>
@@ -1077,8 +1153,16 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
           <ul>
             <li>เปิดบัญชี: 20 ครั้ง / 10 นาที ต่อ <code>(shopId, IP)</code> (key <code>tab_open:&lt;shopId&gt;:&lt;ip&gt;</code>) + แจ้งเตือนความผิดปกติ</li>
             <li>บันทึกรับเงิน: 40 ครั้ง / 10 นาที ต่อ <code>(shopId, IP)</code> (key <code>tab_settle:&lt;shopId&gt;:&lt;ip&gt;</code>) + แจ้งเตือนความผิดปกติ</li>
+            <li>อัปโหลด/เปลี่ยนรูปบัตรประชาชน: 30 ครั้ง / 10 นาที ต่อ <code>(shopId, IP)</code> (key <code>tab_idcard:&lt;shopId&gt;:&lt;ip&gt;</code>)</li>
+            <li>ลบรูปบัตรประชาชน: 30 ครั้ง / 10 นาที ต่อ <code>(shopId, IP)</code> (key <code>tab_idcard_remove:&lt;shopId&gt;:&lt;ip&gt;</code>)</li>
             <li>action อื่น (แก้ไข/ระงับ/void/writeoff) ใช้ <code>requireShopWrite()</code> + audit; ไม่มี rate limit เฉพาะ</li>
           </ul>
+        </li>
+        <li><strong>Private image API:</strong> <code>GET /api/credit-id-cards/[customerId]</code> — ตรวจ session + role (<code>shop_owner</code> ของร้านตัวเอง หรือ <code>platform_admin</code> ที่ impersonate ร้าน) + <code>customerId</code> regex;
+          ตรวจ prefix <code>credit-ids/&lt;shopId&gt;/</code>; header <code>Cache-Control: private, no-store</code>, <code>X-Content-Type-Options: nosniff</code>; พนักงาน/ลูกค้า/public ได้ 401/403/404
+        </li>
+        <li><strong>File cleanup/erasure:</strong> <code>CleanOrphanedFilesUseCase</code> namespace <code>credit-ids/</code> (24h grace) ใช้ <code>allIdCardPhotoKeys()</code>;
+          <code>AnonymizeCustomerUseCase</code> ลบไฟล์ + ล้างฟิลด์ consent; <code>RemoveCreditIdCardUseCase</code> ลบไฟล์ + ล้างฟิลด์; replace ลบ blob เก่าหลัง DB ชี้ key ใหม่สำเร็จ
         </li>
         <li><strong>CSV export:</strong> <code>GET /api/shop/tabs/export</code>
           <ul>
@@ -1089,14 +1173,18 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
           </ul>
         </li>
         <li><strong>i18n:</strong> namespace <strong><code>tabs</code></strong> ใน <code>messages/th.json</code> + เพิ่มใน <code>src/i18n/client-messages.ts</code>
-          (client components: <code>TabAccountPanel</code>, <code>TabReminderBox</code>, <code>OpenTabAccountForm</code>); หน้า server ใช้ <code>getTranslations("tabs")</code></li>
+          (client components: <code>TabAccountPanel</code>, <code>TabReminderBox</code>, <code>OpenTabAccountForm</code>, <code>CreditIdCardFields</code>, <code>CreditIdCardPanel</code>); หน้า server ใช้ <code>getTranslations("tabs")</code></li>
         <li><strong>Statement:</strong> <code>/shop/tabs/[customerId]/statement</code> ใช้ browser <code>window.print()</code> — ไม่มี PDF generation ฝั่งเซิร์ฟเวอร์</li>
         <li><strong>Security / tenancy:</strong> ทุก query/repo scope <code>shopId</code>; repo + secret services มี <code>import "server-only"</code>;
           ตรวจ <code>requireShopAccess()</code> / <code>requireShopWrite()</code> / <code>requireCrmView()</code> / <code>requireShopPermission()</code> ตาม action;
           kiosk ใช้ <code>requireKioskShop()</code> + member cookie และไม่ส่ง outstanding ไปหน้าจอสาธารณะ</li>
-        <li><strong>Tests:</strong> <code>src/domain/services/credit-tab.test.ts</code> (policy/dueAt/aging/auto-increase),
+        <li><strong>Tests:</strong> <code>src/domain/services/credit-tab.test.ts</code> (policy/dueAt/aging/auto-increase + missing-id-card),
           <code>src/domain/services/credit-tab-csv.test.ts</code> (CSV escaping),
-          <code>src/application/use-cases/credit-tab/credit-tab.integration.test.ts</code> (open/update/settle FIFO/void/writeoff/points/tenant)</li>
+          <code>src/application/use-cases/credit-tab/credit-tab.integration.test.ts</code> (open/update/settle FIFO/void/writeoff/points/tenant + no-ID denial),
+          <code>credit-id-card.integration.test.ts</code> (validation/consent/private storage/replace/remove),
+          <code>app/api/credit-id-cards/route.test.ts</code> (auth/role/impersonation/tenant/cache headers),
+          <code>anonymize-customer.integration.test.ts</code> (erasure deletes photo),
+          <code>clean-orphaned-files.integration.test.ts</code> (credit-ids cleanup)</li>
       </ul>
       <div class="callout ok">
         <strong class="title">ฉบับ Markdown สำหรับ repo / ค้นหา</strong>
@@ -1112,10 +1200,10 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
         <li>คู่มือ Lucky Draw (โมดูลส่งเสริมการขาย): <a href="../lucky-draw/README.md">docs/manuals/lucky-draw/README.md</a></li>
         <li>บันทึกการเปลี่ยนแปลง: <a href="../../../CHANGELOG.md">CHANGELOG.md</a></li>
       </ul>
-      <p style="font-size:13px;color:var(--muted)">เอกสารนี้อ้างอิงจาก <code>docs/specs/customer-credit-tab.md</code> และการทดสอบ UI จริงบนร้าน Demo (Easy Order v0.23.1)</p>
+      <p style="font-size:13px;color:var(--muted)">เอกสารนี้อ้างอิงจาก <code>docs/specs/customer-credit-tab.md</code> และการทดสอบ UI จริงบนร้าน Demo (Easy Order v0.24.0)</p>
     </section>
 
-    <footer>Easy Order — Customer Credit Manual · v0.23.1 · 23 ธันวาคม 2569 · อ้างอิงสเปก <code>docs/specs/customer-credit-tab.md</code></footer>
+    <footer>Easy Order — Customer Credit Manual · v0.24.0 · 23 ธันวาคม 2569 · อ้างอิงสเปก <code>docs/specs/customer-credit-tab.md</code></footer>
   </main>
 </div>
 </body>

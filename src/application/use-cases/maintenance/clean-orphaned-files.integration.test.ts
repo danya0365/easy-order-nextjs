@@ -92,3 +92,20 @@ test("fails closed: a reference lookup error deletes nothing", async () => {
   await assert.rejects(boom.execute({ now: new Date() }), /db down/);
   assert.ok(storage.objects.has("slips/whatever.png"), "nothing deleted on error");
 });
+
+test("spares referenced credit-id photos but reaps orphaned ones", async () => {
+  const now = new Date();
+  const aged = new Date(now.getTime() - 2 * 86400_000);
+  const storage = new FakeStorage();
+  storage.add("credit-ids/shop/keep.png", aged);
+  storage.add("credit-ids/shop/gone.png", aged);
+
+  const res = await cleanup(storage).execute({
+    now,
+    extraReferencedKeys: ["credit-ids/shop/keep.png"],
+  });
+
+  assert.equal(res.deleted, 1);
+  assert.ok(storage.objects.has("credit-ids/shop/keep.png"), "referenced ID card kept");
+  assert.ok(!storage.objects.has("credit-ids/shop/gone.png"), "orphaned ID card removed");
+});

@@ -9,8 +9,11 @@ import { bahtToSatang } from "@/src/presentation/lib/money";
 import { AUDIT_ACTIONS } from "@/src/application/services/AuditLogger";
 import {
   OpenCreditAccountUseCase,
+  RemoveCreditIdCardUseCase,
   SetCreditAccountStatusUseCase,
   UpdateCreditAccountUseCase,
+  UploadCreditIdCardUseCase,
+  type CreditIdCardUpload,
 } from "@/src/application/use-cases/credit-tab/CreditAccountUseCases";
 import {
   SettleTabPaymentUseCase,
@@ -30,6 +33,19 @@ function parseBaht(raw: string, label: string): number {
   const baht = Number(raw);
   if (!Number.isFinite(baht) || baht < 0) throw new Error(`${label}ไม่ถูกต้อง`);
   return bahtToSatang(baht);
+}
+
+async function readIdCardUpload(formData: FormData): Promise<CreditIdCardUpload> {
+  const photo = formData.get("idCardPhoto");
+  if (!photo || typeof photo === "string") {
+    throw new Error("กรุณาแนบรูปถ่ายบัตรประชาชนลูกหนี้");
+  }
+  const file = photo as File;
+  if (!file.size) throw new Error("กรุณาแนบรูปถ่ายบัตรประชาชนลูกหนี้");
+  return {
+    contentType: file.type,
+    bytes: new Uint8Array(await file.arrayBuffer()),
+  };
 }
 
 function revalidateTabs(customerId?: string) {
@@ -59,9 +75,11 @@ export async function openCreditAccountAction(
     if (!guard.allowed) return { error: "ทำรายการถี่เกินไป กรุณารอสักครู่" };
 
     const dueDays = Number(str(formData.get("dueDays")) || "7");
+    const idCard = await readIdCardUpload(formData);
     await new OpenCreditAccountUseCase(
       container.customerRepository,
       container.customerCreditRepository,
+      container.slipStorage,
     ).execute({
       shopId,
       customerId,
@@ -70,6 +88,8 @@ export async function openCreditAccountAction(
       autoIncreaseEnabled: str(formData.get("autoIncreaseEnabled")) === "1",
       note: str(formData.get("note")) || null,
       openedBy: actor.id,
+      idCard,
+      idCardConsent: str(formData.get("idCardConsent")) === "1",
     });
 
     await container.auditLogger.record({
@@ -80,6 +100,97 @@ export async function openCreditAccountAction(
       targetId: customerId,
       shopId,
       ip,
+    });
+    revalidateTabs(customerId);
+    revalidatePath(`/shop/customers/${customerId}`);
+    return { ok: true };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}
+
+/** Owner uploads or replaces the debtor's ID-card photo (PDPA-restricted). */
+export async function uploadCreditIdCardAction(
+  formData: FormData,
+): Promise<CreditActionResult> {
+  try {
+    const { actor, shopId } = await requireShopWrite();
+    const customerId = str(formData.get("customerId"));
+    if (!customerId) return { error: "ไม่พบลูกค้า" };
+    const ip = await getClientIp();
+    const guard = await container.sensitiveActionGuard.check({
+      key: `tab_idcard:${shopId}:${ip}`,
+      limit: 30,
+      windowMs: 10 * 60_000,
+      shopId,
+      ip,
+      alertTitle: "⚠️ อัปโหลดบัตรประชาชนถี่ผิดปกติ",
+      alertBody: "มีการอัปโหลดรูปบัตรประชาชนหลายครั้งในเวลาสั้น ๆ",
+    });
+    if (!guard.allowed) return { error: "ทำรายการถี่เกินไป กรุณารอสักครู่" };
+
+    const result = await new UploadCreditIdCardUseCase(
+      container.customerCreditRepository,
+      container.slipStorage,
+    ).execute({
+      shopId,
+      customerId,
+      idCard: await readIdCardUpload(formData),
+      idCardConsent: str(formData.get("idCardConsent")) === "1",
+      uploadedBy: actor.id,
+    });
+
+    await container.auditLogger.record({
+      actorUserId: actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.creditIdCardUploaded,
+      targetType: "customer",
+      targetId: customerId,
+      shopId,
+      ip,
+      metadata: {
+        replaced: result.replaced,
+        consentVersion: result.account.idCardConsentVersion,
+      },
+    });
+    revalidateTabs(customerId);
+    revalidatePath(`/shop/customers/${customerId}`);
+    return { ok: true };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}
+
+/** Owner removes the debtor's ID-card photo + consent record. */
+export async function removeCreditIdCardAction(
+  customerId: string,
+): Promise<CreditActionResult> {
+  try {
+    const { actor, shopId } = await requireShopWrite();
+    const ip = await getClientIp();
+    const guard = await container.sensitiveActionGuard.check({
+      key: `tab_idcard_remove:${shopId}:${ip}`,
+      limit: 30,
+      windowMs: 10 * 60_000,
+      shopId,
+      ip,
+      alertTitle: "⚠️ ลบรูปบัตรประชาชนถี่ผิดปกติ",
+      alertBody: "มีการลบรูปบัตรประชาชนหลายครั้งในเวลาสั้น ๆ",
+    });
+    if (!guard.allowed) return { error: "ทำรายการถี่เกินไป กรุณารอสักครู่" };
+    const result = await new RemoveCreditIdCardUseCase(
+      container.customerCreditRepository,
+      container.slipStorage,
+    ).execute(shopId, customerId);
+    await container.auditLogger.record({
+      actorUserId: actor.id,
+      actorRole: actor.role,
+      action: AUDIT_ACTIONS.creditIdCardRemoved,
+      targetType: "customer",
+      targetId: customerId,
+      shopId,
+      ip,
+      metadata: { removed: result.removed },
     });
     revalidateTabs(customerId);
     revalidatePath(`/shop/customers/${customerId}`);

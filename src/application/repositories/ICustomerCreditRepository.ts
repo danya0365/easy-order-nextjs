@@ -18,6 +18,12 @@ export interface CreateCreditAccountInput {
   autoIncreaseEnabled?: boolean;
   note?: string | null;
   openedBy: string | null;
+  /** Private debtor ID-card photo (mandatory for every new credit account). */
+  idCardPhotoKey: string;
+  idCardPhotoUploadedAt: string;
+  idCardPhotoUploadedBy: string | null;
+  idCardConsentAt: string;
+  idCardConsentVersion: string;
 }
 
 export interface UpdateCreditAccountInput {
@@ -29,6 +35,11 @@ export interface UpdateCreditAccountInput {
   status?: CreditAccountStatus;
   suspendedAt?: string | null;
   suspendedReason?: string | null;
+  idCardPhotoKey?: string | null;
+  idCardPhotoUploadedAt?: string | null;
+  idCardPhotoUploadedBy?: string | null;
+  idCardConsentAt?: string | null;
+  idCardConsentVersion?: string | null;
 }
 
 export interface AppendCreditEntryInput {
@@ -74,6 +85,8 @@ export interface ICustomerCreditRepository {
     customerId: string,
     patch: UpdateCreditAccountInput,
   ): Promise<CustomerCreditAccount>;
+  /** Every stored debtor ID-card photo key (used by orphaned-file cleanup). */
+  allIdCardPhotoKeys(): Promise<string[]>;
 
   /**
    * Append one immutable ledger row and move `outstanding_satang` in the same

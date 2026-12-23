@@ -1,6 +1,6 @@
 # Spec: บัญชีเงินเชื่อลูกค้า (Customer credit / "ลงบัญชี") — 2026-12-14
 
-> สถานะ: **P1 + P2 เสร็จ** · เจ้าของงาน: agent session 2026-12-14 · เอกสารนี้คือ source of truth
+> สถานะ: **P1 + P2 + บัตรประชาชนลูกหนี้ (PDPA) เสร็จ** · เจ้าของงาน: agent session 2026-12-14 · เอกสารนี้คือ source of truth
 > ของฟีเจอร์ — อัปเดต checkbox ทุกครั้งที่ทำขั้นนั้นเสร็จ (ใช้ดู progress)
 > คู่มือใช้งานสำหรับ Admin / เจ้าของร้าน / พนักงาน: [`docs/manuals/customer-credit/README.md`](../manuals/customer-credit/README.md)
 > (+ [ฉบับ HTML พร้อมภาพหน้าจอ](../manuals/customer-credit/index.html))
@@ -29,6 +29,7 @@
 | การทวง | **in-app + `/me` + ปุ่มโทร/SMS สำเร็จรูป** (ไม่มี SMS provider ใน MVP) |
 | overdue | **บล็อกเฉพาะลงบัญชีใหม่** — ซื้อสดยังทำได้ |
 | กระเป๋าแต้ม | แต้มออกเมื่อ **จ่ายจริง** (เหมือนเดิม) — ออเดอร์ลงบัญชีได้แต้มตอนเคลียร์ |
+| เอกสารลูกหนี้ | **บังคับรูปถ่ายบัตรประชาชน + บันทึกความยินยอม (PDPA)** ทุกบัญชี ก่อนเปิดใช้ลงบัญชีใหม่ — เจ้าของร้าน/Admin impersonate เท่านั้นที่อัปโหลด/ดู/ลบได้ (2026-12-23) |
 
 ## Non-goals (ห้ามทำใน MVP)
 
@@ -38,15 +39,18 @@
 - credit scoring จากบุคคลที่สาม / KYC ระดับธนาคาร
 - ลงบัญชีผ่านช่องทาง online (ต้องมี KYC ก่อน — เก็บเป็น P3)
 - ลบแถว ledger ทุกกรณี (แก้ผิด = void/writeoff เท่านั้น)
+- เก็บตัวบัตรประชาชนจริง / ใช้รูปบัตรเพื่อการตลาด / ให้พนักงานหรือลูกค้าเข้าถึงรูปบัตร
 
 ## กฎการคำนวณ (domain)
 
 ```
 allowed  ⟺ account.status === "active"
+          ∧ hasCreditIdCard(account)        // มีรูปบัตร + บันทึก consent แล้ว
           ∧ outstandingSatang + orderTotalSatang <= creditLimitSatang
           ∧ ไม่มีบิลค้างที่เลย dueAt
 
-reason code: "ok" | "no-account" | "suspended" | "over-limit" | "overdue"
+reason code: "ok" | "no-account" | "closed" | "suspended"
+             | "missing-id-card" | "over-limit" | "overdue"
 ```
 
 - `dueAt` ของออเดอร์ = วันที่วางบิล + `dueDays` โดยนับด้วย **Bangkok day boundary**
@@ -73,6 +77,12 @@ customer_credit_accounts          -- 1 บัญชี : 1 (shop, customer)
   opened_at          text
   suspended_at       text
   suspended_reason   text
+  -- เอกสารลูกหนี้ (PDPA) — เพิ่มใน migration 0050
+  id_card_photo_key           text null   -- private key: credit-ids/<shopId>/<customerId>-<nonce>.<ext>
+  id_card_photo_uploaded_at   text null
+  id_card_photo_uploaded_by   → users.id null
+  id_card_consent_at          text null
+  id_card_consent_version     text null   -- เช่น "2026-12-23" (เวอร์ชันข้อความแจ้ง/ยินยอม)
   created_at / updated_at
 
 tab_payments                      -- หัวใบรับเงิน (1 ครั้งรับเงิน = 1 row)
@@ -109,9 +119,19 @@ customer_credit_ledger            -- immutable, signed
 ## Flow
 
 ### 1) เปิดบัญชี (ร้านทำ)
-`/shop/customers/[id]` → section "บัญชีเงินเชื่อ" → วงเงิน (บาท) + dueDays → เปิด
+`/shop/customers/[id]` → section "บัญชีเงินเชื่อ" → วงเงิน (บาท) + dueDays + **รูปถ่ายบัตรประชาชนลูกหนี้ + ติ๊กยืนยันความยินยอม** → เปิด
 - write ผ่าน `requireShopWrite()` + audit + `sensitiveActionGuard`
+- **บังคับ:** ไม่มีรูป/ไม่ยินยอม → เปิดบัญชีไม่ได้; รูปต้องเป็น PNG/JPG/WEBP/HEIC จริง (ตรวจ magic bytes) ≤ 5MB; บันทึก `id_card_consent_at` + `id_card_consent_version`
+- เก็บไฟล์แบบ private ที่ `credit-ids/<shopId>/<customerId>-<nonce>.<ext>` ไม่มี public URL
 - เปิดซ้ำไม่ได้ (unique) — แก้วงเงิน/ระงับได้ภายหลัง
+- บัญชีเก่าที่ไม่มีรูป/ความยินยอม (ก่อน migration 0050) **ลงบัญชีใหม่ไม่ได้** (`missing-id-card`) แต่ยังรับชำระบิลค้างเดิมได้; เจ้าของอัปโหลดรูป+ความยินยอมที่หน้าบัญชีเพื่อปลดล็อก
+
+### 1.1) จัดการ/ลบรูปบัตรประชาชน (PDPA)
+- `/shop/tabs/[customerId]` มีการ์ด **"รูปถ่ายบัตรประชาชนลูกหนี้"** (เจ้าของร้าน/Admin impersonate): preview ผ่าน private route, เปลี่ยนรูป (ต้องยินยอมใหม่ + บันทึก consent version ใหม่), ลบรูป (ล้าง key/timestamp/consent; บิลค้างเดิมยังชำระได้ แต่ลงบัญชีใหม่ไม่ได้จนกว่าจะเพิ่มใหม่)
+- เปลี่ยนรูป: บันทึก key ใหม่ก่อน แล้วลบ blob เก่า; ถ้า DB error ให้ลบ blob ใหม่ทิ้ง
+- `AnonymizeCustomerUseCase` (PDPA erasure) ลบรูป + ล้างฟิลด์ consent ของบัญชีเงินเชื่อด้วย
+- `CleanOrphanedFilesUseCase` ดูแล namespace `credit-ids/` (24h grace; referenced keys จาก `allIdCardPhotoKeys()`)
+- **legal/PDPA note:** บัตรประชาชนไทยอาจแสดงศาสนา = ข้อมูลอ่อนไหวตาม PDPA มาตรา 26 ต้องมี **ความยินยอมชัดแจ้ง** (หรือฐานอื่นตามกฎหมาย) + แจ้งวัตถุประสงค์ตามมาตรา 23 + เก็บเท่าที่จำเป็น (มาตรา 22) + มาตรการความมั่นคงปลอดภัย (มาตรา 37) + สิทธิ์เจ้าของข้อมูล/ลบ; แนะนำปิดทับศาสนาก่อนถ่าย/ถ่ายเฉพาะด้านที่จำเป็น, ไม่เก็บตัวบัตรจริง, ปรึกษาที่ปรึกษากฎหมายไทยก่อนใช้จริง
 
 ### 2) ลงบัญชี
 - **counter** (`/shop/new-order`, `/staff`): ตัวเลือกวิธีจ่าย "ลงบัญชี" แสดงเฉพาะเมื่อลูกค้าที่เลือกมีบัญชี active
@@ -121,6 +141,12 @@ customer_credit_ledger            -- immutable, signed
   1. insert order (`payment_method='tab'`, `payment_status='unpaid'`, `due_at`)
   2. insert ledger `charge` + bump `outstanding_satang` (atomic)
   3. order เข้าครัวตามปกติ (ไม่ block การทำอาหาร)
+
+### 2.1) การชำระหนี้เดิมกับสินค้าใหม่ (สถานะปัจจุบัน — ตรวจ 2026-12-23)
+- **มีระบบชำระหนี้ค้างแล้ว:** `/shop/tabs/[customerId]` → `SettleTabPaymentUseCase` รับชำระเต็ม/บางส่วน FIFO ต่อบิล, void, write-off; สถานะ `suspended` ก็รับชำระได้; ชำระครบ 0 แล้ว auto-reactivate
+- **ยังไม่รองรับการชำระหนี้เก่ารวมกับสินค้าใหม่ในบิลเดียว:** `CheckoutMixedBillUseCase` ทำ mixed bill ได้เฉพาะรายการใหม่ (เมนู/retail/print/rental) และใช้ `tab` เป็นวิธีจ่ายของ **ยอดบิลใหม่เท่านั้น** — ถ้าเอา `tab` ผสมกับ tender อื่นจะ reject `tab_mixed_unsupported`; ไม่มีการ allocate เงินไปบิลเงินเชื่อเก่า
+- **วิธีปฏิบัติ:** ชำระหนี้เก่าแยกที่ `/shop/tabs/[customerId]` ก่อน/หลัง แล้วจึงขายสินค้าใหม่ด้วย cash/PromptPay/โอน/ลงบัญชี (ถ้าลงบัญชีใหม่จะเพิ่มบิลใหม่); ถ้าต้องการ "จ่ายหนี้เก่า + ซื้อของใหม่" ในใบเสร็จเดียว ต้องออกแบบ use case/ledger allocation + UI ใหม่ (ยังไม่ทำ)
+- บิลลงบัญชีรับเงินได้ที่หน้าบัญชีเงินเชื่อเท่านั้น (ไม่ใช่ confirm payment ในคิวออเดอร์)
 
 ### 3) เห็นยอด
 - ร้าน: `/shop/tabs` — รายชื่อลูกหนี้ (ยอดค้าง, บิลเก่าสุด, due, สถานะ) + aging buckets 0–7 / 8–30 / 30+
@@ -148,6 +174,7 @@ customer_credit_ledger            -- immutable, signed
 | `/shop/new-order`, `/staff` | เลือกวิธีจ่าย "ลงบัญชี" |
 | `/kiosk` | ปุ่มจ่ายทีหลัง (gate ด้วย member cookie) |
 | `/s/[slug]/member`, `/me` | ยอดค้างของลูกค้า |
+| `/api/credit-id-cards/[customerId]` | รูปบัตรประชาชนลูกหนี้ (private; เจ้าของร้าน/Admin impersonate เท่านั้น; `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`) |
 
 ## Security / tenancy / PDPA
 
@@ -155,7 +182,13 @@ customer_credit_ledger            -- immutable, signed
 - write: `requireShopWrite()` + audit (`actor.id`) + `sensitiveActionGuard` สำหรับเปิดบัญชี/รับเงิน
 - kiosk: `requireKioskShop()` + ตรวจบัญชีจาก DB; ไม่รับ `customerId` ดิบจาก client โดยไม่ตรวจ cookie
 - action รับเงินต้อง idempotent (double-submit ไม่ทำให้ยอดติดลบ)
-- PDPA: เก็บเท่าที่จำเป็น (ชื่อ/เบอร์/ยอด); ไม่ลบ customer ที่มียอดค้าง (soft) ; ระบุใน privacy ว่ามีข้อมูลหนี้
+- PDPA (ข้อมูลหนี้): เก็บเท่าที่จำเป็น (ชื่อ/เบอร์/ยอด); ไม่ลบ customer ที่มียอดค้าง (soft) ; ระบุใน privacy ว่ามีข้อมูลหนี้
+- PDPA (รูปบัตรประชาชนลูกหนี้):
+  - **เข้าถึง:** เจ้าของร้าน (`shop_owner` ของร้านนั้น) หรือ `platform_admin` ที่ impersonate ร้านนั้นเท่านั้น; `branch_staff` / ลูกค้า / kiosk / public = 401/403/404 — ไม่มี public URL, ไม่มีใน CSV export/statement/member pages, staff customer detail แสดงแค่สรุปยอด (ไม่ใช่รูป/ฟิลด์บัตร)
+  - **การเก็บ:** ไฟล์ private ใต้ `credit-ids/<shopId>/`; key ตรวจ prefix ตาม `shopId` ก่อนอ่าน; route ตรวจ `ID_RE` กัน path traversal; ตรวจ magic bytes + 5MB; bug/DB error ลบไฟล์ใหม่ทิ้ง
+  - **ความยินยอม/แจ้ง:** ฟอร์มมีลิงก์ `/privacy`, กล่องหนังสือแจ้ง PDPA และ checkbox ยืนยันว่าลูกหนี้ได้รับแจ้ง+ยินยอม; บันทึก `id_card_consent_at` + `id_card_consent_version`; เปลี่ยนรูปต้องยินยอมใหม่; ลบรูป = ถอนความยินยอมและหยุดใช้ลงบัญชีใหม่
+  - **สิทธิ์เจ้าของข้อมูล:** ลบรูป/ล้าง consent ได้; `AnonymizeCustomerUseCase` ลบรูป+ล้างฟิลด์; เอกสารสาธารณะ `/privacy` อธิบายวัตถุประสงค์/สิทธิ์/การลบ
+  - **กฎหมายไทย (ไม่ใช่คำปรึกษากฎหมาย):** บัตรประชาชนไทยมีข้อมูลอ่อนไหว (ศาสนา) ตาม PDPA มาตรา 26 → ต้องมีความยินยอมชัดแจ้ง/ฐานกฎหมายที่เหมาะสม, แจ้งวัตถุประสงค์ตามมาตรา 23, เก็บเท่าที่จำเป็น (มาตรา 22), รักษาความมั่นคงปลอดภัย (มาตรา 37), รองรับสิทธิ์/ลบ และแจ้งเหตุละเมิดถ้าเกิด; แนะนำปิดทับศาสนา, ไม่เก็บตัวบัตรจริง, กำหนดระยะเก็บ/ลบเมื่อสิ้นสุดบัญชี, ตรวจ DPA ถ้าใช้ R2/ผู้ให้บริการ และปรึกษาที่ปรึกษากฎหมาย/DPO ก่อนนำไปใช้เชิงพาณิชย์
 
 ## i18n
 
@@ -190,6 +223,16 @@ namespace ใหม่ **`tabs`** ใน `messages/th.json` + เติม `src/
 - [x] ใบเสร็จ/statement ต่อลูกค้า (print/PDF)
   - หน้า `/shop/tabs/[customerId]/statement` พิมพ์/บันทึก PDF ผ่าน browser print (ใบแจ้งยอด + บิลค้าง + ประวัติรับชำระ)
 
+### P2.5 — บัตรประชาชนลูกหนี้ + PDPA — เสร็จ (2026-12-23)
+- [x] schema: คอลัมน์ `id_card_*` + consent version (migration `0050_credit_id_card.sql`)
+- [x] domain: `validateCreditIdCardImage` + `hasCreditIdCard` + reason `missing-id-card`
+- [x] use cases: `OpenCreditAccountUseCase` บังคับรูป+consent; `UploadCreditIdCardUseCase`; `RemoveCreditIdCardUseCase`; `AnonymizeCustomerUseCase` ลบรูป
+- [x] actions: `openCreditAccountAction`, `uploadCreditIdCardAction`, `removeCreditIdCardAction` (owner/admin + audit + rate-limit)
+- [x] private route `/api/credit-id-cards/[customerId]` + UI `CreditIdCardFields` / `CreditIdCardPanel` + badges/คำเตือน
+- [x] eligibility: `/shop/new-order`, `/shop/pos`, `/staff/pos`, kiosk, print, rental, POS checkout ใช้ `tabDecision`/`hasCreditIdCard`
+- [x] cleanup orphan `credit-ids/` + cron wiring + tests (unit/integration/route/anonymize/cleanup)
+- [x] เอกสาร: spec, `/privacy`, คู่มือ README/HTML, CHANGELOG
+
 ### P3 — ทางเลือก
 - [ ] SMS/LINE หาลูกค้าโดยตรง (ต้องมี provider + consent)
 - [ ] ลงบัญชีผ่าน online ordering (ต้องมี KYC)
@@ -205,11 +248,13 @@ namespace ใหม่ **`tabs`** ใน `messages/th.json` + เติม `src/
 - tenancy: ร้าน A รับเงิน/เห็นยอดของร้าน B ไม่ได้
 - kiosk: ไม่มี cookie / cookie ของคนอื่น → ลงบัญชีไม่ได้
 - overdue cron: ระงับเฉพาะบัญชีที่มีบิลเลยกำหนด, ไม่แตะบัญชีที่ปกติ
+- ID card: เปิดบัญชีไม่มีรูป/ไม่ยินยอม/ไฟล์ปลอม → reject; เปิดสำเร็จเก็บ key ใต้ `credit-ids/<shopId>/` + consent version; เปลี่ยนรูปแล้ว blob เก่าถูกลบ; remove ล้างฟิลด์+ลบ blob; บัญชีไม่มี ID card ลงบัญชีใหม่ไม่ได้แต่ settle ได้; route private: owner 200 / staff 403 / admin ต้อง impersonate / ร้านอื่น 404 / malformed 404; erasure + orphan cleanup ลบรูป; UTF/tenant isolation ครบ
 
 ## ไฟล์หลักที่ต้องแตะ
 
 - schema: `src/infrastructure/db/schema/customer-credit.ts` (ใหม่), `orders.ts`, `index.ts`
-- domain: `src/domain/services/credit-tab.ts` (ใหม่)
+- domain: `src/domain/services/credit-tab.ts` (ใหม่), `src/domain/services/credit-id-card.ts` (ใหม่)
+- presentation (ID card): `CreditIdCardFields.tsx`, `CreditIdCardPanel.tsx`, `app/api/credit-id-cards/[customerId]/route.ts`
 - repos: `ICustomerCreditRepository` (ใหม่), `DrizzleCustomerCreditRepository` (ใหม่), `IOrderRepository`/`DrizzleOrderRepository` (dueAt)
 - use cases: `src/application/use-cases/credit-tab/*`
 - order: `PlaceOrderUseCase`, `ConfirmOrderPaymentUseCase` (ห้ามให้ confirm เงินสดทับบิล tab)
@@ -226,3 +271,4 @@ namespace ใหม่ **`tabs`** ใน `messages/th.json` + เติม `src/
 - 2026-12-16: P2 — aging summary/export, reminder templates, statement print, deposit, auto limit increase
 - 2026-12-16: มัดจำรองรับเฉพาะออเดอร์เคาน์เตอร์ (`channel=counter`) และเก็บใน `orders.deposit_satang`; ledger ลงเฉพาะส่วนที่เหลือ และยกเลิกออเดอร์ที่ยังไม่จ่ายจะ reverse เฉพาะส่วนเครดิต (มัดจำคืน/จัดการแยกโดยร้าน)
 - 2026-12-16: auto limit increase เป็น opt-in ต่อบัญชี (3 บิลตรงเวลา → +10% ปัดขึ้น ฿100, cap ฿1,000,000); บิลที่ปิดหลังเลยกำหนดรีเซ็ต streak; ทำงานตอน settle เท่านั้น
+- 2026-12-23: ทบทวนการชำระหนี้ค้าง — มีระบบ settle FIFO/void/writeoff ที่ `/shop/tabs/[customerId]` แล้ว; ยังไม่รองรับรวมหนี้เก่ากับสินค้าใหม่ในบิลเดียว (mixed POS bill = รายการใหม่ + tab เฉพาะยอดใหม่, ห้าม tab ผสม tender อื่น); งานที่แก้รอบนี้ = บังคับรูปบัตรประชาชนลูกหนี้ + consent/PDPA + private route + cleanup/anonymize

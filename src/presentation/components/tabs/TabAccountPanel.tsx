@@ -27,6 +27,7 @@ import { useConfirm } from "@/src/presentation/components/ui/ConfirmDialog";
 import { useToast } from "@/src/presentation/components/ui/Toast";
 import { satangToBaht } from "@/src/presentation/lib/money";
 import { formatDate } from "@/src/presentation/lib/format-date";
+import { CreditIdCardPanel } from "./CreditIdCardPanel";
 import { OpenTabAccountForm } from "./OpenTabAccountForm";
 import { TabReminderBox } from "./TabReminderBox";
 
@@ -211,6 +212,10 @@ export function TabAccountPanel({
             ) : null}
           </div>
         </Card>
+      )}
+
+      {account && (
+        <CreditIdCardPanel customerId={customer.id} account={account} />
       )}
 
       {account && (

@@ -1,9 +1,15 @@
 import { before, test } from "node:test";
 import assert from "node:assert/strict";
 
-import { migrateTestDb, seedShop } from "@/src/test/helpers";
+import {
+  createMemoryStorage,
+  migrateTestDb,
+  seedShop,
+  TEST_PNG_BYTES,
+} from "@/src/test/helpers";
 import { container } from "@/src/infrastructure/di/container";
 import { AnonymizeCustomerUseCase } from "./AnonymizeCustomerUseCase";
+import { OpenCreditAccountUseCase } from "@/src/application/use-cases/credit-tab/CreditAccountUseCases";
 
 before(migrateTestDb);
 
@@ -75,4 +81,44 @@ test("a shop cannot erase another shop's customer", async () => {
   await assert.rejects(anonymize().execute(b.shop.id, customerA.id), /ไม่พบลูกค้า/);
   // A's customer is untouched.
   assert.ok(await container.customerRepository.findByPhone(a.shop.id, phone));
+});
+
+test("erasure deletes the private debtor ID-card photo and clears consent fields", async () => {
+  const { shop, ownerId } = await seedShop("erase-idcard");
+  const phone = "0830000012";
+  const customer = await container.customerRepository.findOrCreate(shop.id, phone, "ลูกหนี้");
+  const storage = createMemoryStorage();
+  const account = await new OpenCreditAccountUseCase(
+    container.customerRepository,
+    container.customerCreditRepository,
+    storage,
+  ).execute({
+    shopId: shop.id,
+    customerId: customer.id,
+    creditLimitSatang: 100_000,
+    dueDays: 7,
+    openedBy: ownerId,
+    idCard: { contentType: "image/png", bytes: TEST_PNG_BYTES },
+    idCardConsent: true,
+  });
+  const key = account.idCardPhotoKey!;
+  assert.ok(await storage.read(key));
+
+  await new AnonymizeCustomerUseCase(
+    container.customerRepository,
+    container.customerDeviceRepository,
+    container.customerCreditRepository,
+    storage,
+  ).execute(shop.id, customer.id);
+
+  assert.equal(await storage.read(key), null);
+  const after = (await container.customerCreditRepository.findAccount(
+    shop.id,
+    customer.id,
+  ))!;
+  assert.equal(after.idCardPhotoKey, null);
+  assert.equal(after.idCardPhotoUploadedAt, null);
+  assert.equal(after.idCardPhotoUploadedBy, null);
+  assert.equal(after.idCardConsentAt, null);
+  assert.equal(after.idCardConsentVersion, null);
 });

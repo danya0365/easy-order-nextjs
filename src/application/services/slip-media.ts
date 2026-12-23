@@ -54,6 +54,20 @@ export function menuImageKey(itemId: string, ext: string): string {
   return `menu/${itemId}.${ext}`;
 }
 
+/**
+ * Private storage key for a debtor ID-card photo. A random suffix keeps
+ * replacements from overwriting each other; old keys are deleted explicitly
+ * (and the orphaned-files cron is the safety net).
+ */
+export function creditIdCardKey(
+  shopId: string,
+  customerId: string,
+  nonce: string,
+  ext: string,
+): string {
+  return `credit-ids/${shopId}/${customerId}-${nonce}.${ext}`;
+}
+
 /** content-type from a stored key/url like "slips/<id>.png". */
 export function contentTypeForKey(url: string): string {
   const ext = url.split(".").pop()?.toLowerCase() ?? "";

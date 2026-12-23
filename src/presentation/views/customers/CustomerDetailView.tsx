@@ -16,6 +16,7 @@ import { CustomerDetailActions } from "@/src/presentation/components/shop/Custom
 import { PendingMemberActions } from "@/src/presentation/components/shop/PendingMemberActions";
 import { OpenTabAccountForm } from "@/src/presentation/components/tabs/OpenTabAccountForm";
 import { maskPhone, signupChannel } from "@/src/domain/services/customer-crm";
+import { hasCreditIdCard } from "@/src/domain/services/credit-tab";
 import { satangToBaht } from "@/src/presentation/lib/money";
 import { formatDate, formatDateTime } from "@/src/presentation/lib/format-date";
 
@@ -180,6 +181,9 @@ export async function CustomerDetailView({
                     : tabsT("statusClosed")}
               </Badge>
             )}
+            {role === "owner" && creditAccount && !hasCreditIdCard(creditAccount) && (
+              <Badge tone="danger">{tabsT("idCardMissingBadge")}</Badge>
+            )}
             {role === "owner" && (
               <Link
                 href={`${base}/tabs/${customer.id}`}
@@ -190,6 +194,14 @@ export async function CustomerDetailView({
             )}
           </div>
         </div>
+        {role === "owner" && creditAccount && !hasCreditIdCard(creditAccount) && (
+          <p className="rounded-lg bg-warning-surface px-3 py-2 text-sm text-foreground">
+            {tabsT("idCardMissingWarning")}{" "}
+            <Link href={`${base}/tabs/${customer.id}`} className="text-brand-600 underline">
+              {tabsT("viewDetail")}
+            </Link>
+          </p>
+        )}
         {role === "owner" && !creditAccount && (
           <OpenTabAccountForm customerId={customer.id} />
         )}

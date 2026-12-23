@@ -1347,6 +1347,12 @@ export interface CustomerCreditAccount {
   autoIncreaseEnabled: boolean;
   /** Consecutive bills fully settled before/at their due instant. */
   onTimeStreak: number;
+  /** Private storage key for the debtor ID-card photo (null = missing). */
+  idCardPhotoKey: string | null;
+  idCardPhotoUploadedAt: string | null;
+  idCardPhotoUploadedBy: string | null;
+  idCardConsentAt: string | null;
+  idCardConsentVersion: string | null;
   note: string | null;
   openedBy: string | null;
   openedAt: string;
