@@ -156,6 +156,12 @@ test("budget: combined mode clamps floor(profit*ratio%) into min/max", () => {
     [profit("menu", 1_000_000)],
   );
   assert.equal(high.recommendedBudgetSatang, 12_000);
+  // maxSatang = 0 means unlimited — must not clamp the budget to zero.
+  const unlimited = recommendLuckyDrawBudget(
+    { ...baseBudget, minSatang: 0, maxSatang: 0 },
+    [profit("menu", 100_000), profit("product", 50_000)],
+  );
+  assert.equal(unlimited.recommendedBudgetSatang, 15_000);
 });
 
 test("budget: per_module applies ratio and cap per module then sums", () => {
@@ -222,6 +228,9 @@ test("budget: prize total, clamp and over-budget check", () => {
   );
   assert.equal(clampBudgetSatang(0, 1_000, 5_000), 0);
   assert.equal(clampBudgetSatang(3_000, 1_000, 5_000), 3_000);
+  // maxSatang = 0 means unlimited (no upper cap), not a zero budget.
+  assert.equal(clampBudgetSatang(12_000, 1_000, 0), 12_000);
+  assert.equal(clampBudgetSatang(500, 1_000, 0), 1_000);
   assert.equal(isLuckyDrawOverBudget(13_000, 13_000), false);
   assert.equal(isLuckyDrawOverBudget(13_001, 13_000), true);
 });

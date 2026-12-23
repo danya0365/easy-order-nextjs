@@ -651,7 +651,9 @@ export function LuckyDrawCampaignForm({
                 <p className="text-xs text-muted">{t("budgetRange")}</p>
                 <p className="text-sm font-medium text-foreground">
                   {satangToBaht(preview.budget.minSatang)} –{" "}
-                  {satangToBaht(preview.budget.maxSatang)} บาท
+                  {preview.budget.maxSatang > 0
+                    ? `${satangToBaht(preview.budget.maxSatang)} บาท`
+                    : t("detailUnlimited")}
                 </p>
                 <p className="mt-1 text-xs text-muted">
                   {formatDate(preview.periodStart)} –{" "}

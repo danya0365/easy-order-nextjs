@@ -101,7 +101,9 @@ export function clampBudgetSatang(
   const raw = Math.trunc(rawSatang);
   if (!Number.isFinite(raw) || raw <= 0) return 0;
   const min = Math.max(0, Math.trunc(minSatang));
-  const max = Math.max(min, Math.trunc(maxSatang));
+  // maxSatang = 0 means "no upper cap" in the campaign form/config.
+  const maxRaw = Math.trunc(maxSatang);
+  const max = maxRaw > 0 ? Math.max(min, maxRaw) : Number.POSITIVE_INFINITY;
   return Math.min(max, Math.max(min, raw));
 }
 

@@ -576,7 +576,9 @@ export function LuckyDrawDetail({
             <p className="text-xs text-muted">{t("budgetRange")}</p>
             <p className="font-medium">
               {satangToBaht(campaign.budgetConfig.minSatang)} –{" "}
-              {satangToBaht(campaign.budgetConfig.maxSatang)} บาท
+              {campaign.budgetConfig.maxSatang > 0
+                ? `${satangToBaht(campaign.budgetConfig.maxSatang)} บาท`
+                : t("detailUnlimited")}
             </p>
           </div>
           <div>
