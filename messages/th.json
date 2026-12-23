@@ -3190,7 +3190,14 @@
     "myBookingRescheduleSubmit": "ยืนยันเลื่อนนัด",
     "myBookingRescheduledToast": "เลื่อนนัดแล้ว",
     "myBookingDepositRefunded": "ร้านคืนมัดจำ ฿{amount} แล้ว",
-    "myBookingDepositForfeited": "มัดจำถูกยึด ฿{amount}"
+    "myBookingDepositForfeited": "มัดจำถูกยึด ฿{amount}",
+    "backToShop": "กลับเมนูร้าน",
+    "moduleShellSubtitle": "โมดูลให้เช่า PS5 — กระดาน คิวจอง เครื่อง และตั้งค่า",
+    "moduleNavAria": "เมนูโมดูลให้เช่า PS5",
+    "moduleNavBoard": "กระดาน",
+    "moduleNavBookings": "คิวจอง",
+    "moduleNavResources": "เครื่อง/ราคา",
+    "moduleNavSettings": "ตั้งค่า"
   },
   "pos": {
     "pageTitle": "ขายหน้าร้าน (POS)",

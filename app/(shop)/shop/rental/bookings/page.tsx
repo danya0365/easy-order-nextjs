@@ -1,7 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ArrowLeft } from "lucide-react";
 
 import { requireShopAccess } from "@/src/infrastructure/auth/session";
 import { container } from "@/src/infrastructure/di/container";
@@ -27,13 +25,6 @@ export default async function ShopRentalBookingsPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <Link
-          href="/shop/rental"
-          className="mb-2 inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline"
-        >
-          <ArrowLeft className="size-4" />
-          {t("backToBoard")}
-        </Link>
         <h1 className="text-xl font-bold text-foreground">
           {t("bookingsTitle")}
         </h1>

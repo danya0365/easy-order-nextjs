@@ -172,17 +172,19 @@ export default async function ShopSettingsPage() {
           )}
 
           {shop.rentalAllowedByAdmin && (
-            <Card>
-              <CardHeader
-                title={tRental("moduleTitle")}
-                subtitle={tRental("moduleSubtitle")}
-              />
-              <RentalModuleForm
-                rentalEnabled={shop.rentalEnabled}
-                requireApproval={shop.rentalBookingRequireApproval}
-                depositSatang={shop.rentalBookingDepositSatang}
-              />
-            </Card>
+            <div id="rental" className="scroll-mt-24">
+              <Card>
+                <CardHeader
+                  title={tRental("moduleTitle")}
+                  subtitle={tRental("moduleSubtitle")}
+                />
+                <RentalModuleForm
+                  rentalEnabled={shop.rentalEnabled}
+                  requireApproval={shop.rentalBookingRequireApproval}
+                  depositSatang={shop.rentalBookingDepositSatang}
+                />
+              </Card>
+            </div>
           )}
 
           <Card>

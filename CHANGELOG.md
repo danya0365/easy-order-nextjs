@@ -5,6 +5,19 @@
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-23
+
+### Added
+- **Module shell สำหรับให้เช่า PS5 (pilot)** —
+  - `app/(shop)/shop/rental/layout.tsx` เป็น shell ของโมดูล: หัวข้อโมดูล + **ปุ่ม back กลับ `/shop`**
+    + เมนูของตัวเอง (กระดาน / คิวจอง / เครื่อง-ราคา / ตั้งค่า) — เดสก์ท็อปเป็นแท็บ pill, มือถือเป็นแถบล่าง
+  - ซ่อน `AppTabBar` ของร้านอัตโนมัติใน `/shop/rental/*` (`src/presentation/lib/shop-modules.ts`)
+    เพื่อไม่ให้มีเมนูซ้อนกัน · URL เดิมทั้งหมดไม่เปลี่ยน
+  - `ShopModuleShell` + `ModuleNav` เป็น reusable component สำหรับต่อโมดูลอื่น (`print`, `pos`, `products`…)
+  - ลิงก์ตั้งค่าโมดูลชี้ไป `/shop/settings#rental` (เพิ่ม anchor id ที่การ์ดตั้งค่าให้เช่า)
+  - ลบปุ่ม back / ลิงก์ซ้ำในหน้า rental ออกเพราะ shell จัดการแล้ว · เอกสาร `docs/EXTENDING.md` หัวข้อ Module shell
+  - unit test `isShopModulePath`
+
 ## [0.16.0] - 2026-12-22
 
 ### Added

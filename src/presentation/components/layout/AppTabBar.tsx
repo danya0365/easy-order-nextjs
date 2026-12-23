@@ -40,6 +40,7 @@ import {
 
 import type { StaffPermission } from "@/src/domain/types/permissions";
 import { cn } from "@/src/presentation/components/ui/cn";
+import { isShopModulePath } from "@/src/presentation/lib/shop-modules";
 
 /** A `layout`-namespace message key for a nav label (resolved with `t()`). */
 type NavLabelKey =
@@ -231,6 +232,7 @@ export function AppTabBar({
   if (hideCreditNav) links = links.filter((l) => l.href !== "/shop/credit");
   if (hideAdminNav) links = links.filter((l) => l.href !== "/admin/settings");
   const pathname = usePathname();
+  const inModuleShell = nav === "shop" && isShopModulePath(pathname);
   const [moreOpen, setMoreOpen] = useState(false);
 
   const activeHref = matchActiveHref(pathname, links);
@@ -248,6 +250,9 @@ export function AppTabBar({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [moreOpen]);
+
+  // Module shells (e.g. /shop/rental/*) render their own nav + back link.
+  if (inModuleShell) return null;
 
   return (
     <>

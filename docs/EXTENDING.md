@@ -62,6 +62,20 @@ components translate via `getTranslations` at zero client cost (per Next's i18n 
   Add yours there (keys are type-checked) — otherwise it throws "missing messages" at runtime.
 - A **server** component may use any namespace freely; don't add server-only ones to the client list.
 
+## Module shell (dedicated nav per module)
+A large module (pilot: PS5 rental at `/shop/rental/*`) can own its navigation instead of sharing
+the shop bottom tab bar:
+- `app/(shop)/shop/<module>/layout.tsx` gates access (`requireShopAccess()` + module-effective
+  check) and renders [`ShopModuleShell`](../src/presentation/components/layout/ShopModuleShell.tsx) —
+  back link to `/shop` (the main app shell), module title/subtitle, optional actions, and a `nav` slot.
+- Pass [`ModuleNav`](../src/presentation/components/layout/ModuleNav.tsx) translated items
+  (`{ href, label, icon }`) — inline pill tabs on `sm+`, fixed bottom tab bar on mobile. Labels are
+  resolved server-side, so this client component needs no i18n namespace.
+- Register the module's URL prefix in [`src/presentation/lib/shop-modules.ts`](../src/presentation/lib/shop-modules.ts)
+  so the global `AppTabBar` (`nav="shop"`) hides itself inside that module (no duplicate nav).
+- Keep existing URLs unchanged — deep links, bookmarks, and `revalidatePath()` calls keep working.
+- Module settings live in `/shop/settings`; give the card an anchor id (e.g. `#rental`) and link to it.
+
 ## UI / theming / brand
 - Use **semantic theme tokens** only (`bg-brand-500`, `text-muted`, `bg-card`, `border-border`). Hardcoded hex / `gray-*` palettes are blocked by ESLint + stylelint. Add a theme by copying `public/styles/themes/*.css`.
 - Product name/identity comes from [`src/config/brand.ts`](../src/config/brand.ts) — don't hardcode the app name.
