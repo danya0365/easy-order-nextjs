@@ -13,6 +13,7 @@ import { UpdateRetailModuleSettingsUseCase } from "@/src/application/use-cases/r
 import { CheckoutMixedBillUseCase } from "@/src/application/use-cases/pos/CheckoutMixedBillUseCase";
 import { db, schema } from "@/src/infrastructure/db/client";
 import { eq } from "drizzle-orm";
+import { creditDayOf } from "@/src/domain/services/credit";
 import { GetProfitReportUseCase } from "./GetProfitReportUseCase";
 import { GetInventoryValuationUseCase } from "./GetInventoryValuationUseCase";
 
@@ -264,11 +265,21 @@ test("profit report: Bangkok date range filters, tenant-scoped, caps range", asy
     performedBy: b.ownerId,
   });
 
-  const now = new Date("2026-12-22T10:00:00.000Z");
+  // The checkout above uses the real clock, so range checks must anchor to the
+  // current Bangkok day rather than a hardcoded date (would fail after midnight).
+  const now = new Date();
+  const todayStr = creditDayOf(now, "00:00");
+  const shiftDay = (day: string, delta: number) => {
+    const d = new Date(`${day}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + delta);
+    return d.toISOString().slice(0, 10);
+  };
+  const yesterdayStr = shiftDay(todayStr, -1);
+  const cappedFromStr = shiftDay(todayStr, -365);
   const today = await profitUseCase().execute({
     shopId: a.shop.id,
-    from: "2026-12-22",
-    to: "2026-12-22",
+    from: todayStr,
+    to: todayStr,
     now,
   });
   assert.equal(today.orderCount, 1);
@@ -280,8 +291,8 @@ test("profit report: Bangkok date range filters, tenant-scoped, caps range", asy
 
   const yesterday = await profitUseCase().execute({
     shopId: a.shop.id,
-    from: "2026-12-21",
-    to: "2026-12-21",
+    from: yesterdayStr,
+    to: yesterdayStr,
     now,
   });
   assert.equal(yesterday.orderCount, 0);
@@ -290,19 +301,19 @@ test("profit report: Bangkok date range filters, tenant-scoped, caps range", asy
   // Reversed dates are normalized; huge ranges are capped at 366 days.
   const reversed = await profitUseCase().execute({
     shopId: a.shop.id,
-    from: "2026-12-22",
-    to: "2026-12-22",
+    from: todayStr,
+    to: todayStr,
     now,
   });
-  assert.equal(reversed.fromDate, "2026-12-22");
+  assert.equal(reversed.fromDate, todayStr);
   const capped = await profitUseCase().execute({
     shopId: a.shop.id,
     from: "2020-01-01",
-    to: "2026-12-22",
+    to: todayStr,
     now,
   });
-  assert.equal(capped.toDate, "2026-12-22");
-  assert.equal(capped.fromDate, "2025-12-22");
+  assert.equal(capped.toDate, todayStr);
+  assert.equal(capped.fromDate, cappedFromStr);
 });
 
 test("inventory valuation: tracks value at current cost, missing cost, low stock, tenant-scoped", async () => {

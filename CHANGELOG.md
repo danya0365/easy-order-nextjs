@@ -5,6 +5,16 @@
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-23
+
+### Fixed
+- **คิวจอง/กระดานให้เช่า**: แยก React `key` ของ modal ขยายเวลา/เก็บเงิน (`extend-*` / `settle-*`)
+  กำจัด console warning "two children with the same key" ตอนเปิดหน้ากระดาน
+- **deep link ตั้งค่าโมดูล**: `/shop/settings#rental` จากเมนูให้เช่าเลื่อนไปการ์ดตั้งค่าให้เช่าได้
+  แม้เป็นการนำทางฝั่ง client (เพิ่ม hash scroll ใน `SettingsTabs`)
+- **test**: `profit.integration.test.ts` เลิก hardcode วันที่ 2026-12-22 เทียบกับ checkout ที่ใช้เวลาจริง
+  (กันเทสต์พังข้ามวัน) — ใช้ Bangkok day ปัจจุบันจาก `creditDayOf`
+
 ## [0.17.0] - 2026-12-23
 
 ### Added

@@ -407,7 +407,7 @@ export function RentalBoard({
       />
 
       <ExtendSessionModal
-        key={extendSession?.id ?? "none"}
+        key={extendSession ? `extend-${extendSession.id}` : "extend-closed"}
         session={extendSession}
         onClose={() => setExtendSession(null)}
         onDone={() => {
@@ -417,7 +417,7 @@ export function RentalBoard({
       />
 
       <SettleSessionModal
-        key={settleSession?.id ?? "none"}
+        key={settleSession ? `settle-${settleSession.id}` : "settle-closed"}
         session={settleSession}
         hasPromptpay={hasPromptpay}
         onClose={() => setSettleSession(null)}

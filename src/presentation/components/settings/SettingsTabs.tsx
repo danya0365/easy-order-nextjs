@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ImageIcon, Info, MonitorSmartphone, Store } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -34,6 +34,17 @@ export function SettingsTabs({
   const t = useTranslations("common");
   const [active, setActive] = useState(tabs[0]?.id);
   const current = tabs.find((tab) => tab.id === active) ?? tabs[0];
+
+  // Deep links like `/shop/settings#rental` (from module nav) must land on the
+  // matching card after client-side navigation, not just on hard reload.
+  useEffect(() => {
+    const hash = window.location.hash.slice(1);
+    if (!hash) return;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(hash)?.scrollIntoView();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [active]);
 
   return (
     <div>
