@@ -11,7 +11,7 @@ const KIOSK_COOKIE = "eo_kiosk";
 // only — real role/scope/suspension authorization happens in the route-group
 // layouts and inside every Server Action (see Next.js proxy docs: Server
 // Functions are POSTs to their route, so never rely on proxy alone).
-const PROTECTED_PREFIXES = ["/admin", "/shop", "/staff"];
+const PROTECTED_PREFIXES = ["/admin", "/shop", "/staff", "/rental"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

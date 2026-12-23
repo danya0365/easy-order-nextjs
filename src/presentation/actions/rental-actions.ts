@@ -5,7 +5,10 @@ import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 
 import { container } from "@/src/infrastructure/di/container";
-import { requireShopWrite } from "@/src/infrastructure/auth/session";
+import {
+  requireShopPermission,
+  requireShopWrite,
+} from "@/src/infrastructure/auth/session";
 import { getClientIp } from "@/src/presentation/lib/request-ip";
 import { bahtToSatang } from "@/src/presentation/lib/money";
 import { bangkokLocalToIso } from "@/src/presentation/lib/bangkok-time";
@@ -274,7 +277,7 @@ export async function startRentalSessionAction(
   const parsed = startSessionSchema.safeParse(input);
   if (!parsed.success) return { error: t("errors.invalid_input") };
   try {
-    const { actor, shopId } = await requireShopWrite();
+    const { actor, shopId } = await requireShopPermission("rental_manage");
     if (!(await guardRentalWrite(shopId, actor.id))) {
       return { error: t("errors.rate_limited") };
     }
@@ -347,7 +350,7 @@ export async function extendRentalSessionAction(input: {
     .safeParse(input);
   if (!parsed.success) return { error: t("errors.invalid_input") };
   try {
-    const { actor, shopId } = await requireShopWrite();
+    const { actor, shopId } = await requireShopPermission("rental_manage");
     if (!(await guardRentalWrite(shopId, actor.id))) {
       return { error: t("errors.rate_limited") };
     }
@@ -384,7 +387,7 @@ export async function stopRentalSessionAction(
   const parsed = z.string().min(1).safeParse(sessionId);
   if (!parsed.success) return { error: t("errors.invalid_input") };
   try {
-    const { actor, shopId } = await requireShopWrite();
+    const { actor, shopId } = await requireShopPermission("rental_manage");
     if (!(await guardRentalWrite(shopId, actor.id))) {
       return { error: t("errors.rate_limited") };
     }
@@ -430,7 +433,7 @@ export async function cancelRentalSessionAction(
   const parsed = z.string().min(1).safeParse(sessionId);
   if (!parsed.success) return { error: t("errors.invalid_input") };
   try {
-    const { actor, shopId } = await requireShopWrite();
+    const { actor, shopId } = await requireShopPermission("rental_manage");
     if (!(await guardRentalWrite(shopId, actor.id))) {
       return { error: t("errors.rate_limited") };
     }
@@ -474,7 +477,7 @@ export async function settleRentalSessionAction(input: {
     .safeParse(input);
   if (!parsed.success) return { error: t("errors.invalid_input") };
   try {
-    const { actor, shopId } = await requireShopWrite();
+    const { actor, shopId } = await requireShopPermission("rental_manage");
     const ip = await getClientIp();
     const guard = await container.sensitiveActionGuard.check({
       key: `rental_settle:${shopId}:${ip}`,

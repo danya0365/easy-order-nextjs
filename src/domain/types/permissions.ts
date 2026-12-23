@@ -5,7 +5,12 @@ import type { Role } from "./roles";
  * Stored as a JSON array on `users.permissions`. Staff start with `pos_sell`
  * (counter sales is their core job) and the owner grants refunds / shifts.
  */
-export const STAFF_PERMISSIONS = ["pos_sell", "pos_refund", "pos_shift"] as const;
+export const STAFF_PERMISSIONS = [
+  "pos_sell",
+  "pos_refund",
+  "pos_shift",
+  "rental_manage",
+] as const;
 
 export type StaffPermission = (typeof STAFF_PERMISSIONS)[number];
 

@@ -68,6 +68,7 @@ type NavLabelKey =
   | "navPrint"
   | "navProducts"
   | "navRental"
+  | "navRentalBoard"
   | "navSettings"
   | "navSecurity"
   | "navLoginLinks"
@@ -146,6 +147,12 @@ const NAVS = {
   ],
   staff: [
     { href: "/staff/pos", label: "navPos", icon: ReceiptText, staffPermission: "pos_sell" },
+    {
+      href: "/rental/attendant",
+      label: "navRentalBoard",
+      icon: Gamepad2,
+      staffPermission: "rental_manage",
+    },
     {
       href: "/staff/orders",
       label: "navOrders",

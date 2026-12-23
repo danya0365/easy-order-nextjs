@@ -80,13 +80,16 @@ the shop bottom tab bar:
 Some routes are a single job-to-be-done (customer booking `/s/[slug]/rental`, staff taking an order
 at `/staff`) and should NOT inherit the main app chrome — no app header, role email/logout,
 notifications, theme switcher, storefront header, or bottom tab bars:
-- Put the route in its own **route group** (`app/(shop-customer-focus)/…`, `app/(staff-focus)/…`)
-  so the full URL stays the same but the parent layout is not inherited.
+- Put the route in its own **route group** (`app/(shop-customer-focus)/…`, `app/(staff-focus)/…`,
+  `app/(rental-focus)/…`) so the full URL stays the same but the parent layout is not inherited.
 - Render [`FocusShell`](../src/presentation/components/layout/FocusShell.tsx): a slim top bar with
   an explicit **back link** (a real parent URL — never `router.back()`, deep links must not trap),
   page title/subtitle, optional essential actions, and the task content.
 - Wrap the group in `GroupIntlProvider` with the matching client-message group; keep auth/module
   gates (`requireRole`, `isRentalEffective`, billing state) in the focus layout.
+- The PS5 rental attendant board (`/rental/attendant`, shared by the owner and staff with
+  `rental_manage`) is another focus route: `requireRentalManageAccess()` + `isRentalEffective()`
+  + billing state gate in `app/(rental-focus)/layout.tsx`.
 - Use it only for single-purpose flows; multi-view modules still use the Module shell below.
 
 ## UI / theming / brand

@@ -241,6 +241,42 @@ export async function requireStaffPagePermission(
   return { user, shopId: user.shopId, branchId: user.branchId ?? null };
 }
 
+export interface RentalManageAccess {
+  user: User;
+  shopId: string;
+  /** True when acting as a branch_staff granted `rental_manage`. */
+  isStaff: boolean;
+  /** Whether a staff operator can also open the POS counter screen. */
+  canPosSell: boolean;
+}
+
+/**
+ * Page guard for the shared rental attendant focus screen: a branch_staff
+ * granted `rental_manage`, or the shop_owner / platform_admin impersonating
+ * the shop. Redirects to the appropriate home when role/permission is absent.
+ */
+export async function requireRentalManageAccess(): Promise<RentalManageAccess> {
+  const user = await getSession();
+  if (!user) redirect(await loginRedirectUrl());
+  if (user.role === "branch_staff") {
+    if (!user.shopId) redirect("/login");
+    if (!hasStaffPermission(user, "rental_manage")) redirect("/staff");
+    return {
+      user,
+      shopId: user.shopId,
+      isStaff: true,
+      canPosSell: hasStaffPermission(user, "pos_sell"),
+    };
+  }
+  if (user.role === "shop_owner") {
+    if (!user.shopId) redirect("/login");
+    return { user, shopId: user.shopId, isStaff: false, canPosSell: false };
+  }
+  const imp = await getImpersonation();
+  if (!imp) redirect("/admin/shops");
+  return { user, shopId: imp.shopId, isStaff: false, canPosSell: false };
+}
+
 export interface OperatorContext {
   /** The real user performing the action (for audit / accountability). */
   actor: User;

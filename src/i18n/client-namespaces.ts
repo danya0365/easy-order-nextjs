@@ -23,6 +23,7 @@ export const GROUP_NAMESPACES = {
   ],
   shopCustomer: ["loyalty", "map", "menuOptions", "order", "print", "publicMenu", "rental", "reviews", "shop", "shopPages"],
   staff: ["auth", "channels", "customerDetail", "customersCrm", "loyalty", "order", "pos", "retail", "shift", "shop", "shopPages", "tabs"],
+  rentalFocus: ["rental"],
 } as const;
 
 export type ClientGroup = keyof typeof GROUP_NAMESPACES;
@@ -37,4 +38,5 @@ export const GROUP_DIRS: Record<ClientGroup, string[]> = {
   shop: ["(shop)"],
   shopCustomer: ["(shop-customer)", "(shop-customer-focus)"],
   staff: ["(staff)", "(staff-focus)"],
+  rentalFocus: ["(rental-focus)"],
 };
