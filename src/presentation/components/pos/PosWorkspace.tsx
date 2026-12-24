@@ -17,7 +17,15 @@ import {
 } from "lucide-react";
 
 import type { KioskMenuSection } from "@/src/application/use-cases/menu/GetKioskMenuUseCase";
+import type {
+  MenuItem,
+  MenuOptionGroup,
+  OrderLineOption,
+} from "@/src/domain/entities";
+import { formatOrderLineOptions } from "@/src/domain/services/menu-options";
+import { useMenuCart } from "@/src/presentation/hooks/useMenuCart";
 import { posCheckoutAction } from "@/src/presentation/actions/pos-actions";
+import { ItemDetailSheet } from "@/src/presentation/components/order/ItemDetailSheet";
 import { satangToBaht } from "@/src/presentation/lib/money";
 import { formatTime } from "@/src/presentation/lib/format-date";
 import { Badge } from "@/src/presentation/components/ui/Badge";
@@ -89,6 +97,7 @@ function makeKey(): string {
  */
 export function PosWorkspace({
   sections,
+  optionGroups,
   products,
   printJobs,
   rentalSessions,
@@ -100,6 +109,8 @@ export function PosWorkspace({
   canManageShift = true,
 }: {
   sections: KioskMenuSection[];
+  /** Option groups when menu options are effective for this shop, else []. */
+  optionGroups: MenuOptionGroup[];
   products: PosProductOption[];
   printJobs: PosPrintJobOption[];
   rentalSessions: PosRentalOption[];
@@ -133,7 +144,16 @@ export function PosWorkspace({
     return "menu";
   });
 
-  const [menuQty, setMenuQty] = useState<Record<string, number>>({});
+  const {
+    lines: menuLines,
+    groupsByItem,
+    setLineQty: setMenuLineQty,
+    addLine: addMenuLine,
+    qtyOfItem,
+    payload: menuPayload,
+    clear: clearMenu,
+  } = useMenuCart(sections, optionGroups);
+  const [sheetItem, setSheetItem] = useState<MenuItem | null>(null);
   const [productQty, setProductQty] = useState<Record<string, number>>({});
   const [printIds, setPrintIds] = useState<string[]>([]);
   const [rentalIds, setRentalIds] = useState<string[]>([]);
@@ -151,16 +171,6 @@ export function PosWorkspace({
   );
   const [result, setResult] = useState<CheckoutSuccess | null>(null);
   const idemRef = useRef<string>("");
-
-  const menuById = useMemo(() => {
-    const map = new Map<string, { name: string; priceSatang: number }>();
-    for (const s of sections) {
-      for (const it of s.items) {
-        map.set(it.id, { name: it.name, priceSatang: it.priceSatang });
-      }
-    }
-    return map;
-  }, [sections]);
 
   const productById = useMemo(() => {
     const map = new Map<string, PosProductOption>();
@@ -187,17 +197,16 @@ export function PosWorkspace({
       unitPriceSatang: number;
       qty: number;
       kind: "menu" | "product" | "print" | "rental";
+      options?: OrderLineOption[];
     }[] = [];
-    for (const [id, qty] of Object.entries(menuQty)) {
-      if (qty <= 0) continue;
-      const it = menuById.get(id);
-      if (!it) continue;
+    for (const l of menuLines) {
       lines.push({
-        key: `m:${id}`,
-        name: it.name,
-        unitPriceSatang: it.priceSatang,
-        qty,
+        key: `m:${l.key}`,
+        name: l.item.name,
+        unitPriceSatang: l.unitSatang,
+        qty: l.qty,
         kind: "menu",
+        options: l.options,
       });
     }
     for (const [id, qty] of Object.entries(productQty)) {
@@ -235,7 +244,7 @@ export function PosWorkspace({
       });
     }
     return lines;
-  }, [menuQty, productQty, printIds, rentalIds, menuById, productById, printById, rentalById, t]);
+  }, [menuLines, productQty, printIds, rentalIds, productById, printById, rentalById, t]);
 
   const subtotalSatang = cartLines.reduce(
     (s, l) => s + l.unitPriceSatang * l.qty,
@@ -253,15 +262,6 @@ export function PosWorkspace({
   const phoneDigits = customerPhone.replace(/\D/g, "");
   const tabEligible =
     phoneDigits.length > 0 && tabEligiblePhones.includes(phoneDigits);
-
-  function setMenu(id: string, qty: number) {
-    setMenuQty((prev) => {
-      const next = { ...prev };
-      if (qty <= 0) delete next[id];
-      else next[id] = qty;
-      return next;
-    });
-  }
 
   function setProduct(id: string, qty: number) {
     setProductQty((prev) => {
@@ -285,14 +285,14 @@ export function PosWorkspace({
   }
 
   function removeLine(key: string) {
-    if (key.startsWith("m:")) setMenu(key.slice(2), 0);
+    if (key.startsWith("m:")) setMenuLineQty(key.slice(2), 0);
     else if (key.startsWith("p:")) setProduct(key.slice(2), 0);
     else if (key.startsWith("pr:")) togglePrint(key.slice(3));
     else if (key.startsWith("r:")) toggleRental(key.slice(2));
   }
 
   function reset() {
-    setMenuQty({});
+    clearMenu();
     setProductQty({});
     setPrintIds([]);
     setRentalIds([]);
@@ -337,9 +337,7 @@ export function PosWorkspace({
       if (!idemRef.current) idemRef.current = makeKey();
       const res = await posCheckoutAction({
         cart: [
-          ...Object.entries(menuQty)
-            .filter(([, q]) => q > 0)
-            .map(([menuItemId, quantity]) => ({ menuItemId, quantity })),
+          ...menuPayload(),
           ...Object.entries(productQty)
             .filter(([, q]) => q > 0)
             .map(([productId, quantity]) => ({ productId, quantity })),
@@ -544,7 +542,8 @@ export function PosWorkspace({
                   </h2>
                   <ul className="flex flex-col divide-y divide-border">
                     {section.items.map((item) => {
-                      const qty = menuQty[item.id] ?? 0;
+                      const qty = qtyOfItem(item.id);
+                      const hasOptions = (groupsByItem.get(item.id)?.length ?? 0) > 0;
                       return (
                         <li
                           key={item.id}
@@ -556,10 +555,21 @@ export function PosWorkspace({
                             </p>
                             <p className="text-sm text-muted">
                               ฿{satangToBaht(item.priceSatang)}
+                              {hasOptions && qty > 0
+                                ? ` · ${t("inCart", { qty })}`
+                                : ""}
                             </p>
                           </div>
-                          {qty === 0 ? (
-                            <Button size="sm" onClick={() => setMenu(item.id, 1)}>
+                          {hasOptions ? (
+                            <Button size="sm" onClick={() => setSheetItem(item)}>
+                              <Plus className="size-4" />
+                              {t("add")}
+                            </Button>
+                          ) : qty === 0 ? (
+                            <Button
+                              size="sm"
+                              onClick={() => setMenuLineQty(item.id, 1)}
+                            >
                               <Plus className="size-4" />
                               {t("add")}
                             </Button>
@@ -567,8 +577,8 @@ export function PosWorkspace({
                             <QtyStepper
                               qty={qty}
                               max={99}
-                              onDec={() => setMenu(item.id, qty - 1)}
-                              onInc={() => setMenu(item.id, qty + 1)}
+                              onDec={() => setMenuLineQty(item.id, qty - 1)}
+                              onInc={() => setMenuLineQty(item.id, qty + 1)}
                             />
                           )}
                         </li>
@@ -683,14 +693,19 @@ export function PosWorkspace({
                   <p className="text-xs text-muted">
                     ฿{satangToBaht(line.unitPriceSatang)} × {line.qty}
                   </p>
+                  {line.options && line.options.length > 0 && (
+                    <p className="truncate text-xs text-muted">
+                      {formatOrderLineOptions(line.options)}
+                    </p>
+                  )}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   {line.kind === "menu" && (
                     <QtyStepper
                       qty={line.qty}
                       max={99}
-                      onDec={() => setMenu(line.key.slice(2), line.qty - 1)}
-                      onInc={() => setMenu(line.key.slice(2), line.qty + 1)}
+                      onDec={() => setMenuLineQty(line.key.slice(2), line.qty - 1)}
+                      onInc={() => setMenuLineQty(line.key.slice(2), line.qty + 1)}
                     />
                   )}
                   {line.kind === "product" && (
@@ -828,6 +843,18 @@ export function PosWorkspace({
             : t("checkout", { amount: satangToBaht(netTotalSatang) })}
         </Button>
       </Card>
+
+      {sheetItem && (
+        <ItemDetailSheet
+          key={sheetItem.id}
+          item={sheetItem}
+          groups={groupsByItem.get(sheetItem.id) ?? []}
+          onClose={() => setSheetItem(null)}
+          onAdd={(choiceIds, qty) =>
+            addMenuLine(sheetItem.id, choiceIds, qty)
+          }
+        />
+      )}
     </div>
   );
 }

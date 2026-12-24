@@ -12,6 +12,7 @@ import { CreateRentalResourceUseCase } from "@/src/application/use-cases/rental/
 import { StartRentalSessionUseCase } from "@/src/application/use-cases/rental/StartRentalSessionUseCase";
 import { StopRentalSessionUseCase } from "@/src/application/use-cases/rental/StopRentalSessionUseCase";
 import { CreateWalkInPrintJobUseCase } from "@/src/application/use-cases/print/CreateWalkInPrintJobUseCase";
+import { ManageMenuOptionsUseCase } from "@/src/application/use-cases/menu/MenuOptionUseCases";
 import { CheckoutMixedBillUseCase } from "./CheckoutMixedBillUseCase";
 import { SplitPaymentUseCase } from "./SplitPaymentUseCase";
 import { RefundOrderUseCase } from "./RefundOrderUseCase";
@@ -216,6 +217,100 @@ test("mixed bill: product + menu + print + rental in ONE order, stock/print/rent
   assert.equal(afterPrint?.orderId, res.order.id);
   const afterRental = await c.rentalRepository.findSessionById(shop.id, started.id);
   assert.equal(afterRental?.orderId, res.order.id);
+});
+
+test("menu options: POS checkout resolves choices from DB and snapshots them on the line", async () => {
+  const { shop, ownerId } = await enableAllModules("pos-options");
+  await c.platformSettingsRepository.update({ menuOptionsEnabled: true });
+  await c.shopRepository.setMenuOptionsAllowedByAdmin(shop.id, true);
+  try {
+    const menu = await createMenu(shop.id, 4000);
+    const manage = new ManageMenuOptionsUseCase(
+      c.menuOptionRepository,
+      c.menuItemRepository,
+      c.shopRepository,
+      c.platformSettingsRepository,
+    );
+    const sweet = await manage.createGroup(shop.id, menu.id, {
+      name: "ความหวาน",
+      isRequired: true,
+      minSelect: 1,
+      maxSelect: 1,
+    });
+    const less = await manage.addChoice(shop.id, sweet.id, {
+      name: "หวานน้อย",
+      priceDeltaSatang: 0,
+    });
+    const top = await manage.createGroup(shop.id, menu.id, {
+      name: "ท็อปปิ้ง",
+      isRequired: false,
+      minSelect: 0,
+      maxSelect: 2,
+    });
+    const pearl = await manage.addChoice(shop.id, top.id, {
+      name: "ไข่มุก",
+      priceDeltaSatang: 1000,
+    });
+
+    // Required option missing → rejected before any order row exists.
+    await assert.rejects(
+      () =>
+        checkoutUseCase().execute({
+          shopId: shop.id,
+          cart: [{ menuItemId: menu.id, quantity: 1 }],
+          paymentMethod: "cash",
+        }),
+      /ความหวาน/,
+    );
+
+    const res = await checkoutUseCase().execute({
+      shopId: shop.id,
+      cart: [
+        {
+          menuItemId: menu.id,
+          quantity: 2,
+          optionChoiceIds: [less.id, pearl.id],
+        },
+      ],
+      paymentMethod: "cash",
+      performedBy: ownerId,
+    });
+    assert.equal(res.order.items[0].unitPriceSatang, 5000);
+    assert.equal(res.order.items[0].quantity, 2);
+    assert.equal(res.order.subtotalSatang, 10_000);
+    assert.equal(res.order.totalSatang, 10_000);
+    assert.deepEqual(
+      res.order.items[0].options.map((o) => o.choice),
+      ["หวานน้อย", "ไข่มุก"],
+    );
+    const reread = await c.orderRepository.findById(shop.id, res.order.id);
+    assert.deepEqual(
+      reread?.items[0].options.map((o) => [o.choice, o.priceDeltaSatang]),
+      [
+        ["หวานน้อย", 0],
+        ["ไข่มุก", 1000],
+      ],
+    );
+
+    // Unknown / another shop's choice cannot be injected.
+    await assert.rejects(
+      () =>
+        checkoutUseCase().execute({
+          shopId: shop.id,
+          cart: [
+            {
+              menuItemId: menu.id,
+              quantity: 1,
+              optionChoiceIds: ["not-a-choice"],
+            },
+          ],
+          paymentMethod: "cash",
+        }),
+      /ไม่ถูกต้อง/,
+    );
+  } finally {
+    await c.platformSettingsRepository.update({ menuOptionsEnabled: false });
+  }
 });
 
 test("split payment: cash 100 + QR 50 marks bill mixed/paid; overpay rejected without side effects", async () => {

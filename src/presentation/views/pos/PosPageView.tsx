@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 
 import { container } from "@/src/infrastructure/di/container";
 import { GetKioskMenuUseCase } from "@/src/application/use-cases/menu/GetKioskMenuUseCase";
+import { loadOrderingExtras } from "@/src/application/use-cases/menu/MenuOptionUseCases";
 import { ListSellableProductsUseCase } from "@/src/application/use-cases/retail/ListRetailUseCases";
 import { resolvePrintPricingRule } from "@/src/application/use-cases/print/SetPrintPricingUseCase";
 import { isRetailEffective } from "@/src/domain/services/retail";
@@ -60,6 +61,13 @@ export async function PosPageView({
       container.customerRepository.listByShop(shopId),
       container.customerCreditRepository.listAccounts(shopId),
     ]);
+
+  const extras = await loadOrderingExtras(
+    container.platformSettingsRepository,
+    container.menuOptionRepository,
+    shop,
+    sections.flatMap((s) => s.items.map((i) => i.id)),
+  );
 
   let printJobs: PosPrintJobOption[] = [];
   if (printOn) {
@@ -128,6 +136,7 @@ export async function PosPageView({
     <div className="flex flex-col gap-4">
       <PosWorkspace
         sections={sections}
+        optionGroups={extras.optionGroups ?? []}
         products={productsList}
         printJobs={printJobs}
         rentalSessions={rentalSessions}

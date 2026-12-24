@@ -381,7 +381,6 @@
         <table>
           <thead><tr><th>เรื่อง</th><th>พฤติกรรมปัจจุบัน</th><th>แนวทางปฏิบัติ</th></tr></thead>
           <tbody>
-            <tr><td>ตัวเลือกเมนู (options)</td><td>หน้า POS ยังไม่มี UI เลือกตัวเลือกเมนู (options) ในตะกร้า</td><td>ถ้าเมนูมีกลุ่มตัวเลือกที่ <strong>บังคับเลือก</strong> จะชำระที่ POS ไม่ผ่าน — ใช้ช่องทางที่เลือกตัวเลือกได้ หรือแก้เมนูไม่ให้มีกลุ่มบังคับเลือกชั่วคราว</td></tr>
             <tr><td>รับชำระบิลค้าง</td><td>ปุ่มในหน้าออเดอร์รับ <strong>เต็มจำนวน</strong> (เงินสด/พร้อมเพย์) หรือ <strong>แบ่งจ่ายที่ยอดรวมเท่ากับยอดค้าง</strong></td><td>รับบางส่วนแบบอิสระยังไม่มีใน UI นี้</td></tr>
             <tr><td>ลงบัญชี + แบ่งจ่าย</td><td>ใช้ร่วมกันไม่ได้ (<code>tab_mixed_unsupported</code>)</td><td>บิลลงบัญชีต้องจ่ายด้วย “ลงบัญชี” วิธีเดียวทั้งบิล</td></tr>
             <tr><td>ปิดกะกับบิลลงบัญชี</td><td>บิล <code>tab</code> ที่เปิดในกะยังเป็น <code>unpaid</code> จึงทำให้ปิดกะไม่ได้</td><td>เก็บเงินบิลลงบัญชีที่ <code>/shop/tabs/[customerId]</code> (หรือยกเลิกบิล) ให้ครบก่อนปิดกะ</td></tr>
@@ -876,7 +875,7 @@ total = 0:      ไม่มี payments; บิลถือว่าชำร�
 
       <h3>8.5 ข้อจำกัดที่ยืนยันจากโค้ด v0.24.0</h3>
       <ul>
-        <li><strong>ตัวเลือกเมนู:</strong> <code>CheckoutMixedBillUseCase</code> รองรับ <code>optionChoiceIds</code> แต่ <code>PosWorkspace</code> ยังไม่ส่งตัวเลือกจาก UI — เมนูที่มีกลุ่มตัวเลือกแบบ <code>minSelect &gt; 0</code> จะไม่สามารถชำระผ่าน POS ได้ (ขึ้นข้อความให้เลือกตัวเลือก)</li>
+        <li><strong>ตัวเลือกเมนู:</strong> เมนูที่มีกลุ่มตัวเลือกจะเปิดชีตให้เลือกตอนกด “เพิ่ม” (เลือกตัวเลือกบังคับ/ไม่บังคับได้ตามกติกา), ตะกร้าแยกบรรทัดตามชุดตัวเลือก และส่ง <code>optionChoiceIds</code> ไปให้ <code>CheckoutMixedBillUseCase</code> ตรวจสอบ/คิดราคาจาก DB — ชำระได้แล้ว</li>
         <li><strong>รับชำระบางส่วนแบบอิสระ:</strong> action รองรับระบุยอดบางส่วน แต่ UI หน้าออเดอร์มีปุ่มเต็มจำนวน/แบ่งจ่ายที่ต้องรวมเท่ายอดค้างเท่านั้น</li>
         <li><strong>คืนเงินไม่คืนสต็อก/ไม่ย้อนงานพิมพ์หรือค่าเช่า/ไม่หักแต้ม</strong></li>
         <li><strong>ไม่มีการตรวจสลิป/ตัดเงินอัตโนมัติ</strong> — PromptPay QR เป็นการบันทึกหลังพนักงานตรวจสอบเอง</li>
@@ -921,7 +920,6 @@ total = 0:      ไม่มี payments; บิลถือว่าชำร�
             <tr><td>ใบเสร็จพิมพ์ออกมาไม่มีหัว/ท้ายตามต้องการ</td><td>ใบเสร็จใช้ฟังก์ชันพิมพ์ของเบราว์เซอร์ (ไม่มี ESC/POS)</td><td>ตั้งค่า print ของเบราว์เซอร์ (ซ่อน header/footer) หรือ Save as PDF</td></tr>
             <tr><td>รับชำระบิล <code>tab</code> ที่หน้าออเดอร์ไม่ได้</td><td>บิล <code>tab</code> ต้องชำระผ่านบัญชีเงินเชื่อเท่านั้น</td><td>ไปที่ <code>/shop/tabs/[customerId]</code> → บันทึกรับเงิน (FIFO)</td></tr>
             <tr><td>คืนเงินแล้วสต็อกไม่เพิ่ม</td><td>การคืนเงินบันทึกเฉพาะการเงิน ไม่คืนสต็อก/ไม่ย้อนงานพิมพ์/ค่าเช่า</td><td>ปรับสต็อกที่ <code>/shop/products</code> (หรือใช้การปรับสต็อก) และจัดการงานพิมพ์/ค่าเช่า/แต้มแยก</td></tr>
-            <tr><td>เมนูที่มีตัวเลือกบังคับชำระใน POS ไม่ผ่าน</td><td>POS ยังไม่มี UI เลือกตัวเลือกเมนู</td><td>ใช้ช่องทางที่เลือกตัวเลือกได้ หรือปรับเมนู/ปิดกลุ่มบังคับชั่วคราว</td></tr>
           </tbody>
         </table>
       </div>
@@ -950,7 +948,7 @@ total = 0:      ไม่มี payments; บิลถือว่าชำร�
         <li><strong>ข้อห้าม:</strong> ห้ามแก้ไขฐานข้อมูล/ยอดเงินเอง, ห้ามใช้บัญชีคนอื่นขาย, ห้ามให้รหัสผ่าน/สิทธิ์กับผู้อื่น, ห้ามปิดกะทิ้งไว้โดยมีบิลค้าง, ห้ามยืนยัน PromptPay โดยไม่ตรวจการโอนจริง</li>
         <li><strong>กรณีผิดพลาด/สงสัย:</strong> แจ้งเจ้าของร้านหรือ Platform Admin เพื่อตรวจสอบ audit log (action <code>pos_*</code>, <code>shift_*</code>, <code>staff_permissions_updated</code>)</li>
       </ol>
-      <p style="font-size:13px;color:var(--muted)">เป้าหมายอนาคต: barcode scanner, เครื่องพิมพ์ใบเสร็จ ESC/POS, kiosk ขายสินค้าปลีก และตัวเลือกเมนูใน POS (ยังไม่ทำใน v0.24.0)</p>
+      <p style="font-size:13px;color:var(--muted)">เป้าหมายอนาคต: barcode scanner, เครื่องพิมพ์ใบเสร็จ ESC/POS, kiosk ขายสินค้าปลีก (ยังไม่ทำใน v0.24.0)</p>
     </section>
 
     <section id="screenshots">
@@ -1013,14 +1011,13 @@ total = 0:      ไม่มี payments; บิลถือว่าชำร�
         <li><strong>UI components:</strong> <code>PosWorkspace</code> + <code>SplitTenderEditor</code> (<code>src/presentation/components/pos/</code>), <code>OrderPosActions</code>, <code>ShiftManager</code> (<code>src/presentation/components/shift/</code>), <code>OrderReceiptView</code> (<code>src/presentation/views/pos/</code>), <code>PosPageView</code> (<code>src/presentation/views/pos/</code>), หน้า <code>/shop/reports/daily</code>, <code>/shop/reports/profit</code>, <code>/shop/products</code>, <code>/shop/staff</code></li>
         <li><strong>Tests:</strong>
           <ul>
-            <li><code>src/application/use-cases/pos/pos.integration.test.ts</code> — mixed bill (product+menu+print+rental), split payment (cash 100 + QR 50, overpay rejected), refund partial→full cancels order, shift variance (500+1200−200=1500 counted 1450 → −50), close shift blocked by unpaid bills/active rentals, daily report splits by sale_type/line_kind/method/refunds/cash</li>
-            <li><code>src/presentation/actions/pos-actions.integration.test.ts</code> — staff <code>pos_sell</code> checkout + audit, unauthorized staff rejected, cross-shop item rejected, refund requires <code>pos_refund</code>, shift actions require <code>pos_shift</code>, owner implicit allowed, shift rate limit alert, admin impersonation audit, update staff permissions audited/tenant-scoped</li>
+            <li><code>src/application/use-cases/pos/pos.integration.test.ts</code> — mixed bill (product+menu+print+rental), menu options (required enforcement, DB delta pricing, option snapshot, unknown choice rejected), split payment (cash 100 + QR 50, overpay rejected), refund partial→full cancels order, shift variance (500+1200−200=1500 counted 1450 → −50), close shift blocked by unpaid bills/active rentals, daily report splits by sale_type/line_kind/method/refunds/cash</li>
+            <li><code>src/presentation/actions/pos-actions.integration.test.ts</code> — staff <code>pos_sell</code> checkout + audit, unauthorized staff rejected, cross-shop item rejected, <code>optionChoiceIds</code> forwarded/validated, refund requires <code>pos_refund</code>, shift actions require <code>pos_shift</code>, owner implicit allowed, shift rate limit alert, admin impersonation audit, update staff permissions audited/tenant-scoped</li>
             <li><code>src/domain/services/retail.test.ts</code>, <code>print-gates.test.ts</code>, <code>rental-gates.test.ts</code>, <code>print-pricing.test.ts</code>, <code>rental-billing.test.ts</code> + integration tests ของ retail/print/rental</li>
           </ul>
         </li>
         <li><strong>Known constraints ในโค้ด (v0.24.0):</strong>
           <ul>
-            <li><code>PosWorkspace</code> ไม่ส่ง <code>optionChoiceIds</code> → เมนูที่มีกลุ่มตัวเลือก <code>minSelect &gt; 0</code> ชำระผ่าน POS ไม่ได้ (ดู §8.5)</li>
             <li><code>RefundOrderUseCase</code> ไม่คืนสต็อก/ไม่คืนสถานะงานพิมพ์/ค่าเช่า/ไม่หักแต้ม</li>
             <li><code>DrizzleOrderRepository.countUnpaidByShift</code> นับบิล <code>tab</code> ที่ยัง <code>unpaid</code> ด้วย → บิล <code>tab</code> ที่เปิดในกะต้อง settle/ยกเลิกก่อนปิดกะ</li>
             <li><code>OrderPosActions</code> ให้รับชำระแบบเต็มจำนวนหรือ split ที่รวมเท่ายอดค้างเท่านั้น (ไม่มีช่องกรอกบางส่วนอิสระ)</li>

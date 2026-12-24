@@ -3365,6 +3365,7 @@
     "successNewBill": "เปิดบิลใหม่",
     "paymentMethodMixed": "ผสม",
     "cartCount": "{count} รายการ",
+    "inCart": "ในตะกร้า {qty}",
     "receiptTitle": "ใบเสร็จรับเงิน",
     "receiptOrderNo": "บิล #{no}",
     "receiptDate": "วันที่",

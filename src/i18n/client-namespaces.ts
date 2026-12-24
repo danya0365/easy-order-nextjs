@@ -22,7 +22,7 @@ export const GROUP_NAMESPACES = {
     "tabs",
   ],
   shopCustomer: ["loyalty", "luckyDraw", "map", "menuOptions", "order", "print", "publicMenu", "rental", "reviews", "shop", "shopPages"],
-  staff: ["auth", "channels", "customerDetail", "customersCrm", "loyalty", "order", "pos", "retail", "shift", "shop", "shopPages", "tabs"],
+  staff: ["auth", "channels", "customerDetail", "customersCrm", "loyalty", "menuOptions", "order", "pos", "retail", "shift", "shop", "shopPages", "tabs"],
   rentalFocus: ["rental"],
   kdsFocus: ["order", "rider"],
   printFocus: ["print"],

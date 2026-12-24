@@ -5,6 +5,17 @@
 
 ## [Unreleased]
 
+### Added
+- **POS: รองรับตัวเลือกเมนู (option groups/add-ons)**
+  - เมนูที่มีกลุ่มตัวเลือกจะเปิด `ItemDetailSheet` ให้เลือกตอนกด "เพิ่ม" (เลือกตัวเลือกบังคับ/ไม่บังคับได้ตามกติกา),
+    ตะกร้าแยกบรรทัดตามชุดตัวเลือก (`cartLineKey`) และแสดงข้อความตัวเลือก/ราคาเพิ่ม;
+    `PosPageView` โหลด `optionGroups` เมื่อฟีเจอร์ตัวเลือกมีผลกับร้าน (platform + admin เปิดทั้งสองชั้น),
+    `PosWorkspace` ส่ง `optionChoiceIds` ผ่าน `posCheckoutAction` (zod รับได้สูงสุด 50 ตัวเลือก/บรรทัด)
+    ไปให้ `CheckoutMixedBillUseCase` ตรวจสอบ/คิดราคาจาก DB และ snapshot ลง order item (receipt แสดงตัวเลือก)
+  - เพิ่มคีย์ `pos.inCart`; เพิ่ม namespace `menuOptions` ให้ route group `staff` (และ `shop` มีอยู่แล้ว)
+  - เทสต์: `pos.integration.test.ts` (บังคับเลือก/ราคา delta/snapshot/choice ปลอม),
+    `pos-actions.integration.test.ts` (action ส่งตัวเลือก + ตรวจ validation)
+
 ### Changed
 - **Desktop back-office sidebar (`lg+`) แทน bottom tab bar ใน `/shop`, `/staff`, `/admin`**
   - เพิ่ม `AppSidebar` (sticky sidebar เต็มความสูง `w-64`, จัดกลุ่มเมนู) + `app-nav.ts` เป็นแหล่ง

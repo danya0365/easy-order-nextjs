@@ -72,6 +72,7 @@ const checkoutSchema = z.object({
         menuItemId: z.string().min(1).optional(),
         productId: z.string().min(1).optional(),
         quantity: z.number().int().min(1).max(99),
+        optionChoiceIds: z.array(z.string().min(1)).max(50).optional(),
       }),
     )
     .max(50),

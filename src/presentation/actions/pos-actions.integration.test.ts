@@ -5,6 +5,7 @@ import { migrateTestDb, seedShop } from "@/src/test/helpers";
 import { ensurePathAliases } from "@/src/test/ensure-path-aliases";
 import { container } from "@/src/infrastructure/di/container";
 import type { StaffPermission } from "@/src/domain/types/permissions";
+import { ManageMenuOptionsUseCase } from "@/src/application/use-cases/menu/MenuOptionUseCases";
 
 // --- Mock the Next request-context modules the POS/shift actions import. ----
 let sessionToken: string | null = null;
@@ -166,6 +167,73 @@ test("posCheckoutAction: staff cannot sell another shop's menu item", async () =
     (await container.orderRepository.listActiveByShop(a.shop.id)).length,
     0,
   );
+});
+
+test("posCheckoutAction: sends optionChoiceIds and charges DB deltas; missing required choice rejected", async () => {
+  const { shop, ownerId } = await seedShop("pos-act-options");
+  await container.platformSettingsRepository.update({ menuOptionsEnabled: true });
+  await container.shopRepository.setMenuOptionsAllowedByAdmin(shop.id, true);
+  try {
+    const item = await menuItem(shop.id, 4000);
+    const manage = new ManageMenuOptionsUseCase(
+      container.menuOptionRepository,
+      container.menuItemRepository,
+      container.shopRepository,
+      container.platformSettingsRepository,
+    );
+    const sweet = await manage.createGroup(shop.id, item.id, {
+      name: "ความหวาน",
+      isRequired: true,
+      minSelect: 1,
+      maxSelect: 1,
+    });
+    const less = await manage.addChoice(shop.id, sweet.id, {
+      name: "หวานน้อย",
+      priceDeltaSatang: 0,
+    });
+    const top = await manage.createGroup(shop.id, item.id, {
+      name: "ท็อปปิ้ง",
+      isRequired: false,
+      minSelect: 0,
+      maxSelect: 2,
+    });
+    const pearl = await manage.addChoice(shop.id, top.id, {
+      name: "ไข่มุก",
+      priceDeltaSatang: 1000,
+    });
+
+    await loginAs(ownerId);
+    const missing = await posActions.posCheckoutAction({
+      cart: [{ menuItemId: item.id, quantity: 1 }],
+      paymentMethod: "cash",
+    });
+    assert.ok(missing.error, "required option missing must be rejected");
+
+    const res = await posActions.posCheckoutAction({
+      cart: [
+        {
+          menuItemId: item.id,
+          quantity: 2,
+          optionChoiceIds: [less.id, pearl.id],
+        },
+      ],
+      paymentMethod: "cash",
+    });
+    assert.ok(res.ok, res.error);
+    const order = await container.orderRepository.findById(
+      shop.id,
+      res.orderId!,
+    );
+    assert.equal(order?.totalSatang, 10_000);
+    assert.deepEqual(
+      order?.items[0].options.map((o) => o.choice),
+      ["หวานน้อย", "ไข่มุก"],
+    );
+  } finally {
+    await container.platformSettingsRepository.update({
+      menuOptionsEnabled: false,
+    });
+  }
 });
 
 test("refundOrderAction: requires pos_refund (staff with pos_sell alone is rejected)", async () => {
