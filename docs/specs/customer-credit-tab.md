@@ -157,6 +157,7 @@ customer_credit_ledger            -- immutable, signed
 ### 4) รับเงิน (เต็ม/บางส่วน)
 `/shop/tabs/[customerId]/settle` → ระบุจำนวน + วิธี → allocate FIFO → void ได้ถ้ากดผิด
 - บิลที่ครบ → `paid` (+ แต้ม) · บิลที่ยังไม่ครบ → ค้างต่อ
+- `/staff/collect` (พนักงาน `credit_collect`): สแกน QR ลูกค้า (แสดงบน `/s/[slug]/orders` เมื่อมียอดค้าง) หรือกรอกรหัส → `LookupCreditByQrUseCase` resolve เฉพาะร้านที่สแกน → แสดง `StaffCreditCollectCard` แล้ว settle ผ่าน `settleTabPaymentAction` เดิม
 
 ### 5) overdue (cron)
 `CRON_TABS` (เพิ่มใน `app/api/cron/jobs.ts`, default on) รายวัน:
@@ -241,10 +242,16 @@ namespace ใหม่ **`tabs`** ใน `messages/th.json` + เติม `src/
 - [x] guards/nav `/staff/orders`, `/staff/orders/[id]`, `/staff/orders/[id]/receipt` รองรับ `credit_collect` + i18n (`shop.permCreditCollect`, `tabs.staffCollect*`)
 - [x] tests: `src/presentation/actions/credit-tab-actions.integration.test.ts` (partial/full + audit staff, no-permission/cross-shop/overpay/zero, owner implicit)
 
+### P3 — QR settle ที่เคาน์เตอร์ — เสร็จ (2026-12-24)
+- [x] ลูกค้า: `MemberCard` บน `/s/[slug]/orders` แสดง QR (เฉพาะ `publicCode`) เมื่อมียอดค้าง — ไม่ใส่ claim secret
+- [x] `LookupCreditByQrUseCase`: รองรับ bare code / claim URL / legacy `?c=` · ปฏิเสธ erased/malformed · scope `shopId`
+- [x] `/staff/collect` (`requireStaffPagePermission("credit_collect")`): สแกนกล้อง (`qr-scanner` lazy) หรือกรอกรหัส → แสดง `StaffCreditCollectCard` (settle เดิมผ่าน `settleTabPaymentAction`, FIFO; ไม่มี write ตอนสแกน)
+- [x] nav staff `/staff/collect` (gate `credit_collect`) + i18n `layout.navCollect`, `publicPages.memberQr*`, `tabs.staffCollect*`
+- [x] tests: `LookupCreditByQrUseCase.test.ts` (bare/claim/legacy, no-account, cross-shop, malformed/erased) + `app-nav.test.ts`
+
 ### P3 — ทางเลือก
 - [ ] SMS/LINE หาลูกค้าโดยตรง (ต้องมี provider + consent)
 - [ ] ลงบัญชีผ่าน online ordering (ต้องมี KYC)
-- [ ] QR settle ที่เคาน์เตอร์ (สแกน QR ลูกค้า → เปิดหน้าบิล)
 
 ## Test plan / Acceptance
 
@@ -275,6 +282,7 @@ namespace ใหม่ **`tabs`** ใน `messages/th.json` + เติม `src/
 - 2026-12-14: ล็อก 4 ข้อ (ร้านเปิดเอง, counter+kiosk cookie, in-app+tel/sms, บล็อกเฉพาะลงบัญชีใหม่)
 - 2026-12-14: ไม่คิดดอกเบี้ย; เก็บ ledger เป็น immutable + void/writeoff; แต้มออกตอนจ่ายจริง
 - 2026-12-24: เพิ่มสิทธิ์ `credit_collect` ให้พนักงานรับชำระบิล `tab` เต็ม/บางส่วนผ่าน UI ที่ `/staff/orders/[id]` และ `/staff/customers/[id]`; ยังไม่ให้ void/writeoff/แก้บัญชี/ดูรูปบัตร และไม่ใช่ payment gateway
+- 2026-12-24: P3 QR settle — `/staff/collect` สแกน QR สมาชิก (จาก `/s/[slug]/orders` เฉพาะเมื่อมียอดค้าง) หรือกรอกรหัส → `LookupCreditByQrUseCase` + `StaffCreditCollectCard`; QR เก็บเฉพาะ `publicCode` (ไม่ใช่ claim secret), lookup scope `shopId`, ไม่มี write ตอนสแกน
 - 2026-12-15: `listOpenBills` คิด settled จาก `payment|writeoff|adjust` และ **ไม่กรอง `paymentStatus`** — จำเป็นเพื่อให้ void แล้วบิลที่เคย `paid` กลับมาแสดง/เปิด unpaid ได้ (กรองด้วย `outstanding > 0` แทน)
 - 2026-12-15: หน้าลูกค้าดูยอดค้างที่ `/s/[slug]/orders` (member) + `/me`; kiosk ไม่โชว์ยอดค้างเดิมเด็ดขาด
 - 2026-12-16: P2 — aging summary/export, reminder templates, statement print, deposit, auto limit increase

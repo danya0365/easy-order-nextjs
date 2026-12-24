@@ -59,6 +59,14 @@ test("app-nav: staff items follow granted permissions", () => {
   }).map((item) => item.href);
   assert.deepEqual(posOnly, ["/staff/pos", "/staff/orders", "/staff/shifts", "/staff", "/staff/loyalty", "/staff/customers", "/staff/notifications", "/staff/settings"]);
   assert.ok(!posOnly.includes("/rental/attendant"));
+  assert.ok(!posOnly.includes("/staff/collect"));
+
+  const creditCollectOnly = resolveAppNav("staff", {
+    staffPermissions: ["credit_collect"],
+  }).map((item) => item.href);
+  assert.ok(creditCollectOnly.includes("/staff/collect"));
+  assert.ok(creditCollectOnly.includes("/staff/orders"));
+  assert.ok(!creditCollectOnly.includes("/staff/pos"));
 
   const rentalOnly = resolveAppNav("staff", {
     staffPermissions: ["rental_manage"],

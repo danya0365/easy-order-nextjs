@@ -19,6 +19,7 @@ import {
   Printer,
   QrCode,
   ReceiptText,
+  ScanLine,
   Settings,
   ShieldAlert,
   ShoppingCart,
@@ -40,6 +41,7 @@ export type AppNavLabelKey =
   | "navGuides"
   | "navQr"
   | "navOrders"
+  | "navCollect"
   | "navNewOrder"
   | "navPos"
   | "navShifts"
@@ -186,6 +188,12 @@ export const APP_NAV_ITEMS: Record<AppNavKey, readonly AppNavItem[]> = {
       staffAnyPermission: ["pos_sell", "pos_refund", "pos_shift", "credit_collect"],
     },
     {
+      href: "/staff/collect",
+      label: "navCollect",
+      icon: ScanLine,
+      staffPermission: "credit_collect",
+    },
+    {
       href: "/staff/shifts",
       label: "navShifts",
       icon: Clock,
@@ -299,6 +307,7 @@ export const APP_NAV_SECTIONS: Record<AppNavKey, readonly AppNavSection[]> = {
         "/staff",
         "/rental/attendant",
         "/staff/orders",
+        "/staff/collect",
         "/staff/shifts",
       ],
     },

@@ -8,7 +8,16 @@ import { Card } from "@/src/presentation/components/ui/Card";
 import { UnlinkMemberButton } from "@/src/presentation/components/member/UnlinkMemberButton";
 
 /** Top-of-history "who am I" card for a device-bound member. */
-export async function MemberCard({ slug, card }: { slug: string; card: MemberCardData }) {
+export async function MemberCard({
+  slug,
+  card,
+  qrDataUrl,
+}: {
+  slug: string;
+  card: MemberCardData;
+  /** Member QR shown to counter staff for credit collection, when owing. */
+  qrDataUrl?: string | null;
+}) {
   const t = await getTranslations("publicPages");
   const name = card.displayName || t("memberNoName");
   return (
@@ -27,6 +36,24 @@ export async function MemberCard({ slug, card }: { slug: string; card: MemberCar
           </p>
         </div>
       </div>
+      {qrDataUrl && (
+        <div
+          className="flex items-center gap-3 rounded-xl border border-border bg-muted-surface p-3"
+          data-testid="member-qr-panel"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- data URL QR */}
+          <img
+            src={qrDataUrl}
+            alt={t("memberQrAlt")}
+            className="size-24 shrink-0 rounded-lg border border-border bg-card p-1"
+            data-testid="member-qr"
+          />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-foreground">{t("memberQrTitle")}</p>
+            <p className="mt-0.5 text-xs text-muted">{t("memberQrHint")}</p>
+          </div>
+        </div>
+      )}
       <dl className={`grid gap-2 text-center ${card.points === null ? "grid-cols-2" : "grid-cols-3"}`}>
         <div className="rounded-xl bg-muted-surface px-2 py-2">
           <dt className="flex items-center justify-center gap-1 text-[11px] text-muted">

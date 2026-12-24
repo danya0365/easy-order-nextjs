@@ -5,6 +5,15 @@
 
 ## [Unreleased]
 
+### Added
+- **บัญชีเงินเชื่อ: QR settle ที่เคาน์เตอร์ (สแกน QR ลูกค้า → เปิดบิลค้าง → รับชำระ)**
+  - หน้าลูกค้า `/s/[slug]/orders`: การ์ด `MemberCard` แสดง QR สมาชิก (specific `publicCode`) เมื่อมียอดค้างชำระ — ลูกค้าโชว์ให้พนักงานสแกนได้ (ไม่ฝัง claim secret)
+  - `LookupCreditByQrUseCase`: ถอดรหัสจาก QR ได้ทั้ง bare code, claim URL (`?code=...&sig=...`) และ legacy `?c=...`; ปฏิเสธรหัสว่าง/ยาวเกิน 64/`erased:*` และ resolve เฉพาะลูกค้าของ `shopId` ที่สแกน (tenant-scoped) + บัญชีเงินเชื่อ + บิลค้าง (`listOpenBills`)
+  - หน้า `/staff/collect` (guard `requireStaffPagePermission("credit_collect")`): `StaffCreditQrScanner` เปิดกล้องด้วย `qr-scanner` (lazy) หรือพิมพ์/วางรหัส แล้ว navigate `?code=`; หน้าจอแสดง `StaffCreditCollectCard` (รับเต็ม/บางส่วน FIFO ผ่าน `settleTabPaymentAction` เดิม) เมื่อมียอดค้าง — แสดงสถานะไม่พบ QR / ไม่มียอดค้าง
+  - nav staff เพิ่ม `/staff/collect` (เห็นเฉพาะผู้มี `credit_collect`); i18n `layout.navCollect`, `publicPages.memberQr*`, `tabs.staffCollect*`
+  - เทสต์: `src/application/use-cases/credit-tab/LookupCreditByQrUseCase.test.ts` (bare/claim/legacy URL, no account, cross-shop, malformed/erased) + `app-nav.test.ts`
+  - เอกสาร: `docs/specs/customer-credit-tab.md` อัปเดต P3 QR settle
+
 ## [0.25.0] - 2026-12-24
 
 ### Added

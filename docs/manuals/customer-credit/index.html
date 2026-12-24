@@ -405,9 +405,9 @@
               <td><strong>พนักงาน</strong><br /><code>branch_staff</code></td>
               <td><strong>จัดการบัญชีเงินเชื่อไม่ได้</strong> (เปิด/แก้/ระงับ/void/ตัดหนี้/export/ดูรูปบัตรประชาชนไม่ได้) — ดู <strong>สรุปบัญชีเงินเชื่อ</strong>
                 ที่หน้าลูกค้าของพนักงาน (เบอร์โทรมาสก์) · ถ้าได้สิทธิ์ <code>credit_collect</code> <strong>รับชำระหนี้เงินเชื่อเต็ม/บางส่วนได้</strong> ที่
-                <code>/staff/orders/[id]</code> และ <code>/staff/customers/[id]</code> · ถ้าได้สิทธิ์ <code>pos_sell</code> ใช้ <code>/staff/pos</code> ขายและเลือกลงบัญชีให้ลูกค้าที่มีสิทธิ์ได้ ·
+                <code>/staff/orders/[id]</code> และ <code>/staff/customers/[id]</code> · หรือ <code>/staff/collect</code> (สแกน QR ลูกค้า) · ถ้าได้สิทธิ์ <code>pos_sell</code> ใช้ <code>/staff/pos</code> ขายและเลือกลงบัญชีให้ลูกค้าที่มีสิทธิ์ได้ ·
                 ถ้าได้ <code>rental_manage</code> รับชำระค่าเช่าผ่าน “ลงบัญชี” ได้</td>
-              <td><code>/staff/customers/[id]</code> · <code>/staff/orders/[id]</code> · <code>/staff/pos</code> · หน้าผู้ดูแลค่าเช่า</td>
+              <td><code>/staff/customers/[id]</code> · <code>/staff/orders/[id]</code> · <code>/staff/collect</code> · <code>/staff/pos</code> · หน้าผู้ดูแลค่าเช่า</td>
             </tr>
             <tr>
               <td><strong>ลูกค้า</strong><br />(ไม่ต้อง login)</td>
@@ -462,10 +462,11 @@
             <tr><td><code>/shop/new-order</code>, <code>/shop/pos</code></td><td>เจ้าของ/แอดมิน</td><td>เปิดออเดอร์/ขายหน้าร้าน + เลือก “ลงบัญชี” และมัดจำ</td></tr>
             <tr><td><code>/staff/customers/[id]</code></td><td>พนักงาน</td><td>ดูข้อมูลลูกค้า + สรุปบัญชีเงินเชื่อ + การ์ดรับชำระหนี้ (เฉพาะผู้มี <code>credit_collect</code>)</td></tr>
             <tr><td><code>/staff/orders</code>, <code>/staff/orders/[id]</code></td><td>พนักงาน (<code>pos_sell</code>/<code>pos_refund</code>/<code>pos_shift</code>/<code>credit_collect</code>)</td><td>รายการออเดอร์/รายละเอียดบิล + รับชำระบิลเงินเชื่อ (<code>credit_collect</code>)</td></tr>
+            <tr><td><code>/staff/collect</code></td><td>พนักงาน (<code>credit_collect</code>)</td><td>สแกน/กรอกรหัส QR สมาชิก → เปิดบิลค้างชำระ → รับชำระ (เต็ม/บางส่วน FIFO)</td></tr>
             <tr><td><code>/staff/pos</code></td><td>พนักงาน (<code>pos_sell</code>)</td><td>POS ขายหน้าร้าน + เลือก “ลงบัญชี”</td></tr>
             <tr><td><code>/staff</code></td><td>พนักงาน</td><td>ฟอร์มเปิดออเดอร์หน้าร้าน (ไม่มีตัวเลือก “ลงบัญชี”)</td></tr>
             <tr><td><code>/kiosk</code></td><td>ลูกค้าที่หน้าร้าน</td><td>ปุ่ม “จ่ายทีหลัง (ลงบัญชี)” เมื่อเครื่องผูกสมาชิกที่มีสิทธิ์</td></tr>
-            <tr><td><code>/s/[slug]/orders</code>, <code>/me</code></td><td>ลูกค้าที่ผูกอุปกรณ์</td><td>ดูยอดค้าง/บิลค้างของตัวเอง</td></tr>
+            <tr><td><code>/s/[slug]/orders</code>, <code>/me</code></td><td>ลูกค้าที่ผูกอุปกรณ์</td><td>ดูยอดค้าง/บิลค้างของตัวเอง + QR สมาชิก (แสดงเมื่อมียอดค้าง ให้พนักงานสแกนที่ <code>/staff/collect</code>)</td></tr>
             <tr><td><code>/rental/attendant</code>, <code>/shop/rental</code></td><td>ผู้ดูแลค่าเช่า</td><td>รับชำระค่าเช่า PS5 (cash / PromptPay / ลงบัญชี)</td></tr>
             <tr><td><code>/s/[slug]/print</code></td><td>สมาชิกที่ผูกอุปกรณ์</td><td>งานพิมพ์: เลือก “ลงบัญชี (สมาชิก)” ได้</td></tr>
             <tr><td><code>/admin/shops</code></td><td>Platform Admin</td><td>เลือกร้าน → “ดูแบบร้าน” (impersonate)</td></tr>
@@ -676,7 +677,7 @@
       <ul>
         <li><strong>ห้ามยืนยันรับเงินสด/QR ทับบิลลงบัญชี</strong> — ปุ่ม “ยืนยันชำระเงิน” ในคิวออเดอร์จะไม่แสดงสำหรับบิล <code>tab</code>
           และ action ฝั่งเซิร์ฟเวอร์ปฏิเสธพร้อมข้อความ “ออเดอร์นี้ลงบัญชี — รับเงินได้ที่หน้าบัญชีค้างชำระ (/shop/tabs) เท่านั้น”</li>
-        <li><strong>รับชำระบิลลงบัญชีได้ที่:</strong> <code>/shop/tabs/[customerId]</code> (เจ้าของ/Admin impersonate) หรือ <code>/staff/orders/[id]</code> / <code>/staff/customers/[id]</code> (พนักงานที่มีสิทธิ์ <code>credit_collect</code>) — ยังไม่ใช่การ์ดยืนยันชำระเงินในคิวออเดอร์ (ดู §5)</li>
+        <li><strong>รับชำระบิลลงบัญชีได้ที่:</strong> <code>/shop/tabs/[customerId]</code> (เจ้าของ/Admin impersonate) หรือ <code>/staff/orders/[id]</code> / <code>/staff/customers/[id]</code> / <code>/staff/collect</code> (พนักงานที่มีสิทธิ์ <code>credit_collect</code>) — ยังไม่ใช่การ์ดยืนยันชำระเงินในคิวออเดอร์ (ดู §5)</li>
         <li><strong>ยกเลิกออเดอร์</strong> ที่ยังไม่ชำระ: ระบบ reverse เฉพาะส่วนเครดิตด้วย ledger <code>adjust</code> และคงมัดจำไว้กับร้านตามที่ระบุใน §4.3</li>
         <li>แต้มสะสม (ถ้าเปิด loyalty) <strong>จะออกให้เมื่อบิลถูกชำระครบ</strong> ไม่ใช่ตอนลงบัญชี — ชำระบิลครบเมื่อไรระบบให้แต้มครั้งเดียว (idempotent ต่อ order)</li>
         <li>บิลที่ลงบัญชีจะยังเข้าครัว/คิวตามปกติ ไม่ถูกพักเพราะยังไม่จ่าย</li>
@@ -1084,7 +1085,7 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
           เลือกวิธีจ่าย <strong>“ลงบัญชี”</strong> (ปุ่มจะแสดงเมื่อลูกค้ามีสิทธิ์) แล้วยืนยัน — แจ้งวันครบกำหนดให้ลูกค้าทราบจากหน้าผลลัพธ์</li>
         <li><strong>รับชำระค่าเช่า (ถ้ามีสิทธิ์ <code>rental_manage</code>):</strong> ที่หน้าจอผู้ดูแลค่าเช่า เลือกเซสชันที่จบแล้ว → รับชำระ →
           เลือก “ลงบัญชี (เครดิต)” ได้ตามเงื่อนไขเดียวกับเคาน์เตอร์</li>
-        <li><strong>รับชำระหนี้เงินเชื่อ (ถ้ามีสิทธิ์ <code>credit_collect</code>):</strong> เปิด <code>/staff/orders/[id]</code> ของบิล <code>tab</code> หรือ <code>/staff/customers/[id]</code> → การ์ด <strong>“รับชำระหนี้เงินเชื่อ”</strong> → ตรวจยอดค้าง/บิลค้าง (ระบบตัดบิลเก่าสุดก่อน FIFO) → กรอกจำนวน (เต็ม/บางส่วน) + ช่องทาง (เงินสด/พร้อมเพย์/โอน) → <strong>“บันทึกรับเงิน”</strong>; ถ้าไม่มีสิทธิ์นี้ ให้แจ้งเจ้าของร้าน/ผู้จัดการบันทึกที่ <code>/shop/tabs/[customerId]</code></li>
+        <li><strong>รับชำระหนี้เงินเชื่อ (ถ้ามีสิทธิ์ <code>credit_collect</code>):</strong> เปิด <code>/staff/orders/[id]</code> ของบิล <code>tab</code> หรือ <code>/staff/customers/[id]</code> หรือ <code>/staff/collect</code> → การ์ด <strong>“รับชำระหนี้เงินเชื่อ”</strong> → ตรวจยอดค้าง/บิลค้าง (ระบบตัดบิลเก่าสุดก่อน FIFO) → กรอกจำนวน (เต็ม/บางส่วน) + ช่องทาง (เงินสด/พร้อมเพย์/โอน) → <strong>“บันทึกรับเงิน”</strong>; ที่ <code>/staff/collect</code> ให้ลูกค้าเปิด <code>/s/[slug]/orders</code> แล้วแสดง QR สมาชิก (มีเฉพาะเมื่อมียอดค้าง) ให้สแกนหรือกรอกรหัส; ถ้าไม่มีสิทธิ์นี้ ให้แจ้งเจ้าของร้าน/ผู้จัดการบันทึกที่ <code>/shop/tabs/[customerId]</code></li>
         <li><strong>ลูกค้าขอชำระยอดค้าง/ขอดูยอด:</strong> ตรวจสอบยอดที่ <code>/staff/customers/[id]</code>; ถ้าพนักงานไม่มี <code>credit_collect</code> ให้ติดต่อเจ้าของร้าน/ผู้จัดการเพื่อบันทึกรับเงิน</li>
         <li><strong>ลูกค้าถูกระงับหรือเลยกำหนด:</strong> อธิบายว่าลงบัญชีใหม่ไม่ได้จนกว่าจะชำระยอดค้าง — ซื้อสดยังทำได้ปกติ;
           แจ้งเจ้าของร้านเพื่อเก็บเงิน/พิจารณาเปิดใช้งาน</li>
@@ -1095,7 +1096,7 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
         <img src="screenshots/11-staff-customer-credit-readonly.png" alt="หน้าลูกค้าของพนักงานแสดงสรุบบัญชีเงินเชื่อแบบอ่านอย่างเดียว" />
         <figcaption><strong>ภาพ 11 — มุมมองพนักงาน <code>/staff/customers/[id]</code>:</strong> การ์ดบัญชีเงินเชื่อแบบอ่านอย่างเดียว (คงค้าง ฿60.00 · วงเงิน ฿2,000.00) พร้อมเบอร์มาสก์ — ไม่มีปุ่มจัดการ/รับเงิน</figcaption>
       </figure>
-      <p>หมายเหตุ: การรับชำระของพนักงานยังเป็นการบันทึกเงินที่รับที่เคาน์เตอร์ (ไม่ใช่ payment gateway/QR settle อัตโนมัติ) — อนาคต (P3) อาจเพิ่ม QR settle ที่เคาน์เตอร์</p>
+      <p>หมายเหตุ: การรับชำระของพนักงานยังเป็นการบันทึกเงินที่รับที่เคาน์เตอร์ (ไม่ใช่ payment gateway/QR settle อัตโนมัติ) — QR settle ที่เคาน์เตอร์คือการสแกน QR ลูกค้าเพื่อเปิดบิลแล้วบันทึกรับเงินตามปกติ (ไม่มีการตัดเงินอัตโนมัติ)</p>
     </section>
 
     <section id="screenshots">

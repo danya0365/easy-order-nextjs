@@ -7,6 +7,7 @@ import { customerDeliveryView } from "@/src/domain/services/rider-contact";
 import { RiderAvatar } from "@/src/presentation/components/rider/RiderAvatar";
 import { getTranslations } from "next-intl/server";
 
+import { renderQrDataUrl } from "@/src/infrastructure/services/qr";
 import { container } from "@/src/infrastructure/di/container";
 import { getMemberToken } from "@/src/infrastructure/auth/member";
 import { GetMemberCardUseCase } from "@/src/application/use-cases/member/GetMemberCardUseCase";
@@ -93,6 +94,12 @@ export default async function ShopCustomerOrdersPage({
         container.customerCreditRepository.listOpenBills(shop.id, history.customer.id),
       ])
     : [null, []];
+  // Let the customer show a member QR at the counter when there is debt to
+  // collect; staff scan it on /staff/collect to open the open-bill checklist.
+  const memberQrDataUrl =
+    history && credit && credit.outstandingSatang > 0
+      ? await renderQrDataUrl(history.customer.publicCode)
+      : null;
 
   // Rider phase 1: show the assigned rider (first name + call) while en route.
   const riderIds = [
@@ -124,7 +131,11 @@ export default async function ShopCustomerOrdersPage({
 
       {history && card ? (
         <>
-          <MemberCard slug={slug} card={card} />
+          <MemberCard
+            slug={slug}
+            card={card}
+            qrDataUrl={memberQrDataUrl}
+          />
           {credit && credit.outstandingSatang > 0 && (
             <Card className="flex flex-col gap-2">
               <CardHeader title={tTabs("title")} />
