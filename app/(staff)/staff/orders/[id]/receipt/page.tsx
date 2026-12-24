@@ -13,6 +13,7 @@ export default async function StaffOrderReceiptPage({
     "pos_sell",
     "pos_refund",
     "pos_shift",
+    "credit_collect",
   );
   return (
     <OrderReceiptView

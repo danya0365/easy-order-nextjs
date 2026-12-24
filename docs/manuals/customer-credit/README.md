@@ -41,7 +41,7 @@
 | --- | --- | --- |
 | **Platform Admin** (`platform_admin`) | ไม่มีหน้าจัดการบัญชีเงินเชื่อแยกของตัวเอง — ต้อง **impersonate ร้าน** ผ่านปุ่ม "ดูแบบร้าน" ที่ `/admin/shops` เพื่อเข้าหน้าเจ้าของร้านและทำรายการแทนได้ (อ่าน–เขียน) โดย audit ยังบันทึกเป็นแอดมินตัวจริง | `/admin/shops` → หน้าร้านที่ impersonate (`/shop/tabs*`) |
 | **เจ้าของร้าน** (`shop_owner`) | เปิดบัญชี (บังคับแนบรูปบัตรประชาชน + consent) · อัปโหลด/เปลี่ยน/ลบรูปบัตรประชาชน · แก้วงเงิน/วันชำระ/โน้ต/auto-increase · ระงับ–เปิดใช้ · บันทึกรับเงิน/void · ตัดหนี้สูญ · พิมพ์ใบแจ้งยอด · ส่งออก CSV | `/shop/customers/[id]` · `/shop/tabs` · `/shop/tabs/[customerId]` · `/shop/tabs/[customerId]/statement` |
-| **พนักงาน** (`branch_staff`) | **จัดการบัญชีเงินเชื่อไม่ได้** (เปิด/แก้/ระงับ/รับเงิน/ตัดหนี้/export ไม่ได้) — ดู **สรุปบัญชีเงินเชื่อแบบอ่านอย่างเดียว** ที่หน้าลูกค้าของพนักงาน (เบอร์โทรมาสก์) · ถ้าได้สิทธิ์ `pos_sell` ใช้ `/staff/pos` ขายและเลือกลงบัญชีให้ลูกค้าที่มีสิทธิ์ได้ · ถ้าได้ `rental_manage` รับชำระค่าเช่าผ่าน "ลงบัญชี" ได้ | `/staff/customers/[id]` · `/staff/pos` · `/rental/attendant` |
+| **พนักงาน** (`branch_staff`) | **จัดการบัญชีเงินเชื่อไม่ได้** (เปิด/แก้/ระงับ/void/ตัดหนี้/export/ดูรูปบัตรประชาชนไม่ได้) — ดู **สรุปบัญชีเงินเชื่อ** ที่หน้าลูกค้าของพนักงาน (เบอร์โทรมาสก์) · ถ้าได้สิทธิ์ `credit_collect` **รับชำระหนี้เงินเชื่อเต็ม/บางส่วนได้** ที่ `/staff/orders/[id]` และ `/staff/customers/[id]` · ถ้าได้สิทธิ์ `pos_sell` ใช้ `/staff/pos` ขายและเลือกลงบัญชีให้ลูกค้าที่มีสิทธิ์ได้ · ถ้าได้ `rental_manage` รับชำระค่าเช่าผ่าน "ลงบัญชี" ได้ | `/staff/customers/[id]` · `/staff/orders/[id]` · `/staff/pos` · `/rental/attendant` |
 | **ลูกค้า** (ไม่ต้อง login) | ดู **ยอดค้างและบิลค้าง** ของตัวเองบนหน้าเว็บร้านเมื่ออุปกรณ์ผูกกับสมาชิก (`eo_member_<slug>`) · ใช้ปุ่ม "จ่ายทีหลัง (ลงบัญชี)" ที่ kiosk เฉพาะเครื่องที่ผูกสมาชิกของตน · ยังไม่มีหน้าจ่ายเงินออนไลน์ — ชำระที่ร้าน | `/s/[slug]/orders` · `/me` · `/kiosk` |
 
 > **ไม่ต้องเปิดโมดูล 2 ชั้นแบบ Lucky Draw:** บัญชีเงินเชื่อไม่มี toggle เปิด/ปิดที่ `/shop/settings` หรือ `/admin/shops/[shopId]`
@@ -55,10 +55,11 @@
 | อัปโหลด / เปลี่ยน / ลบรูปบัตรประชาชนลูกหนี้ (เฉพาะเจ้าของ/Admin impersonate) | ✅ | ✅ | ❌ |
 | ดูรูปบัตรประชาชนลูกหนี้ (ผ่าน private API `/api/credit-id-cards/[customerId]`) | ✅ | ✅ (ต้อง impersonate ร้าน) | ❌ (403 — ไม่มีสิทธิ์เห็นรูป) |
 | ดูรายการลูกหนี้ `/shop/tabs` + สรุปรายบุคคล | ✅ | ✅ | ❌ |
-| บันทึกรับเงิน / void ใบรับเงิน / ตัดหนี้สูญ | ✅ | ✅ | ❌ |
+| บันทึกรับเงิน (เต็ม/บางส่วน, FIFO) | ✅ | ✅ | ✅ เฉพาะผู้มีสิทธิ์ `credit_collect` |
+| void ใบรับเงิน / ตัดหนี้สูญ | ✅ | ✅ | ❌ |
 | พิมพ์ใบแจ้งยอด `/shop/tabs/[id]/statement` | ✅ | ✅ | ❌ |
 | ส่งออก CSV `/api/shop/tabs/export` | ✅ (เบอร์เต็ม) | ✅ (เบอร์มาสก์) | ❌ (403) |
-| ดูสรุปลูกค้าที่ `/staff/customers/[id]` | — | — | ✅ (อ่านอย่างเดียว เบอร์มาสก์) |
+| ดูสรุปลูกค้าที่ `/staff/customers/[id]` | — | — | ✅ (เบอร์มาสก์; มีการ์ดรับชำระเมื่อมี `credit_collect`) |
 | ขาย/ลงบัญชีที่ `/staff/pos` | — | — | ✅ เฉพาะผู้มีสิทธิ์ `pos_sell` |
 | รับชำระค่าเช่าผ่าน tab | ✅ | ✅ | ✅ เฉพาะผู้มีสิทธิ์ `rental_manage` |
 
@@ -73,7 +74,8 @@
 | `/api/shop/tabs/export` | เจ้าของ/แอดมิน | ดาวน์โหลด CSV อายุหนี้ (หนึ่งแถวต่อหนึ่งบิลค้าง) — **ไม่มีรูป/ข้อมูลบัตรประชาชน** |
 | `/api/credit-id-cards/[customerId]` | เจ้าของ/แอดมิน impersonate | ดูรูปบัตรประชาชนลูกหนี้แบบ private (`Cache-Control: private, no-store`) — พนักงาน/ลูกค้า/public เข้าไม่ได้ |
 | `/shop/new-order`, `/shop/pos` | เจ้าของ/แอดมิน | เปิดออเดอร์/ขายหน้าร้าน + เลือก "ลงบัญชี" และมัดจำ |
-| `/staff/customers/[id]` | พนักงาน | ดูข้อมูลลูกค้า + สรุปบัญชีเงินเชื่อ (อ่านอย่างเดียว) |
+| `/staff/customers/[id]` | พนักงาน | ดูข้อมูลลูกค้า + สรุปบัญชีเงินเชื่อ + การ์ดรับชำระหนี้ (เฉพาะผู้มี `credit_collect`) |
+| `/staff/orders`, `/staff/orders/[id]` | พนักงาน (`pos_sell`/`pos_refund`/`pos_shift`/`credit_collect`) | รายการออเดอร์/รายละเอียดบิล + รับชำระบิลเงินเชื่อ (`credit_collect`) |
 | `/staff/pos` | พนักงาน (`pos_sell`) | POS ขายหน้าร้าน + เลือก "ลงบัญชี" |
 | `/staff` | พนักงาน | ฟอร์มเปิดออเดอร์หน้าร้าน (ไม่มีตัวเลือก "ลงบัญชี") |
 | `/kiosk` | ลูกค้าที่หน้าร้าน | ปุ่ม "จ่ายทีหลัง (ลงบัญชี)" เมื่อเครื่องผูกสมาชิกที่มีสิทธิ์ |
@@ -226,7 +228,7 @@
 ### 4.8 ข้อควรรู้เกี่ยวกับออเดอร์ลงบัญชี
 
 - **ห้ามยืนยันรับเงินสด/QR ทับบิลลงบัญชี** — ปุ่ม "ยืนยันชำระเงิน" ในคิวออเดอร์จะไม่แสดงสำหรับบิล `tab` และ action ฝั่งเซิร์ฟเวอร์ปฏิเสธพร้อมข้อความ "ออเดอร์นี้ลงบัญชี — รับเงินได้ที่หน้าบัญชีค้างชำระ (/shop/tabs) เท่านั้น"
-- **รับชำระบิลลงบัญชีได้ที่ `/shop/tabs/[customerId]` เท่านั้น** (ดู §5)
+- **รับชำระบิลลงบัญชีได้ที่:** `/shop/tabs/[customerId]` (เจ้าของ/Admin impersonate) หรือ `/staff/orders/[id]` / `/staff/customers/[id]` (พนักงานที่มีสิทธิ์ `credit_collect`) — ยังไม่ใช่การ์ดยืนยันชำระเงินในคิวออเดอร์ (ดู §5)
 - **ยกเลิกออเดอร์** ที่ยังไม่ชำระ: ระบบ reverse เฉพาะส่วนเครดิตด้วย ledger `adjust` และคงมัดจำไว้กับร้านตามที่ระบุใน §4.3
 - แต้มสะสม (ถ้าเปิด loyalty) **จะออกให้เมื่อบิลถูกชำระครบ** ไม่ใช่ตอนลงบัญชี — ชำระบิลครบเมื่อไรระบบให้แต้มครั้งเดียว (idempotent ต่อ order)
 - บิลที่ลงบัญชีจะยังเข้าครัว/คิวตามปกติ ไม่ถูกพักเพราะยังไม่จ่าย
@@ -482,7 +484,8 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
 | ขึ้น "มัดจำใช้ได้เฉพาะออเดอร์ที่ลงบัญชี" / "มัดจำได้เฉพาะออเดอร์ที่สั่งที่เคาน์เตอร์" | กรอกมัดจำกับวิธีจ่ายอื่น หรือไม่ใช่ช่องทางเคาน์เตอร์ | ใช้มัดจำเฉพาะวิธี "ลงบัญชี" ที่ `/shop/new-order` (channel counter) |
 | กรอกมัดจำแล้ว error | มัดจำ ≤ 0 หรือ ≥ ยอดออเดอร์ | ตั้งมัดจำมากกว่า 0 แต่น้อยกว่ายอดรวม (ปุ่ม 30% ช่วยคำนวณให้) |
 | ไม่เห็นปุ่ม "จ่ายทีหลัง (ลงบัญชี)" ที่ kiosk | เครื่องไม่ได้ผูกสมาชิกของลูกค้าคนนั้น / บัญชีไม่ active / เลยกำหนด / วงเงินไม่พอ | ให้ลูกค้าผูกอุปกรณ์ผ่าน QR สมาชิก, เก็บยอดค้าง, หรือเปิด/เพิ่มวงเงิน |
-| กดยืนยันชำระเงินในคิวออเดอร์ไม่ได้ | บิลเป็น `tab` — ต้องรับเงินที่หน้าบัญชีเงินเชื่อ | ไปที่ `/shop/tabs/[customerId]` แล้วบันทึกรับเงิน |
+| กดยืนยันชำระเงินในคิวออเดอร์ไม่ได้ | บิลเป็น `tab` — ต้องรับเงินที่หน้าบัญชีเงินเชื่อ | ไปที่ `/shop/tabs/[customerId]` (เจ้าของ) หรือ `/staff/orders/[id]` / `/staff/customers/[id]` (พนักงานมี `credit_collect`) แล้วบันทึกรับเงิน |
+| พนักงานไม่เห็นการ์ดรับชำระหนี้เงินเชื่อ | ยังไม่ได้สิทธิ์ `credit_collect` | เจ้าของร้านไปติ๊กสิทธิ์ **“รับชำระหนี้เงินเชื่อ”** ที่ `/shop/staff` แล้วให้พนักงานรีเฟรชหน้า |
 | ใบรับเงินผิด/receipt ซ้ำ | บันทึกผิดจำนวน/ผิดคน/กดซ้ำ | ใช้ **ยกเลิกใบรับเงิน** ที่ประวัติการรับเงิน (แต้มที่ออกแล้วไม่คืนอัตโนมัติ) |
 | อยากแก้ยอดค้างแต่ลบ ledger ไม่ได้ | ระบบเก็บ ledger แบบ immutable | ใช้ void (สำหรับรับเงินผิด) หรือ write-off (หนี้สูญ) เท่านั้น — ห้ามแก้ DB ตรง |
 | ตั้งวงเงินต่ำกว่ายอดค้างไม่ได้ | ระบบกันไม่ให้วงเงินต่ำกว่าหนี้ปัจจุบัน | เก็บชำระก่อน หรือตั้งวงเงิน ≥ ยอดค้างปัจจุบัน |
@@ -502,18 +505,19 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
 
 ## 9. SOP สำหรับพนักงานหน้าร้าน (v0.24.0)
 
-> **สรุปสิทธิ์:** พนักงาน (`branch_staff`) **เปิด/แก้/ระงับ/รับเงิน/ตัดหนี้/ส่งออก CSV ไม่ได้**
-> — หน้าจอ `/staff/customers/[id]` แสดงสรุปบัญชีเงินเชื่อแบบ **อ่านอย่างเดียว** (เบอร์มาสก์) และไม่มีลิงก์ไปหน้าจัดการของเจ้าของร้าน
+> **สรุปสิทธิ์:** พนักงาน (`branch_staff`) **เปิด/แก้/ระงับ/void/ตัดหนี้/ส่งออก CSV/ดูรูปบัตรประชาชนไม่ได้**
+> — หน้าจอ `/staff/customers/[id]` แสดงสรุปบัญชีเงินเชื่อ (เบอร์มาสก์); **ถ้าอยู่ในกลุ่ม `credit_collect`** จะมีการ์ดรับชำระหนี้เงินเชื่อ (เต็ม/บางส่วน, FIFO) ที่ `/staff/orders/[id]` และ `/staff/customers/[id]`
 
 1. **ตรวจสิทธิ์ลูกค้าก่อนขาย:** ถ้าลูกค้าขอลงบัญชี ให้ค้นหา/ยืนยันชื่อ+เบอร์ในระบบก่อน; ถ้าไม่พบหรือสถานะไม่ปกติ ให้แจ้งลูกค้าว่าต้องให้เจ้าของร้านเปิดบัญชี/ตรวจสอบก่อน
 2. **ขาย/ลงบัญชี (ถ้ามีสิทธิ์ `pos_sell`):** ใช้ `/staff/pos` เพิ่มรายการ, เลือกวิธีจ่าย **"ลงบัญชี"** (ปุ่มจะแสดงเมื่อลูกค้ามีสิทธิ์) แล้วยืนยัน — แจ้งวันครบกำหนดให้ลูกค้าทราบจากหน้าผลลัพธ์
 3. **รับชำระค่าเช่า (ถ้ามีสิทธิ์ `rental_manage`):** ที่หน้าจอผู้ดูแลค่าเช่า เลือกเซสชันที่จบแล้ว → รับชำระ → เลือก "ลงบัญชี (เครดิต)" ได้ตามเงื่อนไขเดียวกับเคาน์เตอร์
-4. **ลูกค้าขอชำระยอดค้าง/ขอดูยอด:** ให้ติดต่อ **เจ้าของร้าน/ผู้จัดการ** เพื่อบันทึกรับเงินที่ `/shop/tabs/[customerId]` (พนักงานไม่สามารถบันทึกรับเงินเองได้)
-5. **ลูกค้าถูกระงับหรือเลยกำหนด:** อธิบายว่าลงบัญชีใหม่ไม่ได้จนกว่าจะชำระยอดค้าง — ซื้อสดยังทำได้ปกติ; แจ้งเจ้าของร้านเพื่อเก็บเงิน/พิจารณาเปิดใช้งาน
-6. **ข้อมูลส่วนตัว/รูปบัตรประชาชน:** ใช้ชื่อ/เบอร์เฉพาะการติดต่อหน้าร้าน อย่าถ่ายหรือส่งต่อหน้าจอที่มีข้อมูลลูกหนี้; **พนักงานไม่มีสิทธิ์ดู/อัปโหลด/ลบรูปบัตรประชาชน** — ถ้าลูกค้าขอแก้ไข/ลบรูปบัตรหรือถอนความยินยอม ให้พาไปพบเจ้าของร้านหรือแจ้งเจ้าของร้านดำเนินการที่ `/shop/tabs/[customerId]`
-7. **กรณีผิดพลาด/สงสัย:** อย่าแก้ไขเอง — แจ้งเจ้าของร้านหรือ Platform Admin เพื่อตรวจสอบ audit log
+4. **รับชำระหนี้เงินเชื่อ (ถ้ามีสิทธิ์ `credit_collect`):** เปิด `/staff/orders/[id]` ของบิล `tab` หรือ `/staff/customers/[id]` → การ์ด **“รับชำระหนี้เงินเชื่อ”** → ตรวจยอดค้าง/บิลค้าง (ระบบตัดบิลเก่าสุดก่อน FIFO) → กรอกจำนวน (เต็ม/บางส่วน) + ช่องทาง (เงินสด/พร้อมเพย์/โอน) → **“บันทึกรับเงิน”**; ถ้าไม่มีสิทธิ์นี้ ให้แจ้งเจ้าของร้าน/ผู้จัดการบันทึกที่ `/shop/tabs/[customerId]`
+5. **ลูกค้าขอชำระยอดค้าง/ขอดูยอด:** ตรวจสอบยอดที่ `/staff/customers/[id]`; ถ้าพนักงานไม่มี `credit_collect` ให้ติดต่อเจ้าของร้าน/ผู้จัดการเพื่อบันทึกรับเงิน
+6. **ลูกค้าถูกระงับหรือเลยกำหนด:** อธิบายว่าลงบัญชีใหม่ไม่ได้จนกว่าจะชำระยอดค้าง — ซื้อสดยังทำได้ปกติ; แจ้งเจ้าของร้านเพื่อเก็บเงิน/พิจารณาเปิดใช้งาน
+7. **ข้อมูลส่วนตัว/รูปบัตรประชาชน:** ใช้ชื่อ/เบอร์เฉพาะการติดต่อหน้าร้าน อย่าถ่ายหรือส่งต่อหน้าจอที่มีข้อมูลลูกหนี้; **พนักงานไม่มีสิทธิ์ดู/อัปโหลด/ลบรูปบัตรประชาชน** — ถ้าลูกค้าขอแก้ไข/ลบรูปบัตรหรือถอนความยินยอม ให้พาไปพบเจ้าของร้านหรือแจ้งเจ้าของร้านดำเนินการที่ `/shop/tabs/[customerId]`
+8. **กรณีผิดพลาด/สงสัย:** อย่าแก้ไขเอง — แจ้งเจ้าของร้านหรือ Platform Admin เพื่อตรวจสอบ audit log
 
-> เป้าหมายอนาคต (P3): เพิ่มสิทธิ์/หน้าจอให้พนักงานรับชำระบางส่วนหรือ QR settle ที่เคาน์เตอร์ (ยังไม่ทำใน v0.24.0)
+> หมายเหตุ: การรับชำระของพนักงานยังเป็นการบันทึกเงินที่รับที่เคาน์เตอร์ (ไม่ใช่ payment gateway/QR settle อัตโนมัติ) — อนาคต (P3) อาจเพิ่ม QR settle ที่เคาน์เตอร์
 
 ---
 
@@ -549,10 +553,11 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
   - **Production migration:** ต้องรัน migration ที่ค้างอยู่ให้ครบก่อนใช้ (ปัจจุบันค้างชุด 0036–0050 ตาม [`docs/DEPLOYMENT.md`](../../DEPLOYMENT.md) §3.1 — ให้ `npm run db:align-migrations` dry-run แล้ว `-- --apply` ตามขั้นตอนก่อน `db:migrate`)
 - **Audit actions:** `credit_account_opened`, `credit_account_updated`, `credit_account_suspended`, `credit_account_resumed`, `credit_payment_received`, `credit_payment_voided`, `credit_bill_written_off`, `tabs_exported`, **`credit_id_card_uploaded`, `credit_id_card_removed`**
   - เปลี่ยน/ลบรูปบัตรบันทึก audit actor จริง + `metadata` เช่น `{ replaced, consentVersion }` / `{ removed }` (ไม่เก็บรูปใน audit)
-  - actor เป็นผู้ใช้จริง (เจ้าของร้าน หรือ admin ที่ impersonate) — impersonation start/stop ถูก audit แยกใน `admin-actions`
+  - `credit_payment_received` บันทึก actor เป็นผู้ใช้จริง (เจ้าของร้าน / Admin impersonate / พนักงาน `branch_staff` ที่มี `credit_collect`) + metadata `{ amountSatang, method, receiptNo, closedOrders, autoIncreased }`; `tab_payments.performed_by` เป็น actor เดียวกัน
+  - impersonation start/stop ถูก audit แยกใน `admin-actions`
 - **Rate limit:** `sensitiveActionGuard`
   - เปิดบัญชี: 20 ครั้ง / 10 นาที ต่อ `(shopId, IP)` (key `tab_open:<shopId>:<ip>`) + แจ้งเตือนความผิดปกติ
-  - บันทึกรับเงิน: 40 ครั้ง / 10 นาที ต่อ `(shopId, IP)` (key `tab_settle:<shopId>:<ip>`) + แจ้งเตือนความผิดปกติ
+  - บันทึกรับเงิน: 40 ครั้ง / 10 นาที ต่อ `(shopId, actor)` (key `tab_settle:<shopId>:<userId>`) + แจ้งเตือนความผิดปกติ — ใช้ร่วมกันทั้งเจ้าของ/Admin impersonate/พนักงาน `credit_collect`
   - อัปโหลด/เปลี่ยนรูปบัตรประชาชน: 30 ครั้ง / 10 นาที ต่อ `(shopId, IP)` (key `tab_idcard:<shopId>:<ip>`)
   - ลบรูปบัตรประชาชน: 30 ครั้ง / 10 นาที ต่อ `(shopId, IP)` (key `tab_idcard_remove:<shopId>:<ip>`)
   - action อื่น (แก้ไข/ระงับ/void/writeoff) ใช้ `requireShopWrite()` + audit; ไม่มี rate limit เฉพาะ
@@ -563,10 +568,10 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
   - หนึ่งแถวต่อหนึ่งบิลค้าง: `customer, phone, member_code, account_status, bill_no, order_date, due_date, bill_total_thb, paid_thb, outstanding_thb, overdue, aging`
   - UTF-8 BOM, CRLF, neutralize formula injection (`= + - @` นำหน้าจะถูกเติม `'`), จำกัด **10,000 แถว** (เกิน → `413`)
   - admin impersonate ได้เบอร์มาสก์ (`089•••4567`), เจ้าของเห็นเบอร์เต็ม; ทุกครั้งบันทึก audit `tabs_exported` พร้อม `{count, fullPhone}`
-- **i18n:** namespace **`tabs`** ใน `messages/th.json` + เพิ่มใน `src/i18n/client-messages.ts` (client components: `TabAccountPanel`, `TabReminderBox`, `OpenTabAccountForm`, `CreditIdCardFields`, `CreditIdCardPanel`); หน้า server ใช้ `getTranslations("tabs")`
+- **i18n:** namespace **`tabs`** ใน `messages/th.json` + เพิ่มใน `src/i18n/client-namespaces.ts` (client components: `TabAccountPanel`, `TabReminderBox`, `OpenTabAccountForm`, `CreditIdCardFields`, `CreditIdCardPanel`, `StaffCreditCollectCard`); หน้า server ใช้ `getTranslations("tabs")`; สิทธิ์พนักงาน labels อยู่ namespace `shop` (`permCreditCollect`)
 - **Statement:** `/shop/tabs/[customerId]/statement` ใช้ browser `window.print()` — ไม่มี PDF generation ฝั่งเซิร์ฟเวอร์
-- **Security / tenancy:** ทุก query/repo scope `shopId`; repo + secret services มี `import "server-only"`; ตรวจ `requireShopAccess()` / `requireShopWrite()` / `requireCrmView()` / `requireShopPermission()` ตาม action; kiosk ใช้ `requireKioskShop()` + member cookie และไม่ส่ง outstanding ไปหน้าจอสาธารณะ
-- **Tests:** `src/domain/services/credit-tab.test.ts` (policy/dueAt/aging/auto-increase + missing-id-card), `src/domain/services/credit-tab-csv.test.ts` (CSV escaping), `src/application/use-cases/credit-tab/credit-tab.integration.test.ts` (open/update/settle FIFO/void/writeoff/points/tenant + no-ID denial), `credit-id-card.integration.test.ts` (validation/consent/private storage/replace/remove), `app/api/credit-id-cards/route.test.ts` (auth/role/impersonation/tenant/cache headers), `anonymize-customer.integration.test.ts` (erasure deletes photo), `clean-orphaned-files.integration.test.ts` (credit-ids cleanup)
+- **Security / tenancy:** ทุก query/repo scope `shopId`; repo + secret services มี `import "server-only"`; ตรวจ `requireShopAccess()` / `requireShopWrite()` / `requireCrmView()` / `requireShopPermission()` ตาม action — `settleTabPaymentAction` ใช้ `requireShopPermission("credit_collect")` (เจ้าของ/Admin impersonate ผ่านอัตโนมัติ, พนักงานต้องมีสิทธิ์); kiosk ใช้ `requireKioskShop()` + member cookie และไม่ส่ง outstanding ไปหน้าจอสาธารณะ
+- **Tests:** `src/domain/services/credit-tab.test.ts` (policy/dueAt/aging/auto-increase + missing-id-card), `src/domain/services/credit-tab-csv.test.ts` (CSV escaping), `src/application/use-cases/credit-tab/credit-tab.integration.test.ts` (open/update/settle FIFO/void/writeoff/points/tenant + no-ID denial), `src/presentation/actions/credit-tab-actions.integration.test.ts` (staff `credit_collect` partial/full settle + audit actor, no-permission/cross-shop/overpay/zero rejected, owner still allowed), `credit-id-card.integration.test.ts` (validation/consent/private storage/replace/remove), `app/api/credit-id-cards/route.test.ts` (auth/role/impersonation/tenant/cache headers), `anonymize-customer.integration.test.ts` (erasure deletes photo), `clean-orphaned-files.integration.test.ts` (credit-ids cleanup)
 
 ---
 

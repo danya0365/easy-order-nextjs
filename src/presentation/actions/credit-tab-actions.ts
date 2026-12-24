@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 
 import { container } from "@/src/infrastructure/di/container";
-import { requireShopWrite } from "@/src/infrastructure/auth/session";
+import {
+  requireShopPermission,
+  requireShopWrite,
+} from "@/src/infrastructure/auth/session";
 import { getClientIp } from "@/src/presentation/lib/request-ip";
 import { bahtToSatang } from "@/src/presentation/lib/money";
 import { AUDIT_ACTIONS } from "@/src/application/services/AuditLogger";
@@ -52,6 +55,9 @@ function revalidateTabs(customerId?: string) {
   revalidatePath("/shop/tabs");
   if (customerId) revalidatePath(`/shop/tabs/${customerId}`);
   revalidatePath("/shop/customers");
+  revalidatePath("/staff/orders");
+  revalidatePath("/staff/customers");
+  if (customerId) revalidatePath(`/staff/customers/${customerId}`);
 }
 
 /** Owner opens a credit line for a customer. */
@@ -277,12 +283,14 @@ export async function settleTabPaymentAction(
   formData: FormData,
 ): Promise<CreditActionResult & { receiptNo?: string }> {
   try {
-    const { actor, shopId } = await requireShopWrite();
+    // Owner/admin, or a branch_staff granted `credit_collect` (counter staff
+    // may receive credit payments, but still cannot manage the credit account).
+    const { actor, shopId } = await requireShopPermission("credit_collect");
     const customerId = str(formData.get("customerId"));
     if (!customerId) return { error: "ไม่พบลูกค้า" };
     const ip = await getClientIp();
     const guard = await container.sensitiveActionGuard.check({
-      key: `tab_settle:${shopId}:${ip}`,
+      key: `tab_settle:${shopId}:${actor.id}`,
       limit: 40,
       windowMs: 10 * 60_000,
       shopId,

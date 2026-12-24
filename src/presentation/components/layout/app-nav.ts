@@ -183,7 +183,7 @@ export const APP_NAV_ITEMS: Record<AppNavKey, readonly AppNavItem[]> = {
       href: "/staff/orders",
       label: "navOrders",
       icon: ClipboardList,
-      staffAnyPermission: ["pos_sell", "pos_refund", "pos_shift"],
+      staffAnyPermission: ["pos_sell", "pos_refund", "pos_shift", "credit_collect"],
     },
     {
       href: "/staff/shifts",

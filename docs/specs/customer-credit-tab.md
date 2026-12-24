@@ -179,7 +179,8 @@ customer_credit_ledger            -- immutable, signed
 ## Security / tenancy / PDPA
 
 - ทุก query scope `shopId`; repo + secret service มี `import "server-only"`
-- write: `requireShopWrite()` + audit (`actor.id`) + `sensitiveActionGuard` สำหรับเปิดบัญชี/รับเงิน
+- write: `requireShopWrite()` + audit (`actor.id`) + `sensitiveActionGuard` สำหรับเปิด/แก้/ระงับ/void/writeoff;
+  `settleTabPaymentAction` ใช้ `requireShopPermission("credit_collect")` (owner/admin ผ่านอัตโนมัติ; `branch_staff` ต้องได้สิทธิ์) + audit actor เป็น staff + rate-limit key `tab_settle:<shopId>:<actorId>`
 - kiosk: `requireKioskShop()` + ตรวจบัญชีจาก DB; ไม่รับ `customerId` ดิบจาก client โดยไม่ตรวจ cookie
 - action รับเงินต้อง idempotent (double-submit ไม่ทำให้ยอดติดลบ)
 - PDPA (ข้อมูลหนี้): เก็บเท่าที่จำเป็น (ชื่อ/เบอร์/ยอด); ไม่ลบ customer ที่มียอดค้าง (soft) ; ระบุใน privacy ว่ามีข้อมูลหนี้
@@ -233,6 +234,13 @@ namespace ใหม่ **`tabs`** ใน `messages/th.json` + เติม `src/
 - [x] cleanup orphan `credit-ids/` + cron wiring + tests (unit/integration/route/anonymize/cleanup)
 - [x] เอกสาร: spec, `/privacy`, คู่มือ README/HTML, CHANGELOG
 
+### P2.6 — พนักงานรับชำระหนี้เงินเชื่อ — เสร็จ (2026-12-24)
+- [x] สิทธิ์ `credit_collect` ใน `STAFF_PERMISSIONS` + labels `/shop/staff`; owner/admin impersonate ผ่านอัตโนมัติ
+- [x] `settleTabPaymentAction` ใช้ `requireShopPermission("credit_collect")` + rate-limit key `tab_settle:<shopId>:<userId>` + audit actor เป็น staff
+- [x] `StaffCreditCollectCard` ที่ `/staff/orders/[id]` (บิล `tab`) และ `/staff/customers/[id]` (เต็ม/บางส่วน FIFO, แสดงบิลค้าง/ไฮไลต์บิลนี้)
+- [x] guards/nav `/staff/orders`, `/staff/orders/[id]`, `/staff/orders/[id]/receipt` รองรับ `credit_collect` + i18n (`shop.permCreditCollect`, `tabs.staffCollect*`)
+- [x] tests: `src/presentation/actions/credit-tab-actions.integration.test.ts` (partial/full + audit staff, no-permission/cross-shop/overpay/zero, owner implicit)
+
 ### P3 — ทางเลือก
 - [ ] SMS/LINE หาลูกค้าโดยตรง (ต้องมี provider + consent)
 - [ ] ลงบัญชีผ่าน online ordering (ต้องมี KYC)
@@ -266,6 +274,7 @@ namespace ใหม่ **`tabs`** ใน `messages/th.json` + เติม `src/
 
 - 2026-12-14: ล็อก 4 ข้อ (ร้านเปิดเอง, counter+kiosk cookie, in-app+tel/sms, บล็อกเฉพาะลงบัญชีใหม่)
 - 2026-12-14: ไม่คิดดอกเบี้ย; เก็บ ledger เป็น immutable + void/writeoff; แต้มออกตอนจ่ายจริง
+- 2026-12-24: เพิ่มสิทธิ์ `credit_collect` ให้พนักงานรับชำระบิล `tab` เต็ม/บางส่วนผ่าน UI ที่ `/staff/orders/[id]` และ `/staff/customers/[id]`; ยังไม่ให้ void/writeoff/แก้บัญชี/ดูรูปบัตร และไม่ใช่ payment gateway
 - 2026-12-15: `listOpenBills` คิด settled จาก `payment|writeoff|adjust` และ **ไม่กรอง `paymentStatus`** — จำเป็นเพื่อให้ void แล้วบิลที่เคย `paid` กลับมาแสดง/เปิด unpaid ได้ (กรองด้วย `outstanding > 0` แทน)
 - 2026-12-15: หน้าลูกค้าดูยอดค้างที่ `/s/[slug]/orders` (member) + `/me`; kiosk ไม่โชว์ยอดค้างเดิมเด็ดขาด
 - 2026-12-16: P2 — aging summary/export, reminder templates, statement print, deposit, auto limit increase

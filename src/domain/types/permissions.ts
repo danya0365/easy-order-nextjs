@@ -10,6 +10,7 @@ export const STAFF_PERMISSIONS = [
   "pos_refund",
   "pos_shift",
   "rental_manage",
+  "credit_collect",
 ] as const;
 
 export type StaffPermission = (typeof STAFF_PERMISSIONS)[number];

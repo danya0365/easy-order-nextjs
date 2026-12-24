@@ -21,7 +21,7 @@ POS ร้านค้า (Shop POS) คือหน้าขายหน้า�
 - **ทุกอย่างต้องเปิดโมดูลก่อน:** แท็บ **สินค้า / พิมพ์เอกสาร / ค่าเช่า** จะแสดงเมื่อโมดูลนั้นเปิดใช้งานจริงเท่านั้น; แท็บ **เมนู** มีเสมอ
 - **สต็อกและราคาถูกตรวจซ้ำตอนชำระ:** ราคาเมนู/สินค้า/งานพิมพ์/ค่าเช่าดึงจากฐานข้อมูล; สต็อกตัดในธุรกรรมเดียวกับบิล; กันกดซ้ำด้วย idempotency key
 - **กะและรายงาน:** เปิดกะด้วยเงินทนตั้งต้น, บิลที่ชำระในกะจะผูก `shift_id`, ปิดกะเทียบเงินสดที่นับได้กับยอดที่ควรมี, ดู **รายงานปิดรอบวัน (Z-report)** ตามเวลาไทย
-- **สิทธิ์พนักงานรายโมดูล:** `pos_sell` (ขาย/รับชำระ) · `pos_refund` (คืนเงิน) · `pos_shift` (เปิด-ปิดกะ) · `rental_manage` (คุมเครื่องเช่า) — เจ้าของร้านและ Admin impersonate ทำได้ทุกสิทธิ์
+- **สิทธิ์พนักงานรายโมดูล:** `pos_sell` (ขาย/รับชำระบิลปกติ) · `pos_refund` (คืนเงิน) · `pos_shift` (เปิด-ปิดกะ) · `rental_manage` (คุมเครื่องเช่า) · `credit_collect` (รับชำระหนี้เงินเชื่อ `tab`) — เจ้าของร้านและ Admin impersonate ทำได้ทุกสิทธิ์
 
 > **สิ่งที่ทำได้แล้วใน v0.24.0:**
 > ขายสินค้าปลีก (ตัดสต็อก + แจ้งเตือนสต็อกต่ำ) · ขายเมนูพร้อมตัวเลือก/ท็อปปิ้ง (บังคับเลือก/เลือกได้หลายรายการ) · เก็บเงินงานพิมพ์ที่ยังไม่ชำระ (ล็อกใบเสนอราคาตอนชำระ) · เก็บค่าเช่า PS5 จากเซสชันที่จบแล้ว ·
@@ -49,9 +49,9 @@ POS ร้านค้า (Shop POS) คือหน้าขายหน้า�
 | --- | --- | --- |
 | **Platform Admin** (`platform_admin`) | เปิด/ปิดสิทธิ์โมดูลให้ร้าน (`retail` / `print` / `rental`) ที่หน้าแอดมิน; **impersonate ร้าน** ("ดูแบบร้าน") เพื่อใช้ POS/กะ/รายงานแทนเจ้าของร้านได้ (อ่าน–เขียน) โดย audit บันทึกเป็นแอดมินตัวจริง | `/admin/shops/[shopId]` → `/shop/pos` · `/shop/shifts` · `/shop/reports/daily` |
 | **เจ้าของร้าน** (`shop_owner`) | ใช้ได้ทุกฟีเจอร์: เปิด/ปิดโมดูลที่ `/shop/settings`, จัดการสินค้า/สต็อก, ตั้งราคาพิมพ์, จัดการเครื่องเช่า, ขาย POS, รับชำระ/คืนเงิน, เปิด-ปิดกะ, ดูรายงานปิดรอบวัน/กำไร, กำหนดสิทธิ์พนักงาน | `/shop/pos` · `/shop/shifts` · `/shop/reports/daily` · `/shop/reports/profit` · `/shop/staff` |
-| **พนักงาน** (`branch_staff`) | ใช้ `/staff/pos` ถ้ามี `pos_sell`; รับชำระบิลที่ `/staff/orders/[id]` ถ้ามี `pos_sell`; คืนเงินถ้ามี `pos_refund`; เปิด-ปิดกะถ้ามี `pos_shift` (ถ้าไม่มีเห็นประวัติกะแบบอ่านอย่างเดียว); ดู `/staff/shifts` ได้ถ้ามีอย่างน้อยหนึ่งใน `pos_shift` / `pos_sell` / `pos_refund`; รับชำระค่าเช่าที่หน้าผู้ดูแลค่าเช่าถ้ามี `rental_manage` | `/staff/pos` · `/staff/orders` · `/staff/shifts` · หน้าผู้ดูแลค่าเช่า |
+| **พนักงาน** (`branch_staff`) | ใช้ `/staff/pos` ถ้ามี `pos_sell`; รับชำระบิลปกติที่ `/staff/orders/[id]` ถ้ามี `pos_sell`; **รับชำระบิลเงินเชื่อ `tab` ที่ `/staff/orders/[id]` หรือ `/staff/customers/[id]` ถ้ามี `credit_collect`**; คืนเงินถ้ามี `pos_refund`; เปิด-ปิดกะถ้ามี `pos_shift` (ถ้าไม่มีเห็นประวัติกะแบบอ่านอย่างเดียว); ดู `/staff/shifts` ได้ถ้ามีอย่างน้อยหนึ่งใน `pos_shift` / `pos_sell` / `pos_refund`; รับชำระค่าเช่าที่หน้าผู้ดูแลค่าเช่าถ้ามี `rental_manage` | `/staff/pos` · `/staff/orders` · `/staff/shifts` · `/staff/customers/[id]` · หน้าผู้ดูแลค่าเช่า |
 
-> **ค่าเริ่มต้นของพนักงานใหม่:** `pos_sell` เท่านั้น — เจ้าของร้านต้องไปติ๊กให้สิทธิ์ `pos_refund` / `pos_shift` / `rental_manage` เพิ่มที่ `/shop/staff` (ดู §7)
+> **ค่าเริ่มต้นของพนักงานใหม่:** `pos_sell` เท่านั้น — เจ้าของร้านต้องไปติ๊กให้สิทธิ์ `pos_refund` / `pos_shift` / `rental_manage` / `credit_collect` เพิ่มที่ `/shop/staff` (ดู §7)
 
 ### 2.1 ตารางสิทธิ์แบบละเอียด
 
@@ -82,13 +82,13 @@ POS ร้านค้า (Shop POS) คือหน้าขายหน้า�
 | `/shop/shifts` | เจ้าของ/แอดมิน impersonate | เปิด-ปิดกะ + สรุปกะปัจจุบัน + ประวัติกะ + ลิงก์รายงานปิดรอบวัน |
 | `/staff/shifts` | พนักงาน (`pos_shift`/`pos_sell`/`pos_refund`) | หน้าประวัติกะของพนักงาน (เปิด-ปิดได้เฉพาะมี `pos_shift`) |
 | `/shop/orders/[id]` | เจ้าของ/แอดมิน impersonate | รายละเอียดออเดอร์ + ปุ่มรับชำระ/คืนเงิน (ทุกสิทธิ์) |
-| `/staff/orders/[id]` | พนักงาน (`pos_sell`/`pos_refund`/`pos_shift`) | รายละเอียดบิลของพนักงาน + ปุ่มที่ถูกคุมด้วย `pos_sell` / `pos_refund` |
+| `/staff/orders/[id]` | พนักงาน (`pos_sell`/`pos_refund`/`pos_shift`/`credit_collect`) | รายละเอียดบิลของพนักงาน + ปุ่มที่ถูกคุมด้วย `pos_sell` / `pos_refund` + การ์ดรับชำระบิลเงินเชื่อ (`credit_collect`) |
 | `/shop/orders/[id]/receipt` | เจ้าของ/แอดมิน impersonate | ใบเสร็จ printable (ปุ่มพิมพ์/บันทึก PDF ของเบราว์เซอร์) |
 | `/staff/orders/[id]/receipt` | พนักงาน | ใบเสร็จ printable ของพนักงาน |
 | `/shop/reports/daily` | เจ้าของ/แอดมิน impersonate | รายงานปิดรอบวัน (Z-report) ตามวันเวลาไทย + ปุ่มพิมพ์ + ลิงก์รายงานกำไร |
 | `/shop/reports/profit` | เจ้าของ/แอดมิน impersonate | รายงานกำไร/ต้นทุน/มูลค่าสต็อก (ใช้ `cost_satang` ของสินค้า) |
 | `/shop/products` | เจ้าของ/แอดมิน impersonate | จัดการสินค้าปลีก สต็อก ราคา/ต้นทุน/จุดแจ้งเตือนสต็อกต่ำ |
-| `/shop/staff` | เจ้าของ/แอดมิน impersonate | เพิ่มพนักงาน + ติ๊กสิทธิ์ `pos_sell` / `pos_refund` / `pos_shift` / `rental_manage` |
+| `/shop/staff` | เจ้าของ/แอดมิน impersonate | เพิ่มพนักงาน + ติ๊กสิทธิ์ `pos_sell` / `pos_refund` / `pos_shift` / `rental_manage` / `credit_collect` |
 | `/shop/settings` | เจ้าของ/แอดมิน impersonate | เปิด/ปิดโมดูล `print` / `retail` / `rental` (เห็นเฉพาะที่ Admin อนุญาต) |
 | `/admin/shops/[shopId]` | Platform Admin | เปิด/ปิด allowed ของโมดูลให้ร้าน + ลิงก์ดูแบบร้าน (impersonate) |
 
@@ -266,8 +266,8 @@ POS ร้านค้า (Shop POS) คือหน้าขายหน้า�
 
 ### 5.3 ดูรายการออเดอร์/ใบเสร็จของพนักงาน
 
-- `/staff/orders` แสดงรายการออเดอร์ของร้านพร้อมลิงก์ไปหน้ารายละเอียด/ใบเสร็จ (ต้องมีสิทธิ์อย่างน้อยหนึ่งใน `pos_sell` / `pos_refund` / `pos_shift`)
-- `/staff/orders/[id]` แสดงสรุปบิล + ปุ่ม **"ดูใบเสร็จ"** + การ์ดรับชำระ (ถ้ามี `pos_sell`) และการ์ดคืนเงิน (ถ้ามี `pos_refund`)
+- `/staff/orders` แสดงรายการออเดอร์ของร้านพร้อมลิงก์ไปหน้ารายละเอียด/ใบเสร็จ (ต้องมีสิทธิ์อย่างน้อยหนึ่งใน `pos_sell` / `pos_refund` / `pos_shift` / `credit_collect`)
+- `/staff/orders/[id]` แสดงสรุปบิล + ปุ่ม **"ดูใบเสร็จ"** + การ์ดรับชำระ (ถ้ามี `pos_sell`) + การ์ดคืนเงิน (ถ้ามี `pos_refund`) + **การ์ด "รับชำระหนี้เงินเชื่อ"** สำหรับบิล `tab` (ถ้ามี `credit_collect`) — รับเต็ม/บางส่วน FIFO ผ่าน `SettleTabPaymentUseCase`, แสดงบิลค้างและไฮไลต์บิลปัจจุบัน; มีการ์ดเดียวกันที่ `/staff/customers/[id]`
 - หน้าออเดอร์ของเจ้าของ (`/shop/orders/[id]`) มีปุ่มจัดการออเดอร์ครบ (เลื่อนสถานะ/ยกเลิก/ยืนยันรับเงินแบบคิว) จากการ์ดคิวออเดอร์ด้วย
 
 > ภาพ: `screenshots/15-staff-order-collect.png` (พนักงานมี `pos_sell` เห็นการ์ดรับชำระบิล #3 แต่ไม่เห็นการ์ดคืนเงินเพราะเป็นบิลยังไม่ชำระ)
@@ -340,6 +340,7 @@ POS ร้านค้า (Shop POS) คือหน้าขายหน้า�
    - **คืนเงิน (`pos_refund`)** — เห็นการ์ดคืนเงิน/ยกเลิกบิลที่หน้าออเดอร์
    - **เปิด-ปิดกะ (`pos_shift`)** — เห็นฟอร์มเปิด/ปิดกะที่ `/staff/shifts` และปุ่ม "เปิด/ปิดกะ" ใน POS
    - **คุมเครื่องเช่า (`rental_manage`)** — ใช้จอผู้ดูแลค่าเช่า `/rental/attendant` (เริ่ม/หยุด/เก็บเงิน/ปล่อยเครื่อง)
+   - **รับชำระหนี้เงินเชื่อ (`credit_collect`)** — รับชำระบิลลงบัญชี (`tab`) เต็ม/บางส่วนที่ `/staff/orders/[id]` และ `/staff/customers/[id]` (ไม่รวม void/write-off/แก้บัญชี)
 3. กด **"บันทึกสิทธิ์"** → toast **"บันทึกสิทธิ์แล้ว"** (บันทึก audit `staff_permissions_updated`)
 4. พนักงานใหม่ได้ค่าเริ่มต้น **`pos_sell`**; ถ้าต้องการปิดบัญชีชั่วคราวใช้ปุ่มเปิด/ปิดสถานะ หรือบังคับออกจากระบบ (kick out) ได้ที่หน้านี้
 
@@ -348,7 +349,7 @@ POS ร้านค้า (Shop POS) คือหน้าขายหน้า�
 ### 7.2 หน้าจอฝั่งพนักงาน
 
 - **`/staff/pos`** — หน้าจอ POS เดียวกับเจ้าของร้าน: ถ้ามี `pos_shift` จะมีปุ่ม "เปิด/ปิดกะ" และแถบสถานะกะ; ถ้าไม่มีจะไม่มีปุ่มนั้น (แต่ยังเห็นแถบสถานะกะและขายได้)
-- **`/staff/orders` และ `/staff/orders/[id]`** — ดูบิลและรับชำระ/คืนเงินตามสิทธิ์
+- **`/staff/orders` และ `/staff/orders/[id]`** — ดูบิลและรับชำระ/คืนเงินตามสิทธิ์; บิล `tab` แสดงการ์ด **“รับชำระหนี้เงินเชื่อ”** เฉพาะเมื่อมี `credit_collect`
 - **`/staff/shifts`** — เห็นเฉพาะเมื่อมี `pos_shift` / `pos_sell` / `pos_refund`; ถ้าไม่มี `pos_shift` เป็นโหมดอ่านอย่างเดียว
 - **ไม่เห็นลิงก์รายงานปิดรอบวัน/กำไร/ตั้งค่าสินค้า/ตั้งราคาพิมพ์** — เป็นหน้าของเจ้าของร้าน
 
@@ -390,8 +391,9 @@ total = 0:      ไม่มี payments; บิลถือว่าชำร�
 | `openShiftAction` | `pos_shift` | 30 / ชั่วโมง ต่อ `(shopId, actor)` | `shift_opened` |
 | `closeShiftAction` | `pos_shift` | 30 / ชั่วโมง ต่อ `(shopId, actor)` | `shift_closed` |
 | `updateStaffPermissionsAction` | `requireShopWrite()` (เจ้าของ/Admin impersonate) | — | `staff_permissions_updated` |
+| `settleTabPaymentAction` (`credit-tab-actions.ts`) | `credit_collect` (`requireShopPermission`) | 40 / 10 นาที ต่อ `(shopId, actor)` | `credit_payment_received` |
 
-- `requireShopPermission()` ให้เจ้าของร้าน (`shop_owner`) และ Admin ที่ impersonate ผ่านทุกสิทธิ์โดยอัตโนมัติ; `branch_staff` ต้องมีสิทธิ์นั้นใน `users.permissions`
+- `requireShopPermission()` ให้เจ้าของร้าน (`shop_owner`) และ Admin ที่ impersonate ผ่านทุกสิทธิ์โดยอัตโนมัติ; `branch_staff` ต้องมีสิทธิ์นั้นใน `users.permissions` — `settleTabPaymentAction` ใช้ `credit_collect` (tenant-scoped + FIFO + audit actor เป็นพนักงานจริง; ดูคู่มือบัญชีเงินเชื่อ)
 - ทุก query scope ด้วย `shopId`; repo สำคัญมี `import "server-only"`; `requireShopWrite()` ใช้กับงานจัดการร้าน/พนักงาน
 - ข้อมูลใน audit เก็บ actor จริง (พนักงาน/เจ้าของ/Admin) + metadata เช่น method/amount/payments/orderNo/saleType (ไม่เก็บเลขบัตรหรือข้อมูลอ่อนไหว)
 
@@ -461,6 +463,7 @@ total = 0:      ไม่มี payments; บิลถือว่าชำร�
    - เลือกวิธีจ่าย → ตรวจยอด → กด **"ชำระเงิน / ออกบิล"** → ดูหน้าสำเร็จ → กด **"ดู/พิมพ์ใบเสร็จ"** ให้ลูกค้าตามต้องการ
    - ถ้าแบ่งจ่าย ตรวจให้ขึ้น **"ยอดครบแล้ว"** และกรอกเลขอ้างอิงการโอนทุกครั้ง
 3. **รับชำระบิลค้าง (`pos_sell`):** เปิด `/staff/orders/[id]` → ตรวจยอดค้าง → รับเงินสด/พร้อมเพย์เต็มจำนวน, ระบุยอดบางส่วนเอง หรือแบ่งจ่ายให้ครบ → แจ้งลูกค้าว่าปิดบิลแล้ว (ถ้ารับบางส่วน บิลยังค้างและรับต่อได้)
+   - **บิลเงินเชื่อ (`tab`):** ต้องมีสิทธิ์ `credit_collect` → เปิด `/staff/orders/[id]` ของบิล `tab` หรือ `/staff/customers/[id]` → การ์ด **“รับชำระหนี้เงินเชื่อ”** → กรอกจำนวนเต็ม/บางส่วน + ช่องทาง → ระบบตัดบิลเก่าสุดก่อน (FIFO); ไม่มีสิทธิ์ให้แจ้งเจ้าของร้าน/ผู้จัดการ
 4. **คืนเงิน (`pos_refund`):** ตรวจบิลว่า `paid` → เปิดการ์ด **"คืนเงิน / ยกเลิกบิล"** → กรอกจำนวนที่คืน (ไม่เกินยอดที่คืนได้) → เลือกวิธีคืน → **กรอกเหตุผลอย่างน้อย 2 ตัวอักษร** → กด **"ยืนยันคืนเงิน"** → แจ้งเจ้าของ/หัวกะทุกครั้ง; ถ้าไม่มีสิทธิ์ `pos_refund` ห้ามทำเอง ให้เรียกเจ้าของร้าน
 5. **ปิดกะ (`pos_shift`):** ก่อนปิด ตรวจว่าไม่มีบิลค้างชำระในกะและไม่มีเซสชันเช่าค้าง → นับเงินสดในลิ้นชักจริง → กรอก **เงินสดที่นับได้** + หมายเหตุถ้ามี → กด **"ปิดกะ"** → ตรวจผลต่าง; ถ้าไม่พอดี ให้แจ้งเจ้าของทันทีและบันทึกหมายเหตุ (ห้ามแก้ยอด)
 6. **ข้อห้าม:** ห้ามแก้ไขฐานข้อมูล/ยอดเงินเอง, ห้ามใช้บัญชีคนอื่นขาย, ห้ามให้รหัสผ่าน/สิทธิ์กับผู้อื่น, ห้ามปิดกะทิ้งไว้โดยมีบิลค้าง, ห้ามยืนยัน PromptPay โดยไม่ตรวจการโอนจริง
@@ -499,7 +502,7 @@ total = 0:      ไม่มี payments; บิลถือว่าชำร�
 
 ## 12. ภาคผนวกสำหรับ Admin / Technical Ops
 
-- **Actions (server actions):** [`src/presentation/actions/pos-actions.ts`](../../../src/presentation/actions/pos-actions.ts) — `posCheckoutAction`, `recordPosPaymentAction`, `splitPosPaymentAction`, `refundOrderAction`; [`src/presentation/actions/shift-actions.ts`](../../../src/presentation/actions/shift-actions.ts) — `openShiftAction`, `closeShiftAction`; `updateStaffPermissionsAction` ใน [`src/presentation/actions/shop-actions.ts`](../../../src/presentation/actions/shop-actions.ts)
+- **Actions (server actions):** [`src/presentation/actions/pos-actions.ts`](../../../src/presentation/actions/pos-actions.ts) — `posCheckoutAction`, `recordPosPaymentAction`, `splitPosPaymentAction`, `refundOrderAction`; [`src/presentation/actions/shift-actions.ts`](../../../src/presentation/actions/shift-actions.ts) — `openShiftAction`, `closeShiftAction`; `updateStaffPermissionsAction` ใน [`src/presentation/actions/shop-actions.ts`](../../../src/presentation/actions/shop-actions.ts); `settleTabPaymentAction` ใน [`src/presentation/actions/credit-tab-actions.ts`](../../../src/presentation/actions/credit-tab-actions.ts) (ใช้ร่วมกับคู่มือบัญชีเงินเชื่อ)
   - ทุก action ใช้ zod validate, ตรวจสิทธิ์ `requireShopPermission(...)`, ผ่าน `sensitiveActionGuard` (ยกเว้น update staff permissions ที่ใช้ `requireShopWrite()`), เขียน audit และ `revalidatePath` หน้า POS/ออเดอร์/กะ/รายงานที่เกี่ยวข้อง
 - **Use cases:** [`CheckoutMixedBillUseCase`](../../../src/application/use-cases/pos/CheckoutMixedBillUseCase.ts) (mixed bill + tender + tab + idempotency + rollback), `RecordOrderPaymentUseCase`, `SplitPaymentUseCase`, `RefundOrderUseCase`, `OpenShiftUseCase`, `CloseShiftUseCase`, `GetDailyReportUseCase`, `GetShiftOverviewUseCase`, `GetProfitReportUseCase`, `GetInventoryValuationUseCase`
 - **Database / migrations:**
@@ -509,14 +512,15 @@ total = 0:      ไม่มี payments; บิลถือว่าชำร�
   - `drizzle/0042_pos_shifts_payments_refunds.sql` — `pos_shifts`, `order_payments` (unique `idempotency_key`), `order_refunds`, `orders.sale_type/shift_id`, `order_items.line_kind/ref_id/metadata`, enum `mixed`
   - **Production migration:** ปัจจุบันค้างชุด `0036–0050` (รวม POS `0039–0042`) ตาม [`docs/DEPLOYMENT.md`](../../DEPLOYMENT.md) §3.1 — ก่อน `db:migrate` ให้รัน `npm run db:align-migrations` dry-run แล้ว `-- --apply` ตามขั้นตอน
   - **แก้ไข journal (found during POS manual):** `drizzle/meta/_journal.json` เคยมี `when` ของ `0050_credit_id_card` (2026-12-23) ต่ำกว่า `0049_lucky_draw` (2026-12-29) ทำให้ Drizzle ข้าม 0050 → แก้ `when` เป็น `1798621200000` และรัน `npm run db:migrate` ผ่านในเครื่องทดสอบแล้ว (คอลัมน์ 0050 ครบ)
-- **Audit actions:** `pos_checkout`, `pos_payment_recorded`, `pos_refunded`, `shift_opened`, `shift_closed`, `staff_permissions_updated` (รวมถึง `retail_module_updated`, `print_module_updated`, `rental_module_updated`) — actor เป็นผู้ใช้จริง (staff/owner/admin impersonate) และมี metadata ที่จำเป็นต่อการตรวจสอบ
-- **Rate limit (`sensitiveActionGuard`):** checkout 300/10 นาที, รับชำระ (record/split) 300/10 นาที ต่อ `(shopId, actor)`, คืนเงิน 60/ชม., เปิด/ปิดกะ 30/ชม. — ใช้ key `pos_checkout:`, `pos_payment:`, `pos_refund:`, `shift_open:`, `shift_close:` + แจ้งเตือนความผิดปกติ
+- **Audit actions:** `pos_checkout`, `pos_payment_recorded`, `pos_refunded`, `shift_opened`, `shift_closed`, `staff_permissions_updated`, `credit_payment_received` (รวมถึง `retail_module_updated`, `print_module_updated`, `rental_module_updated`) — actor เป็นผู้ใช้จริง (staff/owner/admin impersonate) และมี metadata ที่จำเป็นต่อการตรวจสอบ
+- **Rate limit (`sensitiveActionGuard`):** checkout 300/10 นาที, รับชำระ (record/split) 300/10 นาที ต่อ `(shopId, actor)`, คืนเงิน 60/ชม., เปิด/ปิดกะ 30/ชม., รับชำระหนี้เงินเชื่อ 40/10 นาที ต่อ `(shopId, actor)` — ใช้ key `pos_checkout:`, `pos_payment:`, `pos_refund:`, `shift_open:`, `shift_close:`, `tab_settle:` + แจ้งเตือนความผิดปกติ
 - **Security / tenancy:** ทุก repo query scope `shopId`; Drizzle repos + secret services มี `import "server-only"`; ตรวจ `requireShopAccess()` / `requireShopPermission()` / `requireShopWrite()` ที่ route/action; ราคา/ยอด/ส่วนลด/ค่าพิมพ์/ค่าเช่าคำนวณจาก DB; สต็อกตัดในธุรกรรมเดียวกับ order + rollback; idempotency key กัน double-submit (checkout `key:0..n`, payment idempotency, split prefix)
 - **i18n:** namespace `pos`, `shift`, `menuOptions` ใน `messages/th.json` + อยู่ใน allowlist ของ client (`src/i18n/client-namespaces.ts` — shop/staff ใช้ `pos`, `shift`, `menuOptions`); หน้า server ใช้ `getTranslations("pos"|"shift")`
 - **UI components:** `PosWorkspace` + `SplitTenderEditor` (`src/presentation/components/pos/`), `OrderPosActions`, `ShiftManager` (`src/presentation/components/shift/`), `OrderReceiptView` (`src/presentation/views/pos/`), `PosPageView` (`src/presentation/views/pos/`), หน้า `/shop/reports/daily`, `/shop/reports/profit`, `/shop/products`, `/shop/staff`
 - **Tests:**
   - `src/application/use-cases/pos/pos.integration.test.ts` — mixed bill (product+menu+print+rental), menu options (required enforcement, DB delta pricing, option snapshot, unknown choice rejected), split payment (cash 100 + QR 50, overpay rejected), refund partial→full cancels order, shift variance (500+1200−200=1500 counted 1450 → −50), close shift blocked by unpaid bills/active rentals, daily report splits by sale_type/line_kind/method/refunds/cash
   - `src/presentation/actions/pos-actions.integration.test.ts` — staff `pos_sell` checkout + audit, unauthorized staff rejected, cross-shop item rejected, `optionChoiceIds` forwarded/validated, record partial payment (free-form amount, overpay/zero rejected, idempotent replay, remainder closes mixed bill) + audit, refund requires `pos_refund`, shift actions require `pos_shift`, owner implicit allowed, shift rate limit alert, admin impersonation audit, update staff permissions audited/tenant-scoped
+  - `src/presentation/actions/credit-tab-actions.integration.test.ts` — staff `credit_collect` รับชำระบิล `tab` บางส่วน/เต็ม + audit actor เป็น staff, staff ไม่มีสิทธิ์ถูกปฏิเสธ, cross-shop/overpay/zero ถูกปฏิเสธ, owner ยังทำได้
   - `src/domain/services/retail.test.ts`, `print-gates.test.ts`, `rental-gates.test.ts`, `print-pricing.test.ts`, `rental-billing.test.ts` + integration tests ของ retail/print/rental
 - **Known constraints ในโค้ด (v0.24.0):**
   - `RefundOrderUseCase` ไม่คืนสต็อก/ไม่คืนสถานะงานพิมพ์/ค่าเช่า/ไม่หักแต้ม

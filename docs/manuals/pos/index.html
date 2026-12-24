@@ -402,14 +402,14 @@
               <td>ใช้ได้ทุกฟีเจอร์: เปิด/ปิดโมดูลที่ <code>/shop/settings</code>, จัดการสินค้า/สต็อก, ตั้งราคาพิมพ์, จัดการเครื่องเช่า, ขาย POS, รับชำระ/คืนเงิน, เปิด-ปิดกะ, ดูรายงานปิดรอบวัน/กำไร, กำหนดสิทธิ์พนักงาน</td>
               <td><code>/shop/pos</code> · <code>/shop/shifts</code> · <code>/shop/reports/daily</code> · <code>/shop/reports/profit</code> · <code>/shop/staff</code></td></tr>
             <tr><td><strong>พนักงาน</strong><br /><code>branch_staff</code></td>
-              <td>ใช้ <code>/staff/pos</code> ถ้ามี <code>pos_sell</code>; รับชำระบิลที่ <code>/staff/orders/[id]</code> ถ้ามี <code>pos_sell</code>; คืนเงินถ้ามี <code>pos_refund</code>; เปิด-ปิดกะถ้ามี <code>pos_shift</code> (ถ้าไม่มีเห็นประวัติกะแบบอ่านอย่างเดียว); ดู <code>/staff/shifts</code> ได้ถ้ามีอย่างน้อยหนึ่งใน <code>pos_shift</code> / <code>pos_sell</code> / <code>pos_refund</code>; รับชำระค่าเช่าที่หน้าผู้ดูแลค่าเช่าถ้ามี <code>rental_manage</code></td>
-              <td><code>/staff/pos</code> · <code>/staff/orders</code> · <code>/staff/shifts</code> · หน้าผู้ดูแลค่าเช่า</td></tr>
+              <td>ใช้ <code>/staff/pos</code> ถ้ามี <code>pos_sell</code>; รับชำระบิลปกติที่ <code>/staff/orders/[id]</code> ถ้ามี <code>pos_sell</code>; <strong>รับชำระบิลเงินเชื่อ <code>tab</code> ที่ <code>/staff/orders/[id]</code> หรือ <code>/staff/customers/[id]</code> ถ้ามี <code>credit_collect</code></strong>; คืนเงินถ้ามี <code>pos_refund</code>; เปิด-ปิดกะถ้ามี <code>pos_shift</code> (ถ้าไม่มีเห็นประวัติกะแบบอ่านอย่างเดียว); ดู <code>/staff/shifts</code> ได้ถ้ามีอย่างน้อยหนึ่งใน <code>pos_shift</code> / <code>pos_sell</code> / <code>pos_refund</code>; รับชำระค่าเช่าที่หน้าผู้ดูแลค่าเช่าถ้ามี <code>rental_manage</code></td>
+              <td><code>/staff/pos</code> · <code>/staff/orders</code> · <code>/staff/shifts</code> · <code>/staff/customers/[id]</code> · หน้าผู้ดูแลค่าเช่า</td></tr>
           </tbody>
         </table>
       </div>
       <div class="callout info">
         <strong class="title">ค่าเริ่มต้นของพนักงานใหม่</strong>
-        <code>pos_sell</code> เท่านั้น — เจ้าของร้านต้องไปติ๊กให้สิทธิ์ <code>pos_refund</code> / <code>pos_shift</code> / <code>rental_manage</code> เพิ่มที่ <code>/shop/staff</code> (ดู §7)
+        <code>pos_sell</code> เท่านั้น — เจ้าของร้านต้องไปติ๊กให้สิทธิ์ <code>pos_refund</code> / <code>pos_shift</code> / <code>rental_manage</code> / <code>credit_collect</code> เพิ่มที่ <code>/shop/staff</code> (ดู §7)
       </div>
 
       <h3>2.1 ตารางสิทธิ์แบบละเอียด</h3>
@@ -451,13 +451,13 @@
             <tr><td><code>/shop/shifts</code></td><td>เจ้าของ/แอดมิน impersonate</td><td>เปิด-ปิดกะ + สรุปกะปัจจุบัน + ประวัติกะ + ลิงก์รายงานปิดรอบวัน</td></tr>
             <tr><td><code>/staff/shifts</code></td><td>พนักงาน (<code>pos_shift</code>/<code>pos_sell</code>/<code>pos_refund</code>)</td><td>หน้าประวัติกะของพนักงาน (เปิด-ปิดได้เฉพาะมี <code>pos_shift</code>)</td></tr>
             <tr><td><code>/shop/orders/[id]</code></td><td>เจ้าของ/แอดมิน impersonate</td><td>รายละเอียดออเดอร์ + ปุ่มรับชำระ/คืนเงิน (ทุกสิทธิ์)</td></tr>
-            <tr><td><code>/staff/orders/[id]</code></td><td>พนักงาน (<code>pos_sell</code>/<code>pos_refund</code>/<code>pos_shift</code>)</td><td>รายละเอียดบิลของพนักงาน + ปุ่มที่ถูกคุมด้วย <code>pos_sell</code> / <code>pos_refund</code></td></tr>
+            <tr><td><code>/staff/orders/[id]</code></td><td>พนักงาน (<code>pos_sell</code>/<code>pos_refund</code>/<code>pos_shift</code>/<code>credit_collect</code>)</td><td>รายละเอียดบิลของพนักงาน + ปุ่มที่ถูกคุมด้วย <code>pos_sell</code> / <code>pos_refund</code> + การ์ดรับชำระบิลเงินเชื่อ (<code>credit_collect</code>)</td></tr>
             <tr><td><code>/shop/orders/[id]/receipt</code></td><td>เจ้าของ/แอดมิน impersonate</td><td>ใบเสร็จ printable (ปุ่มพิมพ์/บันทึก PDF ของเบราว์เซอร์)</td></tr>
             <tr><td><code>/staff/orders/[id]/receipt</code></td><td>พนักงาน</td><td>ใบเสร็จ printable ของพนักงาน</td></tr>
             <tr><td><code>/shop/reports/daily</code></td><td>เจ้าของ/แอดมิน impersonate</td><td>รายงานปิดรอบวัน (Z-report) ตามวันเวลาไทย + ปุ่มพิมพ์ + ลิงก์รายงานกำไร</td></tr>
             <tr><td><code>/shop/reports/profit</code></td><td>เจ้าของ/แอดมิน impersonate</td><td>รายงานกำไร/ต้นทุน/มูลค่าสต็อก (ใช้ <code>cost_satang</code> ของสินค้า)</td></tr>
             <tr><td><code>/shop/products</code></td><td>เจ้าของ/แอดมิน impersonate</td><td>จัดการสินค้าปลีก สต็อก ราคา/ต้นทุน/จุดแจ้งเตือนสต็อกต่ำ</td></tr>
-            <tr><td><code>/shop/staff</code></td><td>เจ้าของ/แอดมิน impersonate</td><td>เพิ่มพนักงาน + ติ๊กสิทธิ์ <code>pos_sell</code> / <code>pos_refund</code> / <code>pos_shift</code> / <code>rental_manage</code></td></tr>
+            <tr><td><code>/shop/staff</code></td><td>เจ้าของ/แอดมิน impersonate</td><td>เพิ่มพนักงาน + ติ๊กสิทธิ์ <code>pos_sell</code> / <code>pos_refund</code> / <code>pos_shift</code> / <code>rental_manage</code> / <code>credit_collect</code></td></tr>
             <tr><td><code>/shop/settings</code></td><td>เจ้าของ/แอดมิน impersonate</td><td>เปิด/ปิดโมดูล <code>print</code> / <code>retail</code> / <code>rental</code> (เห็นเฉพาะที่ Admin อนุญาต)</td></tr>
             <tr><td><code>/admin/shops/[shopId]</code></td><td>Platform Admin</td><td>เปิด/ปิด allowed ของโมดูลให้ร้าน + ลิงก์ดูแบบร้าน (impersonate)</td></tr>
           </tbody>
@@ -697,8 +697,8 @@
 
       <h3>5.3 ดูรายการออเดอร์/ใบเสร็จของพนักงาน</h3>
       <ul>
-        <li><code>/staff/orders</code> แสดงรายการออเดอร์ของร้านพร้อมลิงก์ไปหน้ารายละเอียด/ใบเสร็จ (ต้องมีสิทธิ์อย่างน้อยหนึ่งใน <code>pos_sell</code> / <code>pos_refund</code> / <code>pos_shift</code>)</li>
-        <li><code>/staff/orders/[id]</code> แสดงสรุปบิล + ปุ่ม <strong>“ดูใบเสร็จ”</strong> + การ์ดรับชำระ (ถ้ามี <code>pos_sell</code>) และการ์ดคืนเงิน (ถ้ามี <code>pos_refund</code>)</li>
+        <li><code>/staff/orders</code> แสดงรายการออเดอร์ของร้านพร้อมลิงก์ไปหน้ารายละเอียด/ใบเสร็จ (ต้องมีสิทธิ์อย่างน้อยหนึ่งใน <code>pos_sell</code> / <code>pos_refund</code> / <code>pos_shift</code> / <code>credit_collect</code>)</li>
+        <li><code>/staff/orders/[id]</code> แสดงสรุปบิล + ปุ่ม <strong>“ดูใบเสร็จ”</strong> + การ์ดรับชำระ (ถ้ามี <code>pos_sell</code>) + การ์ดคืนเงิน (ถ้ามี <code>pos_refund</code>) + <strong>การ์ด “รับชำระหนี้เงินเชื่อ”</strong> สำหรับบิล <code>tab</code> (ถ้ามี <code>credit_collect</code>) — รับเต็ม/บางส่วน FIFO ผ่าน <code>SettleTabPaymentUseCase</code>, แสดงบิลค้างและไฮไลต์บิลปัจจุบัน; มีการ์ดเดียวกันที่ <code>/staff/customers/[id]</code></li>
         <li>หน้าออเดอร์ของเจ้าของ (<code>/shop/orders/[id]</code>) มีปุ่มจัดการออเดอร์ครบ (เลื่อนสถานะ/ยกเลิก/ยืนยันรับเงินแบบคิว) จากการ์ดคิวออเดอร์ด้วย</li>
       </ul>
       <figure>
@@ -791,6 +791,7 @@
             <li><strong>คืนเงิน (<code>pos_refund</code>)</strong> — เห็นการ์ดคืนเงิน/ยกเลิกบิลที่หน้าออเดอร์</li>
             <li><strong>เปิด-ปิดกะ (<code>pos_shift</code>)</strong> — เห็นฟอร์มเปิด/ปิดกะที่ <code>/staff/shifts</code> และปุ่ม “เปิด/ปิดกะ” ใน POS</li>
             <li><strong>คุมเครื่องเช่า (<code>rental_manage</code>)</strong> — ใช้จอผู้ดูแลค่าเช่า <code>/rental/attendant</code> (เริ่ม/หยุด/เก็บเงิน/ปล่อยเครื่อง)</li>
+            <li><strong>รับชำระหนี้เงินเชื่อ (<code>credit_collect</code>)</strong> — รับชำระบิลลงบัญชี (<code>tab</code>) เต็ม/บางส่วนที่ <code>/staff/orders/[id]</code> และ <code>/staff/customers/[id]</code> (ไม่รวม void/write-off/แก้บัญชี)</li>
           </ul>
         </li>
         <li>กด <strong>“บันทึกสิทธิ์”</strong> → toast <strong>“บันทึกสิทธิ์แล้ว”</strong> (บันทึก audit <code>staff_permissions_updated</code>)</li>
@@ -804,7 +805,7 @@
       <h3>7.2 หน้าจอฝั่งพนักงาน</h3>
       <ul>
         <li><strong><code>/staff/pos</code></strong> — หน้าจอ POS เดียวกับเจ้าของร้าน: ถ้ามี <code>pos_shift</code> จะมีปุ่ม “เปิด/ปิดกะ” และแถบสถานะกะ; ถ้าไม่มีจะไม่มีปุ่มนั้น (แต่ยังเห็นแถบสถานะกะและขายได้)</li>
-        <li><strong><code>/staff/orders</code> และ <code>/staff/orders/[id]</code></strong> — ดูบิลและรับชำระ/คืนเงินตามสิทธิ์</li>
+        <li><strong><code>/staff/orders</code> และ <code>/staff/orders/[id]</code></strong> — ดูบิลและรับชำระ/คืนเงินตามสิทธิ์; บิล <code>tab</code> แสดงการ์ด <strong>“รับชำระหนี้เงินเชื่อ”</strong> เฉพาะเมื่อมี <code>credit_collect</code></li>
         <li><strong><code>/staff/shifts</code></strong> — เห็นเฉพาะเมื่อมี <code>pos_shift</code> / <code>pos_sell</code> / <code>pos_refund</code>; ถ้าไม่มี <code>pos_shift</code> เป็นโหมดอ่านอย่างเดียว</li>
         <li><strong>ไม่เห็นลิงก์รายงานปิดรอบวัน/กำไร/ตั้งค่าสินค้า/ตั้งราคาพิมพ์</strong> — เป็นหน้าของเจ้าของร้าน</li>
       </ul>
@@ -855,11 +856,12 @@ total = 0:      ไม่มี payments; บิลถือว่าชำร�
             <tr><td><code>openShiftAction</code></td><td><code>pos_shift</code></td><td>30 / ชั่วโมง ต่อ <code>(shopId, actor)</code></td><td><code>shift_opened</code></td></tr>
             <tr><td><code>closeShiftAction</code></td><td><code>pos_shift</code></td><td>30 / ชั่วโมง ต่อ <code>(shopId, actor)</code></td><td><code>shift_closed</code></td></tr>
             <tr><td><code>updateStaffPermissionsAction</code></td><td><code>requireShopWrite()</code> (เจ้าของ/Admin impersonate)</td><td>—</td><td><code>staff_permissions_updated</code></td></tr>
+            <tr><td><code>settleTabPaymentAction</code> (<code>credit-tab-actions.ts</code>)</td><td><code>credit_collect</code> (<code>requireShopPermission</code>)</td><td>40 / 10 นาที ต่อ <code>(shopId, actor)</code></td><td><code>credit_payment_received</code></td></tr>
           </tbody>
         </table>
       </div>
       <ul>
-        <li><code>requireShopPermission()</code> ให้เจ้าของร้าน (<code>shop_owner</code>) และ Admin ที่ impersonate ผ่านทุกสิทธิ์โดยอัตโนมัติ; <code>branch_staff</code> ต้องมีสิทธิ์นั้นใน <code>users.permissions</code></li>
+        <li><code>requireShopPermission()</code> ให้เจ้าของร้าน (<code>shop_owner</code>) และ Admin ที่ impersonate ผ่านทุกสิทธิ์โดยอัตโนมัติ; <code>branch_staff</code> ต้องมีสิทธิ์นั้นใน <code>users.permissions</code> — <code>settleTabPaymentAction</code> ใช้ <code>credit_collect</code> (tenant-scoped + FIFO + audit actor เป็นพนักงานจริง; ดูคู่มือบัญชีเงินเชื่อ)</li>
         <li>ทุก query scope ด้วย <code>shopId</code>; repo สำคัญมี <code>import "server-only"</code>; <code>requireShopWrite()</code> ใช้กับงานจัดการร้าน/พนักงาน</li>
         <li>ข้อมูลใน audit เก็บ actor จริง (พนักงาน/เจ้าของ/Admin) + metadata เช่น method/amount/payments/orderNo/saleType (ไม่เก็บเลขบัตรหรือข้อมูลอ่อนไหว)</li>
       </ul>
@@ -942,7 +944,8 @@ total = 0:      ไม่มี payments; บิลถือว่าชำร�
             <li>ถ้าแบ่งจ่าย ตรวจให้ขึ้น <strong>“ยอดครบแล้ว”</strong> และกรอกเลขอ้างอิงการโอนทุกครั้ง</li>
           </ul>
         </li>
-        <li><strong>รับชำระบิลค้าง (<code>pos_sell</code>):</strong> เปิด <code>/staff/orders/[id]</code> → ตรวจยอดค้าง → รับเงินสด/พร้อมเพย์เต็มจำนวน, ระบุยอดบางส่วนเอง หรือแบ่งจ่ายให้ครบ → แจ้งลูกค้าว่าปิดบิลแล้ว (ถ้ารับบางส่วน บิลยังค้างและรับต่อได้)</li>
+        <li><strong>รับชำระบิลค้าง (<code>pos_sell</code>):</strong> เปิด <code>/staff/orders/[id]</code> → ตรวจยอดค้าง → รับเงินสด/พร้อมเพย์เต็มจำนวน, ระบุยอดบางส่วนเอง หรือแบ่งจ่ายให้ครบ → แจ้งลูกค้าว่าปิดบิลแล้ว (ถ้ารับบางส่วน บิลยังค้างและรับต่อได้)
+          <br /><strong>บิลเงินเชื่อ (<code>tab</code>):</strong> ต้องมีสิทธิ์ <code>credit_collect</code> → เปิด <code>/staff/orders/[id]</code> ของบิล <code>tab</code> หรือ <code>/staff/customers/[id]</code> → การ์ด <strong>“รับชำระหนี้เงินเชื่อ”</strong> → กรอกจำนวนเต็ม/บางส่วน + ช่องทาง → ระบบตัดบิลเก่าสุดก่อน (FIFO); ไม่มีสิทธิ์ให้แจ้งเจ้าของร้าน/ผู้จัดการ</li>
         <li><strong>คืนเงิน (<code>pos_refund</code>):</strong> ตรวจบิลว่า <code>paid</code> → เปิดการ์ด <strong>“คืนเงิน / ยกเลิกบิล”</strong> → กรอกจำนวนที่คืน (ไม่เกินยอดที่คืนได้) → เลือกวิธีคืน → <strong>กรอกเหตุผลอย่างน้อย 2 ตัวอักษร</strong> → กด <strong>“ยืนยันคืนเงิน”</strong> → แจ้งเจ้าของ/หัวกะทุกครั้ง; ถ้าไม่มีสิทธิ์ <code>pos_refund</code> ห้ามทำเอง ให้เรียกเจ้าของร้าน</li>
         <li><strong>ปิดกะ (<code>pos_shift</code>):</strong> ก่อนปิด ตรวจว่าไม่มีบิลค้างชำระในกะและไม่มีเซสชันเช่าค้าง → นับเงินสดในลิ้นชักจริง → กรอก <strong>เงินสดที่นับได้</strong> + หมายเหตุถ้ามี → กด <strong>“ปิดกะ”</strong> → ตรวจผลต่าง; ถ้าไม่พอดี ให้แจ้งเจ้าของทันทีและบันทึกหมายเหตุ (ห้ามแก้ยอด)</li>
         <li><strong>ข้อห้าม:</strong> ห้ามแก้ไขฐานข้อมูล/ยอดเงินเอง, ห้ามใช้บัญชีคนอื่นขาย, ห้ามให้รหัสผ่าน/สิทธิ์กับผู้อื่น, ห้ามปิดกะทิ้งไว้โดยมีบิลค้าง, ห้ามยืนยัน PromptPay โดยไม่ตรวจการโอนจริง</li>
@@ -990,7 +993,8 @@ total = 0:      ไม่มี payments; บิลถือว่าชำร�
       <ul>
         <li><strong>Actions (server actions):</strong> <a href="../../../src/presentation/actions/pos-actions.ts"><code>src/presentation/actions/pos-actions.ts</code></a> — <code>posCheckoutAction</code>, <code>recordPosPaymentAction</code>, <code>splitPosPaymentAction</code>, <code>refundOrderAction</code>;
           <a href="../../../src/presentation/actions/shift-actions.ts"><code>src/presentation/actions/shift-actions.ts</code></a> — <code>openShiftAction</code>, <code>closeShiftAction</code>;
-          <code>updateStaffPermissionsAction</code> ใน <code>src/presentation/actions/shop-actions.ts</code>
+          <code>updateStaffPermissionsAction</code> ใน <code>src/presentation/actions/shop-actions.ts</code>;
+          <code>settleTabPaymentAction</code> ใน <code>src/presentation/actions/credit-tab-actions.ts</code> (ใช้ร่วมกับคู่มือบัญชีเงินเชื่อ)
           <ul><li>ทุก action ใช้ zod validate, ตรวจสิทธิ์ <code>requireShopPermission(...)</code>, ผ่าน <code>sensitiveActionGuard</code> (ยกเว้น update staff permissions ที่ใช้ <code>requireShopWrite()</code>), เขียน audit และ <code>revalidatePath</code> หน้า POS/ออเดอร์/กะ/รายงานที่เกี่ยวข้อง</li></ul>
         </li>
         <li><strong>Use cases:</strong> <code>CheckoutMixedBillUseCase</code> (mixed bill + tender + tab + idempotency + rollback), <code>RecordOrderPaymentUseCase</code>, <code>SplitPaymentUseCase</code>, <code>RefundOrderUseCase</code>, <code>OpenShiftUseCase</code>, <code>CloseShiftUseCase</code>, <code>GetDailyReportUseCase</code>, <code>GetShiftOverviewUseCase</code>, <code>GetProfitReportUseCase</code>, <code>GetInventoryValuationUseCase</code></li>
@@ -1004,8 +1008,8 @@ total = 0:      ไม่มี payments; บิลถือว่าชำร�
             <li><strong>แก้ไข journal (found during POS manual):</strong> <code>drizzle/meta/_journal.json</code> เคยมี <code>when</code> ของ <code>0050_credit_id_card</code> ต่ำกว่า <code>0049_lucky_draw</code> ทำให้ Drizzle ข้าม 0050 → แก้ <code>when</code> เป็น <code>1798621200000</code> และรัน <code>npm run db:migrate</code> ผ่านในเครื่องทดสอบแล้ว (คอลัมน์ 0050 ครบ)</li>
           </ul>
         </li>
-        <li><strong>Audit actions:</strong> <code>pos_checkout</code>, <code>pos_payment_recorded</code>, <code>pos_refunded</code>, <code>shift_opened</code>, <code>shift_closed</code>, <code>staff_permissions_updated</code> (รวมถึง <code>retail_module_updated</code>, <code>print_module_updated</code>, <code>rental_module_updated</code>) — actor เป็นผู้ใช้จริง (staff/owner/admin impersonate) และมี metadata ที่จำเป็นต่อการตรวจสอบ</li>
-        <li><strong>Rate limit (<code>sensitiveActionGuard</code>):</strong> checkout 300/10 นาที, รับชำระ (record/split) 300/10 นาที ต่อ <code>(shopId, actor)</code>, คืนเงิน 60/ชม., เปิด/ปิดกะ 30/ชม. — ใช้ key <code>pos_checkout:</code>, <code>pos_payment:</code>, <code>pos_refund:</code>, <code>shift_open:</code>, <code>shift_close:</code> + แจ้งเตือนความผิดปกติ</li>
+        <li><strong>Audit actions:</strong> <code>pos_checkout</code>, <code>pos_payment_recorded</code>, <code>pos_refunded</code>, <code>shift_opened</code>, <code>shift_closed</code>, <code>staff_permissions_updated</code>, <code>credit_payment_received</code> (รวมถึง <code>retail_module_updated</code>, <code>print_module_updated</code>, <code>rental_module_updated</code>) — actor เป็นผู้ใช้จริง (staff/owner/admin impersonate) และมี metadata ที่จำเป็นต่อการตรวจสอบ</li>
+        <li><strong>Rate limit (<code>sensitiveActionGuard</code>):</strong> checkout 300/10 นาที, รับชำระ (record/split) 300/10 นาที ต่อ <code>(shopId, actor)</code>, คืนเงิน 60/ชม., เปิด/ปิดกะ 30/ชม., รับชำระหนี้เงินเชื่อ 40/10 นาที ต่อ <code>(shopId, actor)</code> — ใช้ key <code>pos_checkout:</code>, <code>pos_payment:</code>, <code>pos_refund:</code>, <code>shift_open:</code>, <code>shift_close:</code>, <code>tab_settle:</code> + แจ้งเตือนความผิดปกติ</li>
         <li><strong>Security / tenancy:</strong> ทุก repo query scope <code>shopId</code>; Drizzle repos + secret services มี <code>import "server-only"</code>; ตรวจ <code>requireShopAccess()</code> / <code>requireShopPermission()</code> / <code>requireShopWrite()</code> ที่ route/action; ราคา/ยอด/ส่วนลด/ค่าพิมพ์/ค่าเช่าคำนวณจาก DB; สต็อกตัดในธุรกรรมเดียวกับ order + rollback; idempotency key กัน double-submit (checkout <code>key:0..n</code>, payment idempotency, split prefix)</li>
         <li><strong>i18n:</strong> namespace <code>pos</code>, <code>shift</code> ใน <code>messages/th.json</code> + อยู่ใน allowlist ของ client (<code>src/i18n/client-namespaces.ts</code> — shop และ staff ใช้ <code>pos</code>, <code>shift</code>); หน้า server ใช้ <code>getTranslations("pos"|"shift")</code></li>
         <li><strong>UI components:</strong> <code>PosWorkspace</code> + <code>SplitTenderEditor</code> (<code>src/presentation/components/pos/</code>), <code>OrderPosActions</code>, <code>ShiftManager</code> (<code>src/presentation/components/shift/</code>), <code>OrderReceiptView</code> (<code>src/presentation/views/pos/</code>), <code>PosPageView</code> (<code>src/presentation/views/pos/</code>), หน้า <code>/shop/reports/daily</code>, <code>/shop/reports/profit</code>, <code>/shop/products</code>, <code>/shop/staff</code></li>
@@ -1013,6 +1017,7 @@ total = 0:      ไม่มี payments; บิลถือว่าชำร�
           <ul>
             <li><code>src/application/use-cases/pos/pos.integration.test.ts</code> — mixed bill (product+menu+print+rental), menu options (required enforcement, DB delta pricing, option snapshot, unknown choice rejected), split payment (cash 100 + QR 50, overpay rejected), refund partial→full cancels order, shift variance (500+1200−200=1500 counted 1450 → −50), close shift blocked by unpaid bills/active rentals, daily report splits by sale_type/line_kind/method/refunds/cash</li>
             <li><code>src/presentation/actions/pos-actions.integration.test.ts</code> — staff <code>pos_sell</code> checkout + audit, unauthorized staff rejected, cross-shop item rejected, <code>optionChoiceIds</code> forwarded/validated, record partial payment (free-form amount, overpay/zero rejected, idempotent replay, remainder closes mixed bill) + audit, refund requires <code>pos_refund</code>, shift actions require <code>pos_shift</code>, owner implicit allowed, shift rate limit alert, admin impersonation audit, update staff permissions audited/tenant-scoped</li>
+            <li><code>src/presentation/actions/credit-tab-actions.integration.test.ts</code> — staff <code>credit_collect</code> รับชำระบิล <code>tab</code> บางส่วน/เต็ม + audit actor เป็น staff, staff ไม่มีสิทธิ์ถูกปฏิเสธ, cross-shop/overpay/zero ถูกปฏิเสธ, owner ยังทำได้</li>
             <li><code>src/domain/services/retail.test.ts</code>, <code>print-gates.test.ts</code>, <code>rental-gates.test.ts</code>, <code>print-pricing.test.ts</code>, <code>rental-billing.test.ts</code> + integration tests ของ retail/print/rental</li>
           </ul>
         </li>

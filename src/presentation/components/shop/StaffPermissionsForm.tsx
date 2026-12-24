@@ -17,6 +17,7 @@ const LABEL_KEY = {
   pos_refund: "permPosRefund",
   pos_shift: "permPosShift",
   rental_manage: "permRentalManage",
+  credit_collect: "permCreditCollect",
 } as const satisfies Record<StaffPermission, string>;
 
 /** Owner toggles which POS modules a branch_staff account may use. */

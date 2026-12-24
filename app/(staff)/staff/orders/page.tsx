@@ -30,6 +30,7 @@ export default async function StaffOrdersPage() {
     "pos_sell",
     "pos_refund",
     "pos_shift",
+    "credit_collect",
   );
   const canKds = hasStaffPermission(user, "pos_sell");
   const [tPos, tOrder] = await Promise.all([

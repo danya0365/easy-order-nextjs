@@ -6,6 +6,18 @@
 ## [Unreleased]
 
 ### Added
+- **บัญชีเงินเชื่อ: พนักงานรับชำระหนี้เงินเชื่อได้ (สิทธิ์ `credit_collect`)**
+  - เพิ่มสิทธิ์พนักงาน `credit_collect` (“รับชำระหนี้เงินเชื่อ”) ใน `STAFF_PERMISSIONS` + ฟอร์ม `/shop/staff`;
+    เจ้าของร้าน/Admin impersonate ยังทำได้ทุกสิทธิ์โดยอัตโนมัติ
+  - `settleTabPaymentAction` เปลี่ยนจาก `requireShopWrite()` → `requireShopPermission("credit_collect")` —
+    พนักงานที่ได้รับสิทธิ์รับชำระบิล `tab` เต็ม/บางส่วนได้ (FIFO ผ่าน `SettleTabPaymentUseCase`), tenant-scoped,
+    audit `credit_payment_received` บันทึก actor เป็นพนักงานจริง, rate-limit key ต่อ `(shopId, actor)` (`tab_settle:<shopId>:<userId>`)
+  - UI `StaffCreditCollectCard` ที่ `/staff/orders/[id]` (บิล `tab`) และ `/staff/customers/[id]` (เมื่อมีสิทธิ์):
+    แสดงยอดค้าง/บิลค้าง FIFO (ไฮไลต์บิลปัจจุบัน) + ฟอร์มรับเต็ม/บางส่วน (เงินสด/PromptPay/โอน + หมายเหตุ)
+  - guards: `/staff/orders`, `/staff/orders/[id]`, `/staff/orders/[id]/receipt` และ nav รองรับ `credit_collect`
+  - i18n: `shop.permCreditCollect`, `tabs.staffCollectTitle`, `tabs.staffCollectThisBill`
+  - เทสต์: `credit-tab-actions.integration.test.ts` — owner ให้สิทธิ์ → staff รับบางส่วน/เต็ม + audit เป็น staff,
+    staff ไม่มีสิทธิ์ถูกปฏิเสธ, cross-shop/overpay/zero ถูกปฏิเสธ, owner ยังทำได้
 - **POS: รับชำระบิลค้างแบบบางส่วนอิสระ (order detail)**
   - `OrderPosActions` เพิ่มฟอร์ม "ระบุจำนวนเงินเอง" (จำนวนเงิน/ช่องทาง เงินสด·PromptPay·โอน/เลขอ้างอิง)
     รับได้ไม่เกินยอดค้าง; บิลยัง `unpaid` และยอดค้างลดลง, toast แจ้งยอดคงเหลือ, รับต่อได้จนครบ,

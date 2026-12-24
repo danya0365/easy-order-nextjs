@@ -17,6 +17,8 @@ import { PendingMemberActions } from "@/src/presentation/components/shop/Pending
 import { OpenTabAccountForm } from "@/src/presentation/components/tabs/OpenTabAccountForm";
 import { maskPhone, signupChannel } from "@/src/domain/services/customer-crm";
 import { hasCreditIdCard } from "@/src/domain/services/credit-tab";
+import { hasStaffPermission } from "@/src/domain/types/permissions";
+import { StaffCreditCollectCard } from "@/src/presentation/components/pos/StaffCreditCollectCard";
 import { satangToBaht } from "@/src/presentation/lib/money";
 import { formatDate, formatDateTime } from "@/src/presentation/lib/format-date";
 
@@ -62,7 +64,10 @@ export async function CustomerDetailView({
   const tabsT = await getTranslations("tabs");
   const page = Math.max(1, Math.floor(Number(sp.page)) || 1);
   const crm = container.customerCrmRepository;
-  const [stats, orders, addresses, ledger, timeline, balance, rewards, qr, reviewer, creditAccount] = await Promise.all([
+  const canCollectCredit =
+    role === "staff" &&
+    hasStaffPermission(access.actor, "credit_collect");
+  const [stats, orders, addresses, ledger, timeline, balance, rewards, qr, reviewer, creditAccount, creditBills] = await Promise.all([
     crm.detailStats(shopId, customer.id),
     crm.pageOrders(shopId, customer.id, page, PAGE_SIZE),
     crm.deliveryAddresses(shopId, customer.id),
@@ -73,6 +78,9 @@ export async function CustomerDetailView({
     customerQrDataUrl(shopId, customer.publicCode),
     customer.onlineOrderReviewedBy ? container.userRepository.findById(customer.onlineOrderReviewedBy) : null,
     container.customerCreditRepository.findAccount(shopId, customer.id),
+    canCollectCredit
+      ? container.customerCreditRepository.listOpenBills(shopId, customer.id)
+      : Promise.resolve([]),
   ]);
   const actorIds = [...new Set(timeline.map((e) => e.actorUserId).filter((x): x is string => !!x))].slice(0, 20);
   const actors = new Map(
@@ -206,6 +214,16 @@ export async function CustomerDetailView({
           <OpenTabAccountForm customerId={customer.id} />
         )}
       </Card>
+
+      {canCollectCredit && creditAccount && creditAccount.outstandingSatang > 0 && (
+        <StaffCreditCollectCard
+          customerId={customer.id}
+          customerName={customer.displayName}
+          outstandingSatang={creditAccount.outstandingSatang}
+          accountStatus={creditAccount.status}
+          bills={creditBills}
+        />
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
         <div className="flex min-w-0 flex-col gap-4">

@@ -419,6 +419,7 @@
     "permPosRefund": "คืนเงิน",
     "permPosShift": "เปิด-ปิดกะ",
     "permRentalManage": "คุมเครื่องเช่า (เริ่ม/หยุด/เก็บเงิน)",
+    "permCreditCollect": "รับชำระหนี้เงินเชื่อ",
     "staffPermissionsSave": "บันทึกสิทธิ์",
     "staffPermissionsSaved": "บันทึกสิทธิ์แล้ว",
     "staffPermissionsSaveError": "บันทึกสิทธิ์ไม่สำเร็จ"
@@ -2744,7 +2745,9 @@
     "idCardRemoveConfirmTitle": "ลบรูปบัตรประชาชนลูกหนี้?",
     "idCardRemoveConfirmDesc": "ระบบจะลบรูปและบันทึกความยินยอมออก — บัญชีจะไม่สามารถใช้ลงบัญชีใหม่ได้จนกว่าจะเพิ่มรูปและความยินยอมอีกครั้ง (บิลค้างเดิมยังชำระได้)",
     "idCardUploadedToast": "บันทึกรูปบัตรประชาชนแล้ว",
-    "idCardRemovedToast": "ลบรูปบัตรประชาชนแล้ว"
+    "idCardRemovedToast": "ลบรูปบัตรประชาชนแล้ว",
+    "staffCollectTitle": "รับชำระหนี้เงินเชื่อ",
+    "staffCollectThisBill": "บิลนี้"
   },
   "print": {
     "customerTitle": "สั่งพิมพ์เอกสาร",

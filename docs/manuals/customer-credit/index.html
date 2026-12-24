@@ -403,10 +403,11 @@
             </tr>
             <tr>
               <td><strong>พนักงาน</strong><br /><code>branch_staff</code></td>
-              <td><strong>จัดการบัญชีเงินเชื่อไม่ได้</strong> (เปิด/แก้/ระงับ/รับเงิน/ตัดหนี้/export ไม่ได้) — ดู <strong>สรุปบัญชีเงินเชื่อแบบอ่านอย่างเดียว</strong>
-                ที่หน้าลูกค้าของพนักงาน (เบอร์โทรมาสก์) · ถ้าได้สิทธิ์ <code>pos_sell</code> ใช้ <code>/staff/pos</code> ขายและเลือกลงบัญชีให้ลูกค้าที่มีสิทธิ์ได้ ·
+              <td><strong>จัดการบัญชีเงินเชื่อไม่ได้</strong> (เปิด/แก้/ระงับ/void/ตัดหนี้/export/ดูรูปบัตรประชาชนไม่ได้) — ดู <strong>สรุปบัญชีเงินเชื่อ</strong>
+                ที่หน้าลูกค้าของพนักงาน (เบอร์โทรมาสก์) · ถ้าได้สิทธิ์ <code>credit_collect</code> <strong>รับชำระหนี้เงินเชื่อเต็ม/บางส่วนได้</strong> ที่
+                <code>/staff/orders/[id]</code> และ <code>/staff/customers/[id]</code> · ถ้าได้สิทธิ์ <code>pos_sell</code> ใช้ <code>/staff/pos</code> ขายและเลือกลงบัญชีให้ลูกค้าที่มีสิทธิ์ได้ ·
                 ถ้าได้ <code>rental_manage</code> รับชำระค่าเช่าผ่าน “ลงบัญชี” ได้</td>
-              <td><code>/staff/customers/[id]</code> · <code>/staff/pos</code> · หน้าผู้ดูแลค่าเช่า</td>
+              <td><code>/staff/customers/[id]</code> · <code>/staff/orders/[id]</code> · <code>/staff/pos</code> · หน้าผู้ดูแลค่าเช่า</td>
             </tr>
             <tr>
               <td><strong>ลูกค้า</strong><br />(ไม่ต้อง login)</td>
@@ -436,10 +437,11 @@
             <tr><td>อัปโหลด / เปลี่ยน / ลบรูปบัตรประชาชนลูกหนี้</td><td>✅</td><td>✅</td><td>❌</td></tr>
             <tr><td>ดูรูปบัตรประชาชนลูกหนี้ (<code>/api/credit-id-cards/[customerId]</code>)</td><td>✅</td><td>✅ (ต้อง impersonate ร้าน)</td><td>❌ (403)</td></tr>
             <tr><td>ดูรายการลูกหนี้ <code>/shop/tabs</code> + สรุปรายบุคคล</td><td>✅</td><td>✅</td><td>❌</td></tr>
-            <tr><td>บันทึกรับเงิน / void ใบรับเงิน / ตัดหนี้สูญ</td><td>✅</td><td>✅</td><td>❌</td></tr>
+            <tr><td>บันทึกรับเงิน (เต็ม/บางส่วน, FIFO)</td><td>✅</td><td>✅</td><td>✅ เฉพาะผู้มีสิทธิ์ <code>credit_collect</code></td></tr>
+            <tr><td>void ใบรับเงิน / ตัดหนี้สูญ</td><td>✅</td><td>✅</td><td>❌</td></tr>
             <tr><td>พิมพ์ใบแจ้งยอด <code>/shop/tabs/[id]/statement</code></td><td>✅</td><td>✅</td><td>❌</td></tr>
             <tr><td>ส่งออก CSV <code>/api/shop/tabs/export</code></td><td>✅ (เบอร์เต็ม)</td><td>✅ (เบอร์มาสก์)</td><td>❌ (403)</td></tr>
-            <tr><td>ดูสรุปลูกค้าที่ <code>/staff/customers/[id]</code></td><td>—</td><td>—</td><td>✅ (อ่านอย่างเดียว เบอร์มาสก์)</td></tr>
+            <tr><td>ดูสรุปลูกค้าที่ <code>/staff/customers/[id]</code></td><td>—</td><td>—</td><td>✅ (เบอร์มาสก์; มีการ์ดรับชำระเมื่อมี <code>credit_collect</code>)</td></tr>
             <tr><td>ขาย/ลงบัญชีที่ <code>/staff/pos</code></td><td>—</td><td>—</td><td>✅ เฉพาะผู้มีสิทธิ์ <code>pos_sell</code></td></tr>
             <tr><td>รับชำระค่าเช่าผ่าน tab</td><td>✅</td><td>✅</td><td>✅ เฉพาะผู้มีสิทธิ์ <code>rental_manage</code></td></tr>
           </tbody>
@@ -458,7 +460,8 @@
             <tr><td><code>/api/shop/tabs/export</code></td><td>เจ้าของ/แอดมิน</td><td>ดาวน์โหลด CSV อายุหนี้ (หนึ่งแถวต่อหนึ่งบิลค้าง) — <strong>ไม่มีรูป/ข้อมูลบัตรประชาชน</strong></td></tr>
             <tr><td><code>/api/credit-id-cards/[customerId]</code></td><td>เจ้าของ/แอดมิน impersonate</td><td>ดูรูปบัตรประชาชนลูกหนี้แบบ private (<code>Cache-Control: private, no-store</code>) — พนักงาน/ลูกค้า/public เข้าไม่ได้</td></tr>
             <tr><td><code>/shop/new-order</code>, <code>/shop/pos</code></td><td>เจ้าของ/แอดมิน</td><td>เปิดออเดอร์/ขายหน้าร้าน + เลือก “ลงบัญชี” และมัดจำ</td></tr>
-            <tr><td><code>/staff/customers/[id]</code></td><td>พนักงาน</td><td>ดูข้อมูลลูกค้า + สรุปบัญชีเงินเชื่อ (อ่านอย่างเดียว)</td></tr>
+            <tr><td><code>/staff/customers/[id]</code></td><td>พนักงาน</td><td>ดูข้อมูลลูกค้า + สรุปบัญชีเงินเชื่อ + การ์ดรับชำระหนี้ (เฉพาะผู้มี <code>credit_collect</code>)</td></tr>
+            <tr><td><code>/staff/orders</code>, <code>/staff/orders/[id]</code></td><td>พนักงาน (<code>pos_sell</code>/<code>pos_refund</code>/<code>pos_shift</code>/<code>credit_collect</code>)</td><td>รายการออเดอร์/รายละเอียดบิล + รับชำระบิลเงินเชื่อ (<code>credit_collect</code>)</td></tr>
             <tr><td><code>/staff/pos</code></td><td>พนักงาน (<code>pos_sell</code>)</td><td>POS ขายหน้าร้าน + เลือก “ลงบัญชี”</td></tr>
             <tr><td><code>/staff</code></td><td>พนักงาน</td><td>ฟอร์มเปิดออเดอร์หน้าร้าน (ไม่มีตัวเลือก “ลงบัญชี”)</td></tr>
             <tr><td><code>/kiosk</code></td><td>ลูกค้าที่หน้าร้าน</td><td>ปุ่ม “จ่ายทีหลัง (ลงบัญชี)” เมื่อเครื่องผูกสมาชิกที่มีสิทธิ์</td></tr>
@@ -673,7 +676,7 @@
       <ul>
         <li><strong>ห้ามยืนยันรับเงินสด/QR ทับบิลลงบัญชี</strong> — ปุ่ม “ยืนยันชำระเงิน” ในคิวออเดอร์จะไม่แสดงสำหรับบิล <code>tab</code>
           และ action ฝั่งเซิร์ฟเวอร์ปฏิเสธพร้อมข้อความ “ออเดอร์นี้ลงบัญชี — รับเงินได้ที่หน้าบัญชีค้างชำระ (/shop/tabs) เท่านั้น”</li>
-        <li><strong>รับชำระบิลลงบัญชีได้ที่ <code>/shop/tabs/[customerId]</code> เท่านั้น</strong> (ดู §5)</li>
+        <li><strong>รับชำระบิลลงบัญชีได้ที่:</strong> <code>/shop/tabs/[customerId]</code> (เจ้าของ/Admin impersonate) หรือ <code>/staff/orders/[id]</code> / <code>/staff/customers/[id]</code> (พนักงานที่มีสิทธิ์ <code>credit_collect</code>) — ยังไม่ใช่การ์ดยืนยันชำระเงินในคิวออเดอร์ (ดู §5)</li>
         <li><strong>ยกเลิกออเดอร์</strong> ที่ยังไม่ชำระ: ระบบ reverse เฉพาะส่วนเครดิตด้วย ledger <code>adjust</code> และคงมัดจำไว้กับร้านตามที่ระบุใน §4.3</li>
         <li>แต้มสะสม (ถ้าเปิด loyalty) <strong>จะออกให้เมื่อบิลถูกชำระครบ</strong> ไม่ใช่ตอนลงบัญชี — ชำระบิลครบเมื่อไรระบบให้แต้มครั้งเดียว (idempotent ต่อ order)</li>
         <li>บิลที่ลงบัญชีจะยังเข้าครัว/คิวตามปกติ ไม่ถูกพักเพราะยังไม่จ่าย</li>
@@ -1044,7 +1047,8 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
             <tr><td>ขึ้น “มัดจำใช้ได้เฉพาะออเดอร์ที่ลงบัญชี” / “มัดจำได้เฉพาะออเดอร์ที่สั่งที่เคาน์เตอร์”</td><td>กรอกมัดจำกับวิธีจ่ายอื่น หรือไม่ใช่ช่องทางเคาน์เตอร์</td><td>ใช้มัดจำเฉพาะวิธี “ลงบัญชี” ที่ <code>/shop/new-order</code> (channel counter)</td></tr>
             <tr><td>กรอกมัดจำแล้ว error</td><td>มัดจำ ≤ 0 หรือ ≥ ยอดออเดอร์</td><td>ตั้งมัดจำมากกว่า 0 แต่น้อยกว่ายอดรวม (ปุ่ม 30% ช่วยคำนวณให้)</td></tr>
             <tr><td>ไม่เห็นปุ่ม “จ่ายทีหลัง (ลงบัญชี)” ที่ kiosk</td><td>เครื่องไม่ได้ผูกสมาชิกของลูกค้าคนนั้น / บัญชีไม่ active / ไม่มีรูปบัตร+ยินยอม / เลยกำหนด / วงเงินไม่พอ</td><td>ให้ลูกค้าผูกอุปกรณ์ผ่าน QR สมาชิก, เก็บยอดค้าง, อัปโหลดรูปบัตร+ยินยอม, หรือเปิด/เพิ่มวงเงิน</td></tr>
-            <tr><td>กดยืนยันชำระเงินในคิวออเดอร์ไม่ได้</td><td>บิลเป็น <code>tab</code> — ต้องรับเงินที่หน้าบัญชีเงินเชื่อ</td><td>ไปที่ <code>/shop/tabs/[customerId]</code> แล้วบันทึกรับเงิน</td></tr>
+            <tr><td>กดยืนยันชำระเงินในคิวออเดอร์ไม่ได้</td><td>บิลเป็น <code>tab</code> — ต้องรับเงินที่หน้าบัญชีเงินเชื่อ</td><td>ไปที่ <code>/shop/tabs/[customerId]</code> (เจ้าของ) หรือ <code>/staff/orders/[id]</code> / <code>/staff/customers/[id]</code> (พนักงานมี <code>credit_collect</code>) แล้วบันทึกรับเงิน</td></tr>
+            <tr><td>พนักงานไม่เห็นการ์ดรับชำระหนี้เงินเชื่อ</td><td>ยังไม่ได้สิทธิ์ <code>credit_collect</code> หรือสิทธิ์ใน <code>/shop/staff</code></td><td>เจ้าของร้านไปติ๊กสิทธิ์ <strong>“รับชำระหนี้เงินเชื่อ”</strong> ที่ <code>/shop/staff</code> แล้วให้พนักงานรีเฟรชหน้า</td></tr>
             <tr><td>ใบรับเงินผิด/Receipt ซ้ำ</td><td>บันทึกผิดจำนวน/ผิดคน/กดซ้ำ</td><td>ใช้ <strong>ยกเลิกใบรับเงิน</strong> ที่ประวัติการรับเงิน (แต้มที่ออกแล้วไม่คืนอัตโนมัติ)</td></tr>
             <tr><td>อยากแก้ยอดค้างแต่ลบ ledger ไม่ได้</td><td>ระบบเก็บ ledger แบบ immutable</td><td>ใช้ void (สำหรับรับเงินผิด) หรือ write-off (หนี้สูญ) เท่านั้น — ห้ามแก้ DB ตรง</td></tr>
             <tr><td>ตั้งวงเงินต่ำกว่ายอดค้างไม่ได้</td><td>ระบบกันไม่ให้วงเงินต่ำกว่าหนี้ปัจจุบัน</td><td>เก็บชำระก่อน หรือตั้งวงเงิน ≥ ยอดค้างปัจจุบัน</td></tr>
@@ -1069,9 +1073,9 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
       <h2><span class="num">09</span> SOP สำหรับพนักงานหน้าร้าน (v0.24.0)</h2>
       <div class="callout warn">
         <strong class="title">สรุปสิทธิ์พนักงาน</strong>
-        พนักงาน (<code>branch_staff</code>) <strong>เปิด/แก้/ระงับ/รับเงิน/ตัดหนี้/ส่งออก CSV ไม่ได้</strong> —
-        หน้าจอ <code>/staff/customers/[id]</code> แสดงสรุปบัญชีเงินเชื่อแบบ <strong>อ่านอย่างเดียว</strong> (เบอร์มาสก์)
-        และไม่มีลิงก์ไปหน้าจัดการของเจ้าของร้าน
+        พนักงาน (<code>branch_staff</code>) <strong>เปิด/แก้/ระงับ/void/ตัดหนี้/ส่งออก CSV/ดูรูปบัตรประชาชนไม่ได้</strong> —
+        หน้าจอ <code>/staff/customers/[id]</code> แสดงสรุปบัญชีเงินเชื่อ (เบอร์มาสก์); <strong>ถ้าอยู่ในกลุ่ม <code>credit_collect</code></strong>
+        จะมีการ์ดรับชำระหนี้เงินเชื่อ (เต็ม/บางส่วน, FIFO) ที่ <code>/staff/orders/[id]</code> และ <code>/staff/customers/[id]</code>
       </div>
       <ol class="steps">
         <li><strong>ตรวจสิทธิ์ลูกค้าก่อนขาย:</strong> ถ้าลูกค้าขอลงบัญชี ให้ค้นหา/ยืนยันชื่อ+เบอร์ในระบบก่อน;
@@ -1080,7 +1084,8 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
           เลือกวิธีจ่าย <strong>“ลงบัญชี”</strong> (ปุ่มจะแสดงเมื่อลูกค้ามีสิทธิ์) แล้วยืนยัน — แจ้งวันครบกำหนดให้ลูกค้าทราบจากหน้าผลลัพธ์</li>
         <li><strong>รับชำระค่าเช่า (ถ้ามีสิทธิ์ <code>rental_manage</code>):</strong> ที่หน้าจอผู้ดูแลค่าเช่า เลือกเซสชันที่จบแล้ว → รับชำระ →
           เลือก “ลงบัญชี (เครดิต)” ได้ตามเงื่อนไขเดียวกับเคาน์เตอร์</li>
-        <li><strong>ลูกค้าขอชำระยอดค้าง/ขอดูยอด:</strong> ให้ติดต่อ <strong>เจ้าของร้าน/ผู้จัดการ</strong> เพื่อบันทึกรับเงินที่ <code>/shop/tabs/[customerId]</code> (พนักงานไม่สามารถบันทึกรับเงินเองได้)</li>
+        <li><strong>รับชำระหนี้เงินเชื่อ (ถ้ามีสิทธิ์ <code>credit_collect</code>):</strong> เปิด <code>/staff/orders/[id]</code> ของบิล <code>tab</code> หรือ <code>/staff/customers/[id]</code> → การ์ด <strong>“รับชำระหนี้เงินเชื่อ”</strong> → ตรวจยอดค้าง/บิลค้าง (ระบบตัดบิลเก่าสุดก่อน FIFO) → กรอกจำนวน (เต็ม/บางส่วน) + ช่องทาง (เงินสด/พร้อมเพย์/โอน) → <strong>“บันทึกรับเงิน”</strong>; ถ้าไม่มีสิทธิ์นี้ ให้แจ้งเจ้าของร้าน/ผู้จัดการบันทึกที่ <code>/shop/tabs/[customerId]</code></li>
+        <li><strong>ลูกค้าขอชำระยอดค้าง/ขอดูยอด:</strong> ตรวจสอบยอดที่ <code>/staff/customers/[id]</code>; ถ้าพนักงานไม่มี <code>credit_collect</code> ให้ติดต่อเจ้าของร้าน/ผู้จัดการเพื่อบันทึกรับเงิน</li>
         <li><strong>ลูกค้าถูกระงับหรือเลยกำหนด:</strong> อธิบายว่าลงบัญชีใหม่ไม่ได้จนกว่าจะชำระยอดค้าง — ซื้อสดยังทำได้ปกติ;
           แจ้งเจ้าของร้านเพื่อเก็บเงิน/พิจารณาเปิดใช้งาน</li>
         <li><strong>ข้อมูลส่วนตัว/รูปบัตรประชาชน:</strong> ใช้ชื่อ/เบอร์เฉพาะการติดต่อหน้าร้าน อย่าถ่ายหรือส่งต่อหน้าจอที่มีข้อมูลลูกหนี้; <strong>พนักงานไม่มีสิทธิ์ดู/อัปโหลด/ลบรูปบัตรประชาชน</strong> — ถ้าลูกค้าขอแก้ไข/ลบรูปบัตรหรือถอนความยินยอม ให้พาไปพบเจ้าของร้านหรือแจ้งเจ้าของร้านดำเนินการที่ <code>/shop/tabs/[customerId]</code></li>
@@ -1090,7 +1095,7 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
         <img src="screenshots/11-staff-customer-credit-readonly.png" alt="หน้าลูกค้าของพนักงานแสดงสรุบบัญชีเงินเชื่อแบบอ่านอย่างเดียว" />
         <figcaption><strong>ภาพ 11 — มุมมองพนักงาน <code>/staff/customers/[id]</code>:</strong> การ์ดบัญชีเงินเชื่อแบบอ่านอย่างเดียว (คงค้าง ฿60.00 · วงเงิน ฿2,000.00) พร้อมเบอร์มาสก์ — ไม่มีปุ่มจัดการ/รับเงิน</figcaption>
       </figure>
-      <p>เป้าหมายอนาคต (P3): เพิ่มสิทธิ์/หน้าจอให้พนักงานรับชำระบางส่วนหรือ QR settle ที่เคาน์เตอร์ (ยังไม่ทำใน v0.24.0)</p>
+      <p>หมายเหตุ: การรับชำระของพนักงานยังเป็นการบันทึกเงินที่รับที่เคาน์เตอร์ (ไม่ใช่ payment gateway/QR settle อัตโนมัติ) — อนาคต (P3) อาจเพิ่ม QR settle ที่เคาน์เตอร์</p>
     </section>
 
     <section id="screenshots">
@@ -1146,13 +1151,14 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
           <code>credit_account_resumed</code>, <code>credit_payment_received</code>, <code>credit_payment_voided</code>,
           <code>credit_bill_written_off</code>, <code>tabs_exported</code>, <strong><code>credit_id_card_uploaded</code>, <code>credit_id_card_removed</code></strong>
           <ul>
-            <li>actor เป็นผู้ใช้จริง (เจ้าของร้าน หรือ admin ที่ impersonate) — impersonation start/stop ถูก audit แยกใน <code>admin-actions</code></li>
+            <li><code>credit_payment_received</code> บันทึก actor เป็นผู้ใช้จริง (เจ้าของร้าน / Admin impersonate / พนักงาน <code>branch_staff</code> ที่มี <code>credit_collect</code>) + metadata <code>{ amountSatang, method, receiptNo, closedOrders, autoIncreased }</code>; <code>tab_payments.performed_by</code> เป็น actor เดียวกัน</li>
+            <li>impersonation start/stop ถูก audit แยกใน <code>admin-actions</code></li>
           </ul>
         </li>
         <li><strong>Rate limit:</strong> <code>sensitiveActionGuard</code>
           <ul>
             <li>เปิดบัญชี: 20 ครั้ง / 10 นาที ต่อ <code>(shopId, IP)</code> (key <code>tab_open:&lt;shopId&gt;:&lt;ip&gt;</code>) + แจ้งเตือนความผิดปกติ</li>
-            <li>บันทึกรับเงิน: 40 ครั้ง / 10 นาที ต่อ <code>(shopId, IP)</code> (key <code>tab_settle:&lt;shopId&gt;:&lt;ip&gt;</code>) + แจ้งเตือนความผิดปกติ</li>
+            <li>บันทึกรับเงิน: 40 ครั้ง / 10 นาที ต่อ <code>(shopId, actor)</code> (key <code>tab_settle:&lt;shopId&gt;:&lt;userId&gt;</code>) + แจ้งเตือนความผิดปกติ — ใช้ร่วมกันทั้งเจ้าของ/Admin impersonate/พนักงาน <code>credit_collect</code></li>
             <li>อัปโหลด/เปลี่ยนรูปบัตรประชาชน: 30 ครั้ง / 10 นาที ต่อ <code>(shopId, IP)</code> (key <code>tab_idcard:&lt;shopId&gt;:&lt;ip&gt;</code>)</li>
             <li>ลบรูปบัตรประชาชน: 30 ครั้ง / 10 นาที ต่อ <code>(shopId, IP)</code> (key <code>tab_idcard_remove:&lt;shopId&gt;:&lt;ip&gt;</code>)</li>
             <li>action อื่น (แก้ไข/ระงับ/void/writeoff) ใช้ <code>requireShopWrite()</code> + audit; ไม่มี rate limit เฉพาะ</li>
@@ -1173,14 +1179,16 @@ creditPortionSatang = orderTotalSatang − depositSatang   (มัดจำเ�
           </ul>
         </li>
         <li><strong>i18n:</strong> namespace <strong><code>tabs</code></strong> ใน <code>messages/th.json</code> + เพิ่มใน <code>src/i18n/client-messages.ts</code>
-          (client components: <code>TabAccountPanel</code>, <code>TabReminderBox</code>, <code>OpenTabAccountForm</code>, <code>CreditIdCardFields</code>, <code>CreditIdCardPanel</code>); หน้า server ใช้ <code>getTranslations("tabs")</code></li>
+          (client components: <code>TabAccountPanel</code>, <code>TabReminderBox</code>, <code>OpenTabAccountForm</code>, <code>CreditIdCardFields</code>, <code>CreditIdCardPanel</code>, <code>StaffCreditCollectCard</code>); หน้า server ใช้ <code>getTranslations("tabs")</code>; สิทธิ์พนักงาน labels อยู่ namespace <code>shop</code> (<code>permCreditCollect</code>)</li>
         <li><strong>Statement:</strong> <code>/shop/tabs/[customerId]/statement</code> ใช้ browser <code>window.print()</code> — ไม่มี PDF generation ฝั่งเซิร์ฟเวอร์</li>
         <li><strong>Security / tenancy:</strong> ทุก query/repo scope <code>shopId</code>; repo + secret services มี <code>import "server-only"</code>;
-          ตรวจ <code>requireShopAccess()</code> / <code>requireShopWrite()</code> / <code>requireCrmView()</code> / <code>requireShopPermission()</code> ตาม action;
+          ตรวจ <code>requireShopAccess()</code> / <code>requireShopWrite()</code> / <code>requireCrmView()</code> / <code>requireShopPermission()</code> ตาม action —
+          <code>settleTabPaymentAction</code> ใช้ <code>requireShopPermission("credit_collect")</code> (เจ้าของ/Admin impersonate ผ่านอัตโนมัติ, พนักงานต้องมีสิทธิ์);
           kiosk ใช้ <code>requireKioskShop()</code> + member cookie และไม่ส่ง outstanding ไปหน้าจอสาธารณะ</li>
         <li><strong>Tests:</strong> <code>src/domain/services/credit-tab.test.ts</code> (policy/dueAt/aging/auto-increase + missing-id-card),
           <code>src/domain/services/credit-tab-csv.test.ts</code> (CSV escaping),
           <code>src/application/use-cases/credit-tab/credit-tab.integration.test.ts</code> (open/update/settle FIFO/void/writeoff/points/tenant + no-ID denial),
+          <code>src/presentation/actions/credit-tab-actions.integration.test.ts</code> (staff <code>credit_collect</code> partial/full settle + audit actor, no-permission/cross-shop/overpay/zero rejected, owner still allowed),
           <code>credit-id-card.integration.test.ts</code> (validation/consent/private storage/replace/remove),
           <code>app/api/credit-id-cards/route.test.ts</code> (auth/role/impersonation/tenant/cache headers),
           <code>anonymize-customer.integration.test.ts</code> (erasure deletes photo),

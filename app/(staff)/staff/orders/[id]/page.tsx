@@ -8,6 +8,7 @@ import { formatOrderLineOptions } from "@/src/domain/services/menu-options";
 import { requireStaffPagePermission } from "@/src/infrastructure/auth/session";
 import { container } from "@/src/infrastructure/di/container";
 import { OrderPosActions } from "@/src/presentation/components/pos/OrderPosActions";
+import { StaffCreditCollectCard } from "@/src/presentation/components/pos/StaffCreditCollectCard";
 import { Badge } from "@/src/presentation/components/ui/Badge";
 import { Card, CardHeader } from "@/src/presentation/components/ui/Card";
 import { satangToBaht } from "@/src/presentation/lib/money";
@@ -40,6 +41,7 @@ export default async function StaffOrderDetailPage({
     "pos_sell",
     "pos_refund",
     "pos_shift",
+    "credit_collect",
   );
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) notFound();
   const [tPos, tOrder] = await Promise.all([
@@ -54,6 +56,20 @@ export default async function StaffOrderDetailPage({
   ]);
   if (!found) notFound();
   const order = found;
+  const canCollectCredit =
+    hasStaffPermission(user, "credit_collect") &&
+    order.paymentMethod === "tab" &&
+    !!order.customerId;
+  const creditData = canCollectCredit
+    ? await Promise.all([
+        container.customerRepository.findById(shopId, order.customerId!),
+        container.customerCreditRepository.findAccount(shopId, order.customerId!),
+        container.customerCreditRepository.listOpenBills(shopId, order.customerId!),
+      ])
+    : null;
+  const creditCustomer = creditData?.[0] ?? null;
+  const creditAccount = creditData?.[1] ?? null;
+  const creditBills = creditData?.[2] ?? [];
 
   return (
     <div className="flex flex-col gap-4">
@@ -133,6 +149,17 @@ export default async function StaffOrderDetailPage({
           {tPos("staffOrderOpenReceipt")}
         </Link>
       </Card>
+
+      {creditAccount && creditAccount.outstandingSatang > 0 && (
+        <StaffCreditCollectCard
+          customerId={order.customerId!}
+          customerName={creditCustomer?.displayName ?? order.customerName}
+          outstandingSatang={creditAccount.outstandingSatang}
+          accountStatus={creditAccount.status}
+          bills={creditBills}
+          highlightOrderId={order.id}
+        />
+      )}
 
       <OrderPosActions
         orderId={order.id}
