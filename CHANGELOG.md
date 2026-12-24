@@ -5,6 +5,8 @@
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-24
+
 ### Added
 - **บัญชีเงินเชื่อ: พนักงานรับชำระหนี้เงินเชื่อได้ (สิทธิ์ `credit_collect`)**
   - เพิ่มสิทธิ์พนักงาน `credit_collect` (“รับชำระหนี้เงินเชื่อ”) ใน `STAFF_PERMISSIONS` + ฟอร์ม `/shop/staff`;
@@ -37,6 +39,13 @@
   - เพิ่มคีย์ `pos.inCart`; เพิ่ม namespace `menuOptions` ให้ route group `staff` (และ `shop` มีอยู่แล้ว)
   - เทสต์: `pos.integration.test.ts` (บังคับเลือก/ราคา delta/snapshot/choice ปลอม),
     `pos-actions.integration.test.ts` (action ส่งตัวเลือก + ตรวจ validation)
+- **คู่มือใช้งานระบบ POS ร้านค้า (Shop POS) สำหรับ Admin / เจ้าของร้าน / พนักงาน** — `docs/manuals/pos/`
+  (`README.md` + ฉบับ HTML `index.html` พร้อมภาพหน้าจอจริง 18 ภาพ): ภาพรวม/ขอบเขต v0.24.0,
+  บทบาทและสิทธิ์ (`pos_sell` / `pos_refund` / `pos_shift` / `rental_manage` + impersonate),
+  เปิดโมดูล + เปิดกะแคชเชียร์, POS ขายรวม (สินค้าปลีก/เมนู/พิมพ์/ค่าเช่า), ส่วนลด/ข้อมูลลูกค้า,
+  วิธีจ่ายเงินสด/PromptPay QR/ลงบัญชี/แบ่งจ่าย, ใบเสร็จและมุมมองผลลัพธ์, รับชำระบิลค้างและคืนเงิน,
+  กะ/ผลต่าง/เงื่อนไขปิดกะ, รายงานปิดรอบวัน (Z-report), สิทธิ์พนักงาน, สูตร/ข้อจำกัด,
+  troubleshooting, SOP พนักงาน และภาคผนวก Ops
 
 ### Changed
 - **Desktop back-office sidebar (`lg+`) แทน bottom tab bar ใน `/shop`, `/staff`, `/admin`**
@@ -71,15 +80,6 @@
     เครื่อง/ราคาย้ายฟอร์มเพิ่ม/แก้ไขเข้า `Modal` (เพิ่ม `Modal` รองรับ `size`) — scroll เฉพาะรายการ
   - Route gates: layout ใช้ `rentalAllowedByAdmin` เพื่อให้เปิด/ปิดโมดูลในหน้า
     ตั้งค่าของโมดูลได้ ส่วนหน้า board/bookings/resources ยังเช็ค `isRentalEffective`
-
-### Added
-- **คู่มือใช้งานระบบ POS ร้านค้า (Shop POS) สำหรับ Admin / เจ้าของร้าน / พนักงาน** — `docs/manuals/pos/`
-  (`README.md` + ฉบับ HTML `index.html` พร้อมภาพหน้าจอจริง 18 ภาพ): ภาพรวม/ขอบเขต v0.24.0,
-  บทบาทและสิทธิ์ (`pos_sell` / `pos_refund` / `pos_shift` / `rental_manage` + impersonate),
-  เปิดโมดูล + เปิดกะแคชเชียร์, POS ขายรวม (สินค้าปลีก/เมนู/พิมพ์/ค่าเช่า), ส่วนลด/ข้อมูลลูกค้า,
-  วิธีจ่ายเงินสด/PromptPay QR/ลงบัญชี/แบ่งจ่าย, ใบเสร็จและมุมมองผลลัพธ์, รับชำระบิลค้างและคืนเงิน,
-  กะ/ผลต่าง/เงื่อนไขปิดกะ, รายงานปิดรอบวัน (Z-report), สิทธิ์พนักงาน, สูตร/ข้อจำกัด,
-  troubleshooting, SOP พนักงาน และภาคผนวก Ops
 
 ### Fixed
 - **Drizzle journal: `0050_credit_id_card` ถูกข้ามตอน migrate** — `drizzle/meta/_journal.json`
