@@ -13,7 +13,6 @@ interface AppHeaderProps {
   brand?: string;
   /** Role suffix shown only on sm+ (e.g. "ร้านค้า"). */
   role?: string;
-  userEmail: string;
   /** Bell link + unread badge; omit to hide the bell (e.g. staff). */
   notifications?: { href: string; unread: number };
   /** Extra header action rendered before the bell (e.g. the credit balance pill). */
@@ -22,15 +21,15 @@ interface AppHeaderProps {
 
 /**
  * Back-office header (shop / staff / admin) on top of the shared SiteHeader:
- * brand + notifications bell + skin switcher + account controls.
+ * mobile brand + notifications bell + mobile skin switcher/account controls.
  * Navigation lives in the desktop sidebar (`AppSidebar`, lg+) and the mobile
- * bottom tab bar (`AppTabBar`, below lg). On desktop the sidebar already shows
- * the brand, so this header keeps only the utility actions.
+ * bottom tab bar (`AppTabBar`, below lg). On desktop the sidebar owns brand,
+ * skin switcher, email and logout too, so this header keeps only the page
+ * utility actions (credit badge, bell).
  */
 export function AppHeader({
   brand = BRAND.name,
   role,
-  userEmail,
   notifications,
   extra,
 }: AppHeaderProps) {
@@ -68,8 +67,7 @@ export function AppHeader({
         </>
       }
       trailing={
-        <>
-          <span className="hidden max-w-56 truncate text-muted lg:inline">{userEmail}</span>
+        <div className="flex items-center gap-1.5 sm:gap-2.5 lg:hidden">
           <form action={logoutAction}>
             <button
               type="submit"
@@ -81,8 +79,9 @@ export function AppHeader({
               <span className="hidden sm:inline">{t("logout")}</span>
             </button>
           </form>
-        </>
+        </div>
       }
+      hideThemeOnDesktop
     />
   );
 }

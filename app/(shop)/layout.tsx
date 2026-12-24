@@ -55,6 +55,7 @@ export default async function ShopLayout({
         nav="shop"
         homeHref="/shop"
         role={role}
+        userEmail={user.email}
         options={navOptions}
       />
       <div
@@ -66,7 +67,6 @@ export default async function ShopLayout({
         )}
         <AppHeader
           role={role}
-          userEmail={user.email}
           notifications={{ href: "/shop/notifications", unread }}
           extra={<CreditHeaderBadge status={credit} />}
         />

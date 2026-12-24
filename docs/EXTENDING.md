@@ -65,10 +65,16 @@ components translate via `getTranslations` at zero client cost (per Next's i18n 
 ## Desktop sidebar (back-office app shell)
 Authenticated back-office shells (`/shop`, `/staff`, `/admin`) use a shared responsive app shell:
 - `lg+`: [`AppSidebar`](../src/presentation/components/layout/AppSidebar.tsx) renders the full grouped
-  navigation (sticky `h-screen`, scrolls internally) beside the content column; `AppHeader` hides the
-  brand on desktop (it lives in the sidebar) and keeps only utility actions; `AppTabBar` is hidden.
+  navigation (sticky `h-screen`, header/footer fixed, nav scrolls internally) beside the content
+  column. It can collapse to a `w-16` icon rail (`useSidebarStore` persists to localStorage via
+  `eo-sidebar-collapsed`; labels stay accessible + tooltips). Its footer owns the desktop skin
+  switcher (`ThemeSwitcher variant="pill"`, or `variant="menu"` when collapsed), email and logout.
+- `lg+` [`AppHeader`](../src/presentation/components/layout/AppHeader.tsx) therefore hides brand,
+  header skin switcher and logout (`hideThemeOnDesktop` + `lg:hidden` trailing), keeping only
+  utility actions (credit badge, notifications bell). `AppTabBar` is hidden at `lg+`.
 - Below `lg`: the same [`AppTabBar`](../src/presentation/components/layout/AppTabBar.tsx) renders the
-  mobile bottom tabs + overflow "more" sheet as before.
+  mobile bottom tabs + overflow "more" sheet as before; `AppHeader` keeps mobile brand, skin menu,
+  logout and bell.
 - Both read [`app-nav.ts`](../src/presentation/components/layout/app-nav.ts) — the single source of
   truth for nav items, ordering, route-match (`matchActiveAppHref`), module/credit/permission gates
   (`resolveAppNav`) and sidebar groups (`APP_NAV_SECTIONS` / `resolveAppNavSections`). Add a new

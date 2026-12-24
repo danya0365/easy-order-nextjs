@@ -28,14 +28,18 @@ export default async function PlatformLayout({
   return (
     <GroupIntlProvider group="platform">
     <div className="flex min-h-dvh flex-col lg:flex-row">
-      <AppSidebar nav="admin" homeHref="/admin" role="Admin" />
+      <AppSidebar
+        nav="admin"
+        homeHref="/admin"
+        role="Admin"
+        userEmail={user.email}
+      />
       <div
         data-app-content
         className="flex min-h-dvh min-w-0 flex-1 flex-col"
       >
         <AppHeader
           role="Admin"
-          userEmail={user.email}
           notifications={{ href: "/admin/notifications", unread }}
         />
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-[calc(env(safe-area-inset-bottom)+5rem)] lg:pb-8">

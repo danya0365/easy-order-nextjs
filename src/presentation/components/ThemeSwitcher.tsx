@@ -21,15 +21,32 @@ const TEMPLATES: {
   { value: "retro", labelKey: "retro", icon: Newspaper },
 ];
 
+export type ThemeSwitcherVariant = "auto" | "pill" | "menu";
+
 /**
- * Header skin switcher. Desktop (sm+): the inline pill. Mobile: a single
- * Palette button (badge = current skin) that opens a small menu — saves header
- * space. Both write the same persisted theme store.
+ * Skin switcher. `auto` (default): inline pill on sm+, single Palette menu
+ * button on mobile. `pill` always renders the inline pill (sidebar footer);
+ * `menu` always renders the Palette menu button (collapsed sidebar).
+ * All variants write the same persisted theme store.
  */
-export function ThemeSwitcher({ labels = true }: { labels?: boolean } = {}) {
+export function ThemeSwitcher({
+  labels = true,
+  variant = "auto",
+  menuPlacement = "down",
+}: {
+  labels?: boolean;
+  variant?: ThemeSwitcherVariant;
+  menuPlacement?: "down" | "up";
+} = {}) {
+  if (variant === "pill") {
+    return <InlineThemeSwitcher labels={labels} />;
+  }
+  if (variant === "menu") {
+    return <ThemeMenu placement={menuPlacement} />;
+  }
   return (
     <>
-      <MobileThemeMenu />
+      <ThemeMenu className="sm:hidden" placement={menuPlacement} />
       <div className="hidden sm:block">
         <InlineThemeSwitcher labels={labels} />
       </div>
@@ -37,7 +54,13 @@ export function ThemeSwitcher({ labels = true }: { labels?: boolean } = {}) {
   );
 }
 
-function MobileThemeMenu() {
+function ThemeMenu({
+  className,
+  placement = "down",
+}: {
+  className?: string;
+  placement?: "down" | "up";
+}) {
   const tr = useTranslations("theme");
   const template = useThemeStore((s) => s.template);
   const dark = useThemeStore((s) => s.dark);
@@ -75,7 +98,7 @@ function MobileThemeMenu() {
     "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-foreground transition hover:bg-muted-surface focus:bg-muted-surface focus:outline-none";
 
   return (
-    <div ref={rootRef} className="relative sm:hidden">
+    <div ref={rootRef} className={cn("relative", className)}>
       <button
         ref={btnRef}
         type="button"
@@ -98,7 +121,12 @@ function MobileThemeMenu() {
           role="menu"
           aria-label={tr("skin")}
           data-testid="skin-menu"
-          className="absolute right-0 top-full z-50 mt-2 w-48 rounded-2xl bg-card p-1.5 shadow-lg ring-1 ring-border"
+          className={cn(
+            "absolute z-50 w-48 rounded-2xl bg-card p-1.5 shadow-lg ring-1 ring-border",
+            placement === "up"
+              ? "bottom-full left-0 mb-2"
+              : "right-0 top-full mt-2",
+          )}
         >
           {TEMPLATES.map((tpl) => {
             const Icon = tpl.icon;

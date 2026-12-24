@@ -13,8 +13,12 @@
   - เดสก์ท็อปซ่อน brand ใน `AppHeader` (ย้ายไป sidebar) และซ่อน `AppTabBar`/More sheet (`lg:hidden`);
     มือถือคง bottom tab bar + More sheet เดิมทุกอย่าง; พับ CSS `data-shop-module-fill` ของ
     `ShopModuleShell` รองรับ content wrapper ใหม่ (sidebar + full-height module ทำงานร่วมกัน)
-  - เพิ่มคีย์ i18n `appSidebarAria`, `navSection*` ใน `messages/th.json`; อัปเดต `docs/EXTENDING.md`,
-    `docs/FORKING.md`
+  - ย่อ/ขยาย sidebar ได้เป็น icon rail (`w-16`) พร้อมจำสถานะใน localStorage (`sidebar.store.ts`);
+    หัว/ท้าย sidebar ตรึงไว้ เลื่อนเฉพาะรายการเมนู; tooltip (`title`) ครบเมื่อย่อ
+  - ย้าย theme switcher + อีเมล/ออกจากระบบไปท้าย sidebar บนเดสก์ท็อป (`ThemeSwitcher` เพิ่ม variant
+    `pill`/`menu`); `AppHeader` เดสก์ท็อปเหลือแค่ป้ายเครดิต/แจ้งเตือน, มือถือยังมี brand/theme/logout เดิม
+  - เพิ่มคีย์ i18n `appSidebarAria`, `sidebarCollapse`, `sidebarExpand`, `navSection*` ใน
+    `messages/th.json`; อัปเดต `docs/EXTENDING.md`, `docs/FORKING.md`
 - **หน้าสั่งพิมพ์สาธารณะ `/s/[slug]/print` — ฟอร์มแบบ 3 ขั้น (stepper)**
   - ขั้น 1 อัปโหลด/เลือกไฟล์, ขั้น 2 ตั้งค่าการพิมพ์ (จำนวนชุด/จำนวนหน้า/สี/กระดาษ/หน้าพิมพ์/หมายเหตุ)
     + ประเมินราคา, ขั้น 3 ตรวจสอบสรุป + ข้อมูลผู้รับ/วิธีชำระเงิน + ยืนยัน; ย้อนกลับได้โดยไฟล์และค่าไม่หาย

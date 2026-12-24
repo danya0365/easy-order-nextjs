@@ -16,6 +16,7 @@ export function SiteHeader({
   width = "max-w-5xl",
   sticky = false,
   themeLabels = true,
+  hideThemeOnDesktop = false,
   className,
 }: {
   left: React.ReactNode;
@@ -26,6 +27,8 @@ export function SiteHeader({
   sticky?: boolean;
   /** Show text labels in the desktop pill (off for narrow shells). */
   themeLabels?: boolean;
+  /** Hide the header skin switcher at lg+ (it moved into AppSidebar). */
+  hideThemeOnDesktop?: boolean;
   className?: string;
 }) {
   return (
@@ -41,7 +44,13 @@ export function SiteHeader({
         <div className="flex min-w-0 flex-1 items-center gap-2">{left}</div>
         <div className="flex shrink-0 items-center gap-1.5 text-sm sm:gap-2.5">
           {actions}
-          <ThemeSwitcher labels={themeLabels} />
+          {hideThemeOnDesktop ? (
+            <div className="contents lg:hidden">
+              <ThemeSwitcher labels={themeLabels} />
+            </div>
+          ) : (
+            <ThemeSwitcher labels={themeLabels} />
+          )}
           {trailing}
         </div>
       </div>

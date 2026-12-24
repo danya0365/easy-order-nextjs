@@ -36,6 +36,7 @@ export default async function StaffLayout({
         nav="staff"
         homeHref="/staff"
         role={role}
+        userEmail={user.email}
         options={{ staffPermissions: user.permissions }}
       />
       <div
@@ -44,7 +45,6 @@ export default async function StaffLayout({
       >
         <AppHeader
           role={role}
-          userEmail={user.email}
           notifications={{ href: "/staff/notifications", unread }}
         />
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-[calc(env(safe-area-inset-bottom)+5rem)] lg:pb-8">
