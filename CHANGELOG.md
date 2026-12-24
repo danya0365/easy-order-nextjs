@@ -6,6 +6,16 @@
 ## [Unreleased]
 
 ### Added
+- **POS: รับชำระบิลค้างแบบบางส่วนอิสระ (order detail)**
+  - `OrderPosActions` เพิ่มฟอร์ม "ระบุจำนวนเงินเอง" (จำนวนเงิน/ช่องทาง เงินสด·PromptPay·โอน/เลขอ้างอิง)
+    รับได้ไม่เกินยอดค้าง; บิลยัง `unpaid` และยอดค้างลดลง, toast แจ้งยอดคงเหลือ, รับต่อได้จนครบ,
+    หัวการ์ดแสดง "ชำระแล้ว · ยอดค้าง" เมื่อเคยรับบางส่วน — ปุ่มเต็มจำนวน/แบ่งจ่ายเดิมคงไว้
+    (ปุ่มแบ่งจ่ายยังต้องรวมเท่ายอดค้างเพื่อปิดบิลหลายช่องทาง)
+  - `TabAccountPanel` ช่องจำนวนเงินอิสระของบัญชีเงินเชื่อคงเดิม + จำกัด `max` และค่าเริ่มต้นเป็นเลขไม่มี comma
+  - คีย์ i18n ใหม่ใน `pos`: `collectPaidRemaining`, `collectCustomTitle`, `collectAmount`,
+    `collectMethod`, `collectReference`, `collectPartialHint`, `collectCustomAction`, `collectPartialDone`
+  - เทสต์: `pos-actions.integration.test.ts` — partial payment (overpay/zero rejected, idempotent replay,
+    remainder closes bill as mixed/paid) + audit
 - **POS: รองรับตัวเลือกเมนู (option groups/add-ons)**
   - เมนูที่มีกลุ่มตัวเลือกจะเปิด `ItemDetailSheet` ให้เลือกตอนกด "เพิ่ม" (เลือกตัวเลือกบังคับ/ไม่บังคับได้ตามกติกา),
     ตะกร้าแยกบรรทัดตามชุดตัวเลือก (`cartLineKey`) และแสดงข้อความตัวเลือก/ราคาเพิ่ม;

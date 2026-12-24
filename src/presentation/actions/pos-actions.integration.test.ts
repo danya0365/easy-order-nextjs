@@ -445,3 +445,122 @@ test("updateStaffPermissionsAction: owner grants/revokes permissions, audited, t
   });
   assert.ok(sold.ok, sold.error);
 });
+
+test("recordPosPaymentAction: free-form partial payment, overpay/zero rejected, remainder closes bill", async () => {
+  const { shop, ownerId } = await seedShop("pos-act-partial");
+  const item = await menuItem(shop.id, 15_000);
+  const order = await container.orderRepository.create({
+    shopId: shop.id,
+    paymentMethod: "cash",
+    channel: "counter",
+    items: [
+      {
+        menuItemId: item.id,
+        lineKind: "menu",
+        refId: null,
+        metadata: null,
+        nameSnapshot: item.name,
+        unitPriceSatang: 15_000,
+        quantity: 1,
+        bonusPointsSnapshot: 0,
+        options: [],
+      },
+    ],
+  });
+  assert.equal(order.totalSatang, 15_000);
+  await loginAs(ownerId);
+
+  // Partial cash ฿50: bill stays unpaid with ฿100 remaining.
+  const partial = await posActions.recordPosPaymentAction({
+    orderId: order.id,
+    method: "cash",
+    amountSatang: 5_000,
+    idempotencyKey: "partial-key-1",
+  });
+  assert.ok(partial.ok, partial.error);
+  assert.equal(partial.fullyPaid, false);
+  let stored = await container.orderRepository.findById(shop.id, order.id);
+  assert.equal(stored?.paymentStatus, "unpaid");
+  assert.equal(stored?.paymentMethod, "cash");
+  assert.equal(
+    await container.orderPaymentRepository.sumActivePaymentsByOrder(
+      shop.id,
+      order.id,
+    ),
+    5_000,
+  );
+
+  // Replaying the same idempotency key must not record a second payment.
+  const replay = await posActions.recordPosPaymentAction({
+    orderId: order.id,
+    method: "cash",
+    amountSatang: 5_000,
+    idempotencyKey: "partial-key-1",
+  });
+  assert.ok(replay.ok, replay.error);
+  assert.equal(replay.fullyPaid, false);
+  assert.equal(
+    await container.orderPaymentRepository.sumActivePaymentsByOrder(
+      shop.id,
+      order.id,
+    ),
+    5_000,
+  );
+
+  // Overpay and zero are rejected before touching payment rows.
+  const over = await posActions.recordPosPaymentAction({
+    orderId: order.id,
+    method: "cash",
+    amountSatang: 10_001,
+  });
+  assert.equal(over.error, "errors.overpay");
+  const zero = await posActions.recordPosPaymentAction({
+    orderId: order.id,
+    method: "cash",
+    amountSatang: 0,
+  });
+  assert.equal(zero.error, "errors.invalid_input");
+  assert.equal(
+    await container.orderPaymentRepository.sumActivePaymentsByOrder(
+      shop.id,
+      order.id,
+    ),
+    5_000,
+  );
+
+  // Pay the ฿100 remainder by PromptPay with a reference: mixed/paid.
+  const rest = await posActions.recordPosPaymentAction({
+    orderId: order.id,
+    method: "promptpay_qr",
+    amountSatang: 10_000,
+    reference: "slip-123",
+    idempotencyKey: "partial-key-2",
+  });
+  assert.ok(rest.ok, rest.error);
+  assert.equal(rest.fullyPaid, true);
+  stored = await container.orderRepository.findById(shop.id, order.id);
+  assert.equal(stored?.paymentStatus, "paid");
+  assert.equal(stored?.paymentMethod, "mixed");
+  const payments =
+    await container.orderPaymentRepository.listActivePaymentsByOrder(
+      shop.id,
+      order.id,
+    );
+  assert.equal(payments.length, 2);
+  assert.equal(
+    payments.reduce((s, p) => s + p.amountSatang, 0),
+    15_000,
+  );
+  assert.ok(
+    payments.some(
+      (p) => p.method === "promptpay_qr" && p.reference === "slip-123",
+    ),
+  );
+
+  const audit = (await auditItems(shop.id)).filter(
+    (a) => a.action === "pos_payment_recorded",
+  );
+  assert.equal(audit.length, 3);
+  assert.ok(audit.every((a) => a.actorUserId === ownerId));
+  assert.ok(audit.every((a) => a.targetId === order.id));
+});

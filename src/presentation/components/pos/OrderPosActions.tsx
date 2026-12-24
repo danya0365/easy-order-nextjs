@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { type FormEvent, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { RotateCcw, Wallet } from "lucide-react";
@@ -92,6 +92,8 @@ export function OrderPosActions({
 
   const remaining = Math.max(0, totalSatang - paidSatang);
   const refundable = Math.max(0, totalSatang - refundedSatang);
+  const customAmountDefault = remaining > 0 ? (remaining / 100).toFixed(2) : "";
+  const customAmountMax = (remaining / 100).toFixed(2);
   const canCollect =
     canCollectAllowed &&
     paymentStatus === "unpaid" &&
@@ -116,6 +118,55 @@ export function OrderPosActions({
       if (res.ok) {
         collectKeyRef.current = "";
         toast.success(t("collectDone"));
+        router.refresh();
+      } else {
+        toast.error(res.error || t("errors.invalid_input"));
+      }
+    });
+  }
+
+  function collectPartial(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const data = new FormData(form);
+    const amountSatang = bahtToSatang(Number(data.get("amountBaht")));
+    if (!Number.isFinite(amountSatang) || amountSatang <= 0) {
+      toast.error(t("errors.invalid_input"));
+      return;
+    }
+    if (amountSatang > remaining) {
+      toast.error(t("errors.overpay"));
+      return;
+    }
+    const methodRaw = String(data.get("method") ?? "cash");
+    const method: "cash" | "promptpay_qr" | "transfer" =
+      methodRaw === "promptpay_qr" && hasPromptpay
+        ? "promptpay_qr"
+        : methodRaw === "transfer"
+          ? "transfer"
+          : "cash";
+    const reference = String(data.get("reference") ?? "").trim();
+    start(async () => {
+      if (!collectKeyRef.current) collectKeyRef.current = makeKey();
+      const res = await recordPosPaymentAction({
+        orderId,
+        method,
+        amountSatang,
+        reference: reference || null,
+        idempotencyKey: collectKeyRef.current,
+      });
+      if (res.ok) {
+        collectKeyRef.current = "";
+        if (res.fullyPaid) {
+          toast.success(t("collectDone"));
+        } else {
+          form.reset();
+          toast.success(
+            t("collectPartialDone", {
+              amount: satangToBaht(Math.max(0, remaining - amountSatang)),
+            }),
+          );
+        }
         router.refresh();
       } else {
         toast.error(res.error || t("errors.invalid_input"));
@@ -189,9 +240,16 @@ export function OrderPosActions({
                 {t("collectTitle")}
               </span>
             }
-            subtitle={t("collectRemaining", {
-              amount: satangToBaht(remaining),
-            })}
+            subtitle={
+              paidSatang > 0
+                ? t("collectPaidRemaining", {
+                    paid: satangToBaht(paidSatang),
+                    amount: satangToBaht(remaining),
+                  })
+                : t("collectRemaining", {
+                    amount: satangToBaht(remaining),
+                  })
+            }
           />
           <div className="flex flex-wrap gap-2">
             <Button
@@ -235,6 +293,68 @@ export function OrderPosActions({
               </Button>
             </div>
           )}
+          <form
+            onSubmit={collectPartial}
+            className="mt-4 border-t border-border pt-4"
+          >
+            <p className="text-sm font-medium text-foreground">
+              {t("collectCustomTitle")}
+            </p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-3">
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="font-medium text-foreground">
+                  {t("collectAmount")}
+                </span>
+                <Input
+                  key={remaining}
+                  name="amountBaht"
+                  type="number"
+                  min="0.01"
+                  max={customAmountMax}
+                  step="0.01"
+                  inputMode="decimal"
+                  defaultValue={customAmountDefault}
+                  required
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="font-medium text-foreground">
+                  {t("collectMethod")}
+                </span>
+                <select
+                  name="method"
+                  defaultValue="cash"
+                  className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200"
+                >
+                  <option value="cash">{t("splitMethodCash")}</option>
+                  {hasPromptpay && (
+                    <option value="promptpay_qr">
+                      {t("splitMethodPromptpay")}
+                    </option>
+                  )}
+                  <option value="transfer">{t("splitMethodTransfer")}</option>
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="font-medium text-foreground">
+                  {t("collectReference")}
+                </span>
+                <Input name="reference" maxLength={80} />
+              </label>
+            </div>
+            <p className="mt-1 text-xs text-muted">
+              {t("collectPartialHint", { amount: satangToBaht(remaining) })}
+            </p>
+            <Button
+              type="submit"
+              className="mt-3"
+              variant="outline"
+              disabled={pending}
+              loading={pending}
+            >
+              {t("collectCustomAction")}
+            </Button>
+          </form>
         </Card>
       )}
 

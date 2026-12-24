@@ -381,7 +381,6 @@
         <table>
           <thead><tr><th>เรื่อง</th><th>พฤติกรรมปัจจุบัน</th><th>แนวทางปฏิบัติ</th></tr></thead>
           <tbody>
-            <tr><td>รับชำระบิลค้าง</td><td>ปุ่มในหน้าออเดอร์รับ <strong>เต็มจำนวน</strong> (เงินสด/พร้อมเพย์) หรือ <strong>แบ่งจ่ายที่ยอดรวมเท่ากับยอดค้าง</strong></td><td>รับบางส่วนแบบอิสระยังไม่มีใน UI นี้</td></tr>
             <tr><td>ลงบัญชี + แบ่งจ่าย</td><td>ใช้ร่วมกันไม่ได้ (<code>tab_mixed_unsupported</code>)</td><td>บิลลงบัญชีต้องจ่ายด้วย “ลงบัญชี” วิธีเดียวทั้งบิล</td></tr>
             <tr><td>ปิดกะกับบิลลงบัญชี</td><td>บิล <code>tab</code> ที่เปิดในกะยังเป็น <code>unpaid</code> จึงทำให้ปิดกะไม่ได้</td><td>เก็บเงินบิลลงบัญชีที่ <code>/shop/tabs/[customerId]</code> (หรือยกเลิกบิล) ให้ครบก่อนปิดกะ</td></tr>
             <tr><td>คืนเงิน</td><td>บันทึกเฉพาะการคืนเงิน/ยกเลิกบิล ไม่คืนสต็อก ไม่ย้อนงานพิมพ์/ค่าเช่า และไม่หักแต้มคืนอัตโนมัติ</td><td>จัดการคืนของ/แต้มแยกตามกระบวนการของร้าน</td></tr>
@@ -662,9 +661,10 @@
             <li><strong>“รับเงินสดเต็มจำนวน”</strong> — บันทึกเงินสดเท่ายอดค้าง ปิดบิลเป็น <code>paid</code> (ถ้าไม่มีรายการเมนูจะ <code>completed</code>)</li>
             <li><strong>“รับพร้อมเพย์เต็มจำนวน”</strong> — แสดงเมื่อร้านตั้ง PromptPay แล้ว (พนักงานตรวจการโอนเอง)</li>
             <li><strong>“แบ่งจ่ายหลายวิธี”</strong> — เปิดตัวแก้ไขรายการจ่าย (เงินสด/พร้อมเพย์/โอนเงิน + เลขอ้างอิง) ผลรวมต้องเท่ากับยอดค้าง → กดปุ่ม <strong>“ชำระเงิน / ออกบิล (฿…)”</strong></li>
+            <li><strong>“ระบุจำนวนเงินเอง”</strong> — กรอกจำนวนเงิน (บาท) ที่รับจริง (≤ ยอดค้าง) เลือกช่องทาง (เงินสด/พร้อมเพย์/โอนเงิน) + เลขอ้างอิง (ไม่บังคับ) → กด <strong>“บันทึกรับชำระตามจำนวน”</strong>; รับบางส่วนได้ บิลยังเป็น <code>unpaid</code> และยอดค้างลดลง (รับต่อได้จนครบ — ใช้ “แบ่งจ่ายหลายวิธี” เมื่อต้องปิดบิลด้วยหลายช่องทางพร้อมกัน)</li>
           </ul>
         </li>
-        <li>สำเร็จ → toast <strong>“บันทึกรับชำระแล้ว”</strong> และหน้า refresh; ระบบออกแต้มเมื่อปิดบิลครบ</li>
+        <li>สำเร็จ → toast <strong>“บันทึกรับชำระแล้ว”</strong> (เต็มจำนวน) หรือ <strong>“บันทึกรับชำระบางส่วนแล้ว — ยังค้าง ฿…”</strong> (บางส่วน) และหน้า refresh; ระบบออกแต้มเมื่อปิดบิลครบ</li>
       </ol>
       <div class="callout info">
         <strong>หมายเหตุ:</strong> payment ที่รับใหม่จะผูกกับ <strong>กะที่เปิดอยู่ ณ ตอนรับเงิน</strong> (ถ้ามี) และถ้าเป็นบิลที่จ่ายหลายวิธี วิธีจ่ายของบิลจะกลายเป็น <code>mixed</code>
@@ -876,7 +876,7 @@ total = 0:      ไม่มี payments; บิลถือว่าชำร�
       <h3>8.5 ข้อจำกัดที่ยืนยันจากโค้ด v0.24.0</h3>
       <ul>
         <li><strong>ตัวเลือกเมนู:</strong> เมนูที่มีกลุ่มตัวเลือกจะเปิดชีตให้เลือกตอนกด “เพิ่ม” (เลือกตัวเลือกบังคับ/ไม่บังคับได้ตามกติกา), ตะกร้าแยกบรรทัดตามชุดตัวเลือก และส่ง <code>optionChoiceIds</code> ไปให้ <code>CheckoutMixedBillUseCase</code> ตรวจสอบ/คิดราคาจาก DB — ชำระได้แล้ว</li>
-        <li><strong>รับชำระบางส่วนแบบอิสระ:</strong> action รองรับระบุยอดบางส่วน แต่ UI หน้าออเดอร์มีปุ่มเต็มจำนวน/แบ่งจ่ายที่ต้องรวมเท่ายอดค้างเท่านั้น</li>
+        <li><strong>รับชำระบางส่วนแบบอิสระ:</strong> หน้าออเดอร์มีช่อง “ระบุจำนวนเงินเอง” (≤ ยอดค้าง) — บิลยัง <code>unpaid</code> จนกว่ายอดรวมจะครบ; ปุ่ม “แบ่งจ่ายหลายวิธี” ยังใช้สำหรับปิดบิลด้วยหลายช่องทางและต้องรวมเท่ายอดค้าง</li>
         <li><strong>คืนเงินไม่คืนสต็อก/ไม่ย้อนงานพิมพ์หรือค่าเช่า/ไม่หักแต้ม</strong></li>
         <li><strong>ไม่มีการตรวจสลิป/ตัดเงินอัตโนมัติ</strong> — PromptPay QR เป็นการบันทึกหลังพนักงานตรวจสอบเอง</li>
         <li><strong>พิมพ์ใบเสร็จผ่านเบราว์เซอร์เท่านั้น</strong> — ยังไม่มี ESC/POS หรือหน้าจอลูกค้า (customer display)</li>
@@ -942,7 +942,7 @@ total = 0:      ไม่มี payments; บิลถือว่าชำร�
             <li>ถ้าแบ่งจ่าย ตรวจให้ขึ้น <strong>“ยอดครบแล้ว”</strong> และกรอกเลขอ้างอิงการโอนทุกครั้ง</li>
           </ul>
         </li>
-        <li><strong>รับชำระบิลค้าง (<code>pos_sell</code>):</strong> เปิด <code>/staff/orders/[id]</code> → ตรวจยอดค้าง → รับเงินสด/พร้อมเพย์เต็มจำนวน หรือแบ่งจ่ายให้ครบ → แจ้งลูกค้าว่าปิดบิลแล้ว</li>
+        <li><strong>รับชำระบิลค้าง (<code>pos_sell</code>):</strong> เปิด <code>/staff/orders/[id]</code> → ตรวจยอดค้าง → รับเงินสด/พร้อมเพย์เต็มจำนวน, ระบุยอดบางส่วนเอง หรือแบ่งจ่ายให้ครบ → แจ้งลูกค้าว่าปิดบิลแล้ว (ถ้ารับบางส่วน บิลยังค้างและรับต่อได้)</li>
         <li><strong>คืนเงิน (<code>pos_refund</code>):</strong> ตรวจบิลว่า <code>paid</code> → เปิดการ์ด <strong>“คืนเงิน / ยกเลิกบิล”</strong> → กรอกจำนวนที่คืน (ไม่เกินยอดที่คืนได้) → เลือกวิธีคืน → <strong>กรอกเหตุผลอย่างน้อย 2 ตัวอักษร</strong> → กด <strong>“ยืนยันคืนเงิน”</strong> → แจ้งเจ้าของ/หัวกะทุกครั้ง; ถ้าไม่มีสิทธิ์ <code>pos_refund</code> ห้ามทำเอง ให้เรียกเจ้าของร้าน</li>
         <li><strong>ปิดกะ (<code>pos_shift</code>):</strong> ก่อนปิด ตรวจว่าไม่มีบิลค้างชำระในกะและไม่มีเซสชันเช่าค้าง → นับเงินสดในลิ้นชักจริง → กรอก <strong>เงินสดที่นับได้</strong> + หมายเหตุถ้ามี → กด <strong>“ปิดกะ”</strong> → ตรวจผลต่าง; ถ้าไม่พอดี ให้แจ้งเจ้าของทันทีและบันทึกหมายเหตุ (ห้ามแก้ยอด)</li>
         <li><strong>ข้อห้าม:</strong> ห้ามแก้ไขฐานข้อมูล/ยอดเงินเอง, ห้ามใช้บัญชีคนอื่นขาย, ห้ามให้รหัสผ่าน/สิทธิ์กับผู้อื่น, ห้ามปิดกะทิ้งไว้โดยมีบิลค้าง, ห้ามยืนยัน PromptPay โดยไม่ตรวจการโอนจริง</li>
@@ -1012,7 +1012,7 @@ total = 0:      ไม่มี payments; บิลถือว่าชำร�
         <li><strong>Tests:</strong>
           <ul>
             <li><code>src/application/use-cases/pos/pos.integration.test.ts</code> — mixed bill (product+menu+print+rental), menu options (required enforcement, DB delta pricing, option snapshot, unknown choice rejected), split payment (cash 100 + QR 50, overpay rejected), refund partial→full cancels order, shift variance (500+1200−200=1500 counted 1450 → −50), close shift blocked by unpaid bills/active rentals, daily report splits by sale_type/line_kind/method/refunds/cash</li>
-            <li><code>src/presentation/actions/pos-actions.integration.test.ts</code> — staff <code>pos_sell</code> checkout + audit, unauthorized staff rejected, cross-shop item rejected, <code>optionChoiceIds</code> forwarded/validated, refund requires <code>pos_refund</code>, shift actions require <code>pos_shift</code>, owner implicit allowed, shift rate limit alert, admin impersonation audit, update staff permissions audited/tenant-scoped</li>
+            <li><code>src/presentation/actions/pos-actions.integration.test.ts</code> — staff <code>pos_sell</code> checkout + audit, unauthorized staff rejected, cross-shop item rejected, <code>optionChoiceIds</code> forwarded/validated, record partial payment (free-form amount, overpay/zero rejected, idempotent replay, remainder closes mixed bill) + audit, refund requires <code>pos_refund</code>, shift actions require <code>pos_shift</code>, owner implicit allowed, shift rate limit alert, admin impersonation audit, update staff permissions audited/tenant-scoped</li>
             <li><code>src/domain/services/retail.test.ts</code>, <code>print-gates.test.ts</code>, <code>rental-gates.test.ts</code>, <code>print-pricing.test.ts</code>, <code>rental-billing.test.ts</code> + integration tests ของ retail/print/rental</li>
           </ul>
         </li>
@@ -1020,7 +1020,7 @@ total = 0:      ไม่มี payments; บิลถือว่าชำร�
           <ul>
             <li><code>RefundOrderUseCase</code> ไม่คืนสต็อก/ไม่คืนสถานะงานพิมพ์/ค่าเช่า/ไม่หักแต้ม</li>
             <li><code>DrizzleOrderRepository.countUnpaidByShift</code> นับบิล <code>tab</code> ที่ยัง <code>unpaid</code> ด้วย → บิล <code>tab</code> ที่เปิดในกะต้อง settle/ยกเลิกก่อนปิดกะ</li>
-            <li><code>OrderPosActions</code> ให้รับชำระแบบเต็มจำนวนหรือ split ที่รวมเท่ายอดค้างเท่านั้น (ไม่มีช่องกรอกบางส่วนอิสระ)</li>
+            <li><code>OrderPosActions</code> ช่อง “ระบุจำนวนเงินเอง” รับบางส่วนได้; ปุ่ม “แบ่งจ่ายหลายวิธี” ต้องรวมเท่ายอดค้าง (ปิดบิลหลายช่องทาง)</li>
           </ul>
         </li>
         <li><strong>Module gates:</strong> <code>isRetailEffective</code>, <code>isPrintEffective</code>, <code>isRentalEffective</code> = <code>*AllowedByAdmin &amp;&amp; *Enabled</code>; toggle ฝั่งแอดมิน <code>/admin/shops/[shopId]</code>, toggle ร้าน <code>/shop/settings</code></li>

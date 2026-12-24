@@ -251,9 +251,10 @@ export function TabAccountPanel({
                     name="amountBaht"
                     type="number"
                     min="0.01"
+                    max={(outstandingSatang / 100).toFixed(2)}
                     step="0.01"
                     inputMode="decimal"
-                    defaultValue={outstandingBaht}
+                    defaultValue={(outstandingSatang / 100).toFixed(2)}
                     required
                   />
                 </FormField>
