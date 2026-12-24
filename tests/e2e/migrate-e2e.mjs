@@ -12,3 +12,14 @@ execSync("npx drizzle-kit migrate", { stdio: "inherit" });
 // Seed the production profile (platform admin + demo shop owner + example shop)
 // so authenticated E2E journeys can log in against deterministic data.
 execSync("npx tsx scripts/seed.ts production", { stdio: "inherit" });
+// Seed deterministic credit-tab / staff fixtures for the QR collection E2E spec.
+execSync(
+  "node --import ./scripts/register-test-hooks.mjs --import tsx tests/e2e/seed-qr-fixture.ts",
+  {
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      TSX_TSCONFIG_PATH: "tsconfig.test.json",
+    },
+  },
+);

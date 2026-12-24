@@ -97,5 +97,14 @@ tuning `NN` to current coverage so CI doesn't go red. Target: ~70% lines on `src
 - Server actions / API routes currently lack tests — add them as you touch them.
 
 ## E2E
-- [`tests/e2e/`](../tests/e2e) Playwright specs run against a built app on port 3100 (smoke: homepage,
-  login, redirect guards). Add flows here for critical journeys (auth, billing) as they stabilize.
+- [`tests/e2e/`](../tests/e2e) Playwright specs run against the app on port 3100 with a fresh
+  migrated + seeded `.e2e.db`:
+  - `smoke.spec.ts` — public pages + login redirect guards.
+  - `retail.spec.ts` — enable retail → create product → sell at counter → stock/ledger checks.
+  - `qr-collect.spec.ts` — `/staff/collect` credit QR settle: manual code lookup, open bill,
+    partial + full payment, not-found / zero-balance states, and `credit_collect` permission
+    redirect/nav gating. Its deterministic shop/staff/customer/credit fixtures are seeded by
+    [`seed-qr-fixture.ts`](../tests/e2e/seed-qr-fixture.ts) (called from `migrate-e2e.mjs`) using
+    shared constants in [`qr-fixture-data.ts`](../tests/e2e/qr-fixture-data.ts).
+  - Camera scanning (`qr-scanner`) still needs a manual device check — headless E2E covers the
+    manual-code path plus the same server-side lookup and settlement actions.

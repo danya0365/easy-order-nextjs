@@ -5,6 +5,13 @@
 
 ## [Unreleased]
 
+### Added
+- **E2E QA: QR settle ที่เคาน์เตอร์ (`tests/e2e/qr-collect.spec.ts`)**
+  - fixture seed `tests/e2e/seed-qr-fixture.ts` (รันต่อจาก production seed ใน `migrate-e2e.mjs`):
+    สร้างร้าน + พนักงาน `credit_collect` / ไม่มีสิทธิ์ + ลูกค้ามียอดค้าง/ยอดศูนย์ ผ่าน use case จริง
+  - Playwright ครอบคลุม: ค้นหารหัส QR ด้วยมือ → เห็นบิลค้าง → รับชำระบางส่วนแล้วเต็มจำนวน (FIFO) → สถานะไม่มียอดค้าง,
+    รหัสไม่พบ, และพนักงานไม่มี `credit_collect` ไม่เห็นเมนู + ถูก redirect ออกจาก `/staff/collect`
+
 ## [0.26.0] - 2026-12-24
 
 ### Added

@@ -248,6 +248,7 @@ namespace ใหม่ **`tabs`** ใน `messages/th.json` + เติม `src/
 - [x] `/staff/collect` (`requireStaffPagePermission("credit_collect")`): สแกนกล้อง (`qr-scanner` lazy) หรือกรอกรหัส → แสดง `StaffCreditCollectCard` (settle เดิมผ่าน `settleTabPaymentAction`, FIFO; ไม่มี write ตอนสแกน)
 - [x] nav staff `/staff/collect` (gate `credit_collect`) + i18n `layout.navCollect`, `publicPages.memberQr*`, `tabs.staffCollect*`
 - [x] tests: `LookupCreditByQrUseCase.test.ts` (bare/claim/legacy, no-account, cross-shop, malformed/erased) + `app-nav.test.ts`
+- [x] E2E (Playwright): `tests/e2e/qr-collect.spec.ts` + fixture seed — manual code → open bill → partial/full settle, not-found / zero-balance states, `credit_collect` permission redirect/nav; camera scan remains a manual device check
 
 ### P3 — ทางเลือก
 - [ ] SMS/LINE หาลูกค้าโดยตรง (ต้องมี provider + consent)
