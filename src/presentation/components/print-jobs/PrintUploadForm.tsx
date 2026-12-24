@@ -1,10 +1,17 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { FileUp, Plus, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  FileUp,
+  Plus,
+  Trash2,
+} from "lucide-react";
 
 import {
   createPrintJobAction,
@@ -16,7 +23,7 @@ import { Button } from "@/src/presentation/components/ui/Button";
 import { Input } from "@/src/presentation/components/ui/Input";
 import { Textarea } from "@/src/presentation/components/ui/Textarea";
 import { FormField } from "@/src/presentation/components/ui/FormField";
-import { Card, CardHeader } from "@/src/presentation/components/ui/Card";
+import { Card } from "@/src/presentation/components/ui/Card";
 import { useToast } from "@/src/presentation/components/ui/Toast";
 import { cn } from "@/src/presentation/components/ui/cn";
 import { satangToBaht } from "@/src/presentation/lib/money";
@@ -30,6 +37,9 @@ type ColorMode = "color" | "bw";
 type PaperSize = "A4" | "A3" | "A5" | "letter";
 type Sided = "single" | "double";
 type PaymentMethod = "cash" | "promptpay_qr" | "tab";
+type PrintStep = 1 | 2 | 3;
+
+const TOTAL_STEPS = 3;
 
 interface UploadedFile {
   storageKey: string;
@@ -68,6 +78,7 @@ export function PrintUploadForm({
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [step, setStep] = useState<PrintStep>(1);
   const [files, setFiles] = useState<File[]>([]);
   const [uploaded, setUploaded] = useState<UploadedFile[] | null>(null);
   const [customerName, setCustomerName] = useState(defaultName);
@@ -95,6 +106,19 @@ export function PrintUploadForm({
     pageCountOverride: pageCountOverride.trim(),
   });
   const quoteFresh = quote !== null && quoteSpecKey === specKey;
+  const quoteUsable =
+    quoteFresh && quote !== null && quote.pageCount > 0 && !pending;
+
+  const steps = [
+    { id: "upload", label: t("stepUpload") },
+    { id: "options", label: t("stepOptions") },
+    { id: "confirm", label: t("stepConfirm") },
+  ];
+
+  function goToStep(next: PrintStep) {
+    setError(null);
+    setStep(next);
+  }
 
   function invalidateQuote() {
     setQuote(null);
@@ -207,7 +231,8 @@ export function PrintUploadForm({
       setQuote(res.result);
       setQuoteSpecKey(specKey);
     } catch (err) {
-      const message = err instanceof Error ? err.message : t("errors.invalid_input");
+      const message =
+        err instanceof Error ? err.message : t("errors.invalid_input");
       setError(message);
       toast.error(message);
     } finally {
@@ -257,10 +282,14 @@ export function PrintUploadForm({
       setFiles([]);
       setUploaded(null);
       invalidateQuote();
+      setPageCountOverride("");
+      setNote("");
+      setStep(1);
       toast.success(t("successTitle"));
       router.refresh();
     } catch (err) {
-      const message = err instanceof Error ? err.message : t("errors.invalid_input");
+      const message =
+        err instanceof Error ? err.message : t("errors.invalid_input");
       setError(message);
       toast.error(message);
     } finally {
@@ -269,10 +298,21 @@ export function PrintUploadForm({
     }
   }
 
+  function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (step !== 3 || pending) return;
+    void onConfirmCreate();
+  }
+
   if (created) {
     return (
       <Card>
-        <CardHeader title={t("successTitle")} />
+        <div className="mb-4 flex items-start gap-2">
+          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-brand-600" />
+          <h2 className="text-lg font-semibold text-foreground">
+            {t("successTitle")}
+          </h2>
+        </div>
         <p className="text-sm text-foreground">
           {created.paymentStatus === "paid"
             ? t("successDesc", { code: created.code })
@@ -282,7 +322,8 @@ export function PrintUploadForm({
               })}
         </p>
         <p className="mt-2 text-sm font-semibold text-foreground">
-          {t("priceLabel")}: {satangToBaht(created.priceSatang)} {t("priceUnitBaht")}
+          {t("priceLabel")}: {satangToBaht(created.priceSatang)}{" "}
+          {t("priceUnitBaht")}
           {" · "}
           {created.paymentStatus === "paid"
             ? t("paymentStatusPaid")
@@ -322,7 +363,11 @@ export function PrintUploadForm({
     );
   }
 
-  const paymentOptions: { value: PaymentMethod; label: string; hint: string }[] = [
+  const paymentOptions: {
+    value: PaymentMethod;
+    label: string;
+    hint: string;
+  }[] = [
     { value: "cash", label: t("paymentCash"), hint: t("paymentCashHint") },
     {
       value: "promptpay_qr",
@@ -333,376 +378,513 @@ export function PrintUploadForm({
   ];
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card>
-        <CardHeader title={t("uploadTitle")} subtitle={t("uploadHint")} />
-        <input
-          ref={fileInputRef}
-          id="print-files"
-          type="file"
-          multiple
-          accept={ACCEPT}
-          className="sr-only"
-          onChange={(e) => addFiles(e.target.files)}
-          disabled={pending}
-        />
-        <label
-          htmlFor="print-files"
-          className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted-surface/40 px-4 py-6 text-center text-sm text-muted transition hover:border-brand-400 hover:text-foreground"
-        >
-          <FileUp className="size-7 text-brand-500" />
-          <span className="font-medium text-foreground">{t("chooseFiles")}</span>
-          <span className="text-xs">{t("uploadHint")}</span>
-        </label>
-
-        {files.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">{t("emptyFiles")}</p>
-        ) : (
-          <>
-            <p className="mt-3 text-sm font-medium text-foreground">
-              {t("filesSelected", { count: files.length })}
-            </p>
-            <ul className="mt-2 flex flex-col divide-y divide-border">
-              {files.map((f, i) => (
-                <li
-                  key={`${f.name}-${i}`}
-                  className="flex items-center justify-between gap-2 py-2 text-sm"
-                >
-                  <span className="min-w-0 flex-1 truncate text-foreground">
-                    {f.name}
-                  </span>
-                  <span className="shrink-0 text-xs text-muted">
-                    {formatSize(f.size)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => removeFile(i)}
-                    disabled={pending}
-                    aria-label={`${t("removeFile")} ${f.name}`}
-                    className="shrink-0 rounded-full p-1.5 text-muted transition hover:bg-muted-surface hover:text-error"
-                  >
-                    <Trash2 className="size-4" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </Card>
-
-      <Card>
-        <CardHeader title={t("specsTitle")} />
-        <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField label={t("nameLabel")} htmlFor="print-customer-name">
-              <Input
-                id="print-customer-name"
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                maxLength={80}
-                required
-                disabled={pending}
-              />
-            </FormField>
-            <FormField label={t("phoneLabel")} htmlFor="print-customer-phone">
-              <Input
-                id="print-customer-phone"
-                value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
-                maxLength={30}
-                inputMode="tel"
-                disabled={pending}
-              />
-            </FormField>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField
-              label={t("copiesLabel")}
-              htmlFor="print-copies"
-              hint={t("copiesHint")}
-            >
-              <Input
-                id="print-copies"
-                type="number"
-                min={1}
-                max={999}
-                value={copies}
-                onChange={(e) => {
-                  setCopies(
-                    Math.max(1, Math.min(999, Number(e.target.value) || 1)),
-                  );
-                  invalidateQuote();
-                }}
-                disabled={pending}
-                className="w-28"
-              />
-            </FormField>
-            <FormField
-              label={t("pageCountLabel")}
-              htmlFor="print-page-count"
-              hint={t("pageCountHint")}
-            >
-              <Input
-                id="print-page-count"
-                type="number"
-                min={1}
-                max={10000}
-                value={pageCountOverride}
-                onChange={(e) => {
-                  setPageCountOverride(e.target.value);
-                  invalidateQuote();
-                }}
-                placeholder={
-                  quote?.detectedPageCount
-                    ? String(quote.detectedPageCount)
-                    : t("pageCountManual")
-                }
-                disabled={pending}
-                className="w-28"
-              />
-            </FormField>
-          </div>
-
-          <div>
-            <p className="mb-1.5 text-sm font-medium text-foreground">
-              {t("colorLabel")}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  ["bw", t("bw")],
-                  ["color", t("color")],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={colorMode === value}
-                  onClick={() => {
-                    setColorMode(value);
-                    invalidateQuote();
-                  }}
-                  disabled={pending}
+    <Card className="flex flex-col gap-4">
+      <nav aria-label={t("stepNavAria")} className="flex flex-col gap-2">
+        <p className="text-xs font-medium text-foreground sm:hidden">
+          {t("stepOf", { current: step, total: TOTAL_STEPS })} ·{" "}
+          {steps[step - 1].label}
+        </p>
+        <ol className="flex items-stretch gap-1.5">
+          {steps.map((item, index) => {
+            const stepNo = (index + 1) as PrintStep;
+            const active = step === stepNo;
+            const done = step > stepNo;
+            return (
+              <li
+                key={item.id}
+                aria-current={active ? "step" : undefined}
+                className="flex min-w-0 flex-1 flex-col gap-1"
+              >
+                <span
                   className={cn(
-                    chipBase,
-                    colorMode === value
-                      ? "border-brand-500 bg-brand-500 text-on-brand"
-                      : "border-border bg-card text-foreground hover:border-brand-300",
+                    "h-1 rounded-full",
+                    done
+                      ? "bg-brand-300"
+                      : active
+                        ? "bg-brand-500"
+                        : "bg-muted-surface",
+                  )}
+                />
+                <span
+                  className={cn(
+                    "hidden truncate text-xs font-medium sm:block",
+                    active ? "text-foreground" : "text-muted",
                   )}
                 >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
+                  {index + 1}. {item.label}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
 
-          <div>
-            <p className="mb-1.5 text-sm font-medium text-foreground">
-              {t("paperLabel")}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {(["A4", "A3", "A5", "letter"] as const).map((size) => (
-                <button
-                  key={size}
-                  type="button"
-                  aria-pressed={paperSize === size}
-                  onClick={() => {
-                    setPaperSize(size);
-                    invalidateQuote();
-                  }}
-                  disabled={pending}
-                  className={cn(
-                    chipBase,
-                    paperSize === size
-                      ? "border-brand-500 bg-brand-500 text-on-brand"
-                      : "border-border bg-card text-foreground hover:border-brand-300",
-                  )}
-                >
-                  {size}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <p className="mb-1.5 text-sm font-medium text-foreground">
-              {t("sidedLabel")}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  ["single", t("single")],
-                  ["double", t("double")],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={sided === value}
-                  onClick={() => {
-                    setSided(value);
-                    invalidateQuote();
-                  }}
-                  disabled={pending}
-                  className={cn(
-                    chipBase,
-                    sided === value
-                      ? "border-brand-500 bg-brand-500 text-on-brand"
-                      : "border-border bg-card text-foreground hover:border-brand-300",
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <FormField label={t("noteLabel")} htmlFor="print-note">
-            <Textarea
-              id="print-note"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              maxLength={300}
-              rows={2}
-              placeholder={t("notePlaceholder")}
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        {step === 1 && (
+          <div className="flex flex-col gap-3">
+            <input
+              ref={fileInputRef}
+              id="print-files"
+              type="file"
+              multiple
+              accept={ACCEPT}
+              className="sr-only"
+              onChange={(e) => addFiles(e.target.files)}
               disabled={pending}
             />
-          </FormField>
-        </div>
-      </Card>
-
-      <Card>
-        <CardHeader title={t("quoteTitle")} />
-        {!quote ? (
-          <p className="text-sm text-muted">{t("quoteCalculating")}</p>
-        ) : (
-          <div className="flex flex-col gap-2 text-sm">
-            {quote.manualRequired && (
-              <p className="rounded-xl bg-warning-surface px-3 py-2 text-warning">
-                {t("pageCountUnknown")}
-              </p>
-            )}
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-muted">{t("pagesLabel")}</span>
+            <label
+              htmlFor="print-files"
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted-surface/40 px-4 py-6 text-center text-sm text-muted transition hover:border-brand-400 hover:text-foreground"
+            >
+              <FileUp className="size-7 text-brand-500" />
               <span className="font-medium text-foreground">
-                {quote.pageCount > 0
-                  ? quote.pageCount
-                  : t("pageCountManual")}
+                {t("chooseFiles")}
               </span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-muted">{t("quoteUnit", {
-                units: quote.quote.billableUnits,
-                rate: satangToBaht(quote.quote.ratePerPageSatang),
-              })}</span>
-              <span className="text-foreground">
-                {satangToBaht(quote.quote.baseSatang)}
-              </span>
-            </div>
-            {quote.quote.paperSurchargeSatang > 0 && (
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-muted">{t("quotePaper")}</span>
-                <span className="text-foreground">
-                  {satangToBaht(quote.quote.paperSurchargeSatang)}
-                </span>
-              </div>
-            )}
-            {quote.quote.doubleSidedDiscountSatang > 0 && (
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-muted">{t("quoteDiscount")}</span>
-                <span className="text-foreground">
-                  -{satangToBaht(quote.quote.doubleSidedDiscountSatang)}
-                </span>
-              </div>
-            )}
-            {quote.quote.minimumApplied && (
-              <p className="text-xs text-muted">{t("quoteMinimumApplied")}</p>
-            )}
-            <div className="mt-1 flex items-center justify-between gap-2 border-t border-border pt-2 text-base font-bold text-foreground">
-              <span>{t("quoteTotal")}</span>
-              <span>
-                {satangToBaht(quote.quote.totalSatang)} {t("priceUnitBaht")}
-              </span>
-            </div>
-            {!quoteFresh && (
-              <p className="text-xs text-muted">{t("quoteStale")}</p>
+              <span className="text-xs">{t("uploadHint")}</span>
+            </label>
+
+            {files.length === 0 ? (
+              <p className="text-sm text-muted">{t("emptyFiles")}</p>
+            ) : (
+              <>
+                <p className="text-sm font-medium text-foreground">
+                  {t("filesSelected", { count: files.length })}
+                </p>
+                <ul className="flex max-h-64 flex-col divide-y divide-border overflow-y-auto">
+                  {files.map((f, i) => (
+                    <li
+                      key={`${f.name}-${i}`}
+                      className="flex items-center justify-between gap-2 py-2 text-sm"
+                    >
+                      <span className="min-w-0 flex-1 truncate text-foreground">
+                        {f.name}
+                      </span>
+                      <span className="shrink-0 text-xs text-muted">
+                        {formatSize(f.size)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeFile(i)}
+                        disabled={pending}
+                        aria-label={`${t("removeFile")} ${f.name}`}
+                        className="shrink-0 rounded-full p-1.5 text-muted transition hover:bg-muted-surface hover:text-error"
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
           </div>
         )}
-        <Button
-          type="button"
-          variant="outline"
-          className="mt-3"
-          loading={pending}
-          disabled={files.length === 0 || pending}
-          onClick={onPreviewQuote}
-        >
-          {t("quotePreview")}
-        </Button>
-      </Card>
 
-      {quoteFresh && quote && quote.pageCount > 0 && (
-        <Card>
-          <CardHeader title={t("paymentLabel")} />
-          <div className="flex flex-col gap-2">
-            {paymentOptions.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                aria-pressed={paymentMethod === opt.value}
-                onClick={() => setPaymentMethod(opt.value)}
-                disabled={pending}
-                className={cn(
-                  "rounded-xl border px-3.5 py-2.5 text-left transition",
-                  paymentMethod === opt.value
-                    ? "border-brand-500 bg-brand-50"
-                    : "border-border bg-card hover:border-brand-300",
-                )}
+        {step === 2 && (
+          <div className="flex flex-col gap-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <FormField
+                label={t("copiesLabel")}
+                htmlFor="print-copies"
+                hint={t("copiesHint")}
               >
-                <span className="block text-sm font-medium text-foreground">
-                  {opt.label}
-                </span>
-                <span className="mt-0.5 block text-xs text-muted">
-                  {opt.hint}
-                </span>
-              </button>
-            ))}
+                <Input
+                  id="print-copies"
+                  type="number"
+                  min={1}
+                  max={999}
+                  value={copies}
+                  onChange={(e) => {
+                    setCopies(
+                      Math.max(1, Math.min(999, Number(e.target.value) || 1)),
+                    );
+                    invalidateQuote();
+                  }}
+                  disabled={pending}
+                  className="w-28"
+                />
+              </FormField>
+              <FormField
+                label={t("pageCountLabel")}
+                htmlFor="print-page-count"
+                hint={t("pageCountHint")}
+              >
+                <Input
+                  id="print-page-count"
+                  type="number"
+                  min={1}
+                  max={10000}
+                  value={pageCountOverride}
+                  onChange={(e) => {
+                    setPageCountOverride(e.target.value);
+                    invalidateQuote();
+                  }}
+                  placeholder={
+                    quote?.detectedPageCount
+                      ? String(quote.detectedPageCount)
+                      : t("pageCountManual")
+                  }
+                  disabled={pending}
+                  className="w-28"
+                />
+              </FormField>
+            </div>
+
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-foreground">
+                {t("colorLabel")}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ["bw", t("bw")],
+                    ["color", t("color")],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={colorMode === value}
+                    onClick={() => {
+                      setColorMode(value);
+                      invalidateQuote();
+                    }}
+                    disabled={pending}
+                    className={cn(
+                      chipBase,
+                      colorMode === value
+                        ? "border-brand-500 bg-brand-500 text-on-brand"
+                        : "border-border bg-card text-foreground hover:border-brand-300",
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-foreground">
+                {t("paperLabel")}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {(["A4", "A3", "A5", "letter"] as const).map((size) => (
+                  <button
+                    key={size}
+                    type="button"
+                    aria-pressed={paperSize === size}
+                    onClick={() => {
+                      setPaperSize(size);
+                      invalidateQuote();
+                    }}
+                    disabled={pending}
+                    className={cn(
+                      chipBase,
+                      paperSize === size
+                        ? "border-brand-500 bg-brand-500 text-on-brand"
+                        : "border-border bg-card text-foreground hover:border-brand-300",
+                    )}
+                  >
+                    {size}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-foreground">
+                {t("sidedLabel")}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ["single", t("single")],
+                    ["double", t("double")],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={sided === value}
+                    onClick={() => {
+                      setSided(value);
+                      invalidateQuote();
+                    }}
+                    disabled={pending}
+                    className={cn(
+                      chipBase,
+                      sided === value
+                        ? "border-brand-500 bg-brand-500 text-on-brand"
+                        : "border-border bg-card text-foreground hover:border-brand-300",
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <FormField label={t("noteLabel")} htmlFor="print-note">
+              <Textarea
+                id="print-note"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                maxLength={300}
+                rows={2}
+                placeholder={t("notePlaceholder")}
+                disabled={pending}
+              />
+            </FormField>
+
+            <div className="rounded-xl border border-border bg-muted-surface/30 p-3">
+              <p className="text-sm font-medium text-foreground">
+                {t("quoteTitle")}
+              </p>
+              {!quote ? (
+                <p className="mt-1 text-sm text-muted">
+                  {t("quoteEmptyHint")}
+                </p>
+              ) : (
+                <div
+                  className={cn(
+                    "mt-2 flex flex-col gap-2 text-sm transition",
+                    !quoteFresh && "opacity-60",
+                  )}
+                >
+                  {quote.manualRequired && (
+                    <p className="rounded-lg bg-warning-surface px-3 py-2 text-warning">
+                      {t("pageCountUnknown")}
+                    </p>
+                  )}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-muted">{t("pagesLabel")}</span>
+                    <span className="font-medium text-foreground">
+                      {quote.pageCount > 0
+                        ? quote.pageCount
+                        : t("pageCountManual")}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-muted">
+                      {t("quoteUnit", {
+                        units: quote.quote.billableUnits,
+                        rate: satangToBaht(quote.quote.ratePerPageSatang),
+                      })}
+                    </span>
+                    <span className="text-foreground">
+                      {satangToBaht(quote.quote.baseSatang)}
+                    </span>
+                  </div>
+                  {quote.quote.paperSurchargeSatang > 0 && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-muted">{t("quotePaper")}</span>
+                      <span className="text-foreground">
+                        {satangToBaht(quote.quote.paperSurchargeSatang)}
+                      </span>
+                    </div>
+                  )}
+                  {quote.quote.doubleSidedDiscountSatang > 0 && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-muted">{t("quoteDiscount")}</span>
+                      <span className="text-foreground">
+                        -{satangToBaht(quote.quote.doubleSidedDiscountSatang)}
+                      </span>
+                    </div>
+                  )}
+                  {quote.quote.minimumApplied && (
+                    <p className="text-xs text-muted">
+                      {t("quoteMinimumApplied")}
+                    </p>
+                  )}
+                  <div className="mt-1 flex items-center justify-between gap-2 border-t border-border pt-2 text-base font-bold text-foreground">
+                    <span>{t("quoteTotal")}</span>
+                    <span>
+                      {satangToBaht(quote.quote.totalSatang)}{" "}
+                      {t("priceUnitBaht")}
+                    </span>
+                  </div>
+                  {!quoteFresh && (
+                    <p className="text-xs text-warning">
+                      {t("quoteStale")}
+                    </p>
+                  )}
+                </div>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-3"
+                loading={pending}
+                disabled={files.length === 0 || pending}
+                onClick={onPreviewQuote}
+              >
+                {progress ?? t("quotePreview")}
+              </Button>
+            </div>
           </div>
-        </Card>
-      )}
+        )}
 
-      {error && (
-        <p
-          role="alert"
-          className="rounded-xl bg-error-surface px-4 py-3 text-sm text-error"
-        >
-          {error}
-        </p>
-      )}
+        {step === 3 && (
+          <div className="flex flex-col gap-4">
+            <div className="rounded-xl border border-brand-200 bg-brand-50 p-3 text-sm">
+              <p className="font-medium text-foreground">
+                {t("reviewTitle")}
+              </p>
+              <p className="mt-1 text-foreground">
+                {t("reviewFiles", { count: files.length })}
+              </p>
+              <p className="mt-0.5 text-xs text-muted">
+                {t("jobSpecs", {
+                  copies,
+                  color: colorMode === "bw" ? t("bw") : t("color"),
+                  paper: paperSize,
+                  sided: sided === "single" ? t("single") : t("double"),
+                })}
+              </p>
+              {note.trim() && (
+                <p className="mt-1 text-xs text-muted">
+                  {t("noteLabel")}: {note.trim()}
+                </p>
+              )}
+              {quote && (
+                <p className="mt-2 flex items-center justify-between gap-2 border-t border-brand-200 pt-2 text-base font-bold text-foreground">
+                  <span>{t("quoteTotal")}</span>
+                  <span>
+                    {satangToBaht(quote.quote.totalSatang)}{" "}
+                    {t("priceUnitBaht")}
+                  </span>
+                </p>
+              )}
+            </div>
 
-      {quoteFresh && quote && quote.pageCount > 0 ? (
-        <Button
-          type="button"
-          size="lg"
-          fullWidth
-          loading={pending}
-          onClick={onConfirmCreate}
-        >
-          {progress ?? t("confirmCreate")}
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          size="lg"
-          fullWidth
-          loading={pending}
-          disabled={files.length === 0}
-          onClick={onPreviewQuote}
-        >
-          {progress ?? t("quotePreview")}
-        </Button>
-      )}
-    </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <FormField label={t("nameLabel")} htmlFor="print-customer-name">
+                <Input
+                  id="print-customer-name"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  maxLength={80}
+                  required
+                  disabled={pending}
+                />
+              </FormField>
+              <FormField
+                label={t("phoneLabel")}
+                htmlFor="print-customer-phone"
+              >
+                <Input
+                  id="print-customer-phone"
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  maxLength={30}
+                  inputMode="tel"
+                  disabled={pending}
+                />
+              </FormField>
+            </div>
+
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-foreground">
+                {t("paymentLabel")}
+              </p>
+              <div className="flex flex-col gap-2">
+                {paymentOptions.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={paymentMethod === opt.value}
+                    onClick={() => setPaymentMethod(opt.value)}
+                    disabled={pending}
+                    className={cn(
+                      "rounded-xl border px-3.5 py-2.5 text-left transition",
+                      paymentMethod === opt.value
+                        ? "border-brand-500 bg-brand-50"
+                        : "border-border bg-card hover:border-brand-300",
+                    )}
+                  >
+                    <span className="block text-sm font-medium text-foreground">
+                      {opt.label}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-muted">
+                      {opt.hint}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {error && (
+          <p
+            role="alert"
+            className="rounded-xl bg-error-surface px-4 py-3 text-sm text-error"
+          >
+            {error}
+          </p>
+        )}
+
+        {step === 1 && (
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              className="w-full sm:w-auto"
+              disabled={files.length === 0 || pending}
+              onClick={() => goToStep(2)}
+            >
+              {t("next")}
+              <ArrowRight className="size-4" />
+            </Button>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full sm:w-auto"
+              disabled={pending}
+              onClick={() => goToStep(1)}
+            >
+              <ArrowLeft className="size-4" />
+              {t("back")}
+            </Button>
+            <Button
+              type="button"
+              className="w-full sm:w-auto"
+              disabled={!quoteUsable}
+              onClick={() => goToStep(3)}
+            >
+              {t("next")}
+              <ArrowRight className="size-4" />
+            </Button>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full sm:w-auto"
+              disabled={pending}
+              onClick={() => goToStep(2)}
+            >
+              <ArrowLeft className="size-4" />
+              {t("back")}
+            </Button>
+            <Button
+              type="submit"
+              loading={pending}
+              className="w-full sm:w-auto"
+              disabled={!quoteFresh || !quote || quote.pageCount < 1}
+            >
+              {progress ?? t("confirmCreate")}
+            </Button>
+          </div>
+        )}
+      </form>
+    </Card>
   );
 }
