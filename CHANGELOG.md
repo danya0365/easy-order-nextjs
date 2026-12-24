@@ -6,6 +6,15 @@
 ## [Unreleased]
 
 ### Changed
+- **Desktop back-office sidebar (`lg+`) แทน bottom tab bar ใน `/shop`, `/staff`, `/admin`**
+  - เพิ่ม `AppSidebar` (sticky sidebar เต็มความสูง `w-64`, จัดกลุ่มเมนู) + `app-nav.ts` เป็นแหล่ง
+    config กลางของ nav (รายการ/ลำดับ/สิทธิ์/module gates/route active/กลุ่ม sidebar) ใช้ร่วมกับ
+    `AppTabBar` มือถือ; เพิ่ม `app-nav.test.ts` ตรวจว่าทุกเมนูอยู่ในกลุ่มครบและ gates ทำงาน
+  - เดสก์ท็อปซ่อน brand ใน `AppHeader` (ย้ายไป sidebar) และซ่อน `AppTabBar`/More sheet (`lg:hidden`);
+    มือถือคง bottom tab bar + More sheet เดิมทุกอย่าง; พับ CSS `data-shop-module-fill` ของ
+    `ShopModuleShell` รองรับ content wrapper ใหม่ (sidebar + full-height module ทำงานร่วมกัน)
+  - เพิ่มคีย์ i18n `appSidebarAria`, `navSection*` ใน `messages/th.json`; อัปเดต `docs/EXTENDING.md`,
+    `docs/FORKING.md`
 - **หน้าสั่งพิมพ์สาธารณะ `/s/[slug]/print` — ฟอร์มแบบ 3 ขั้น (stepper)**
   - ขั้น 1 อัปโหลด/เลือกไฟล์, ขั้น 2 ตั้งค่าการพิมพ์ (จำนวนชุด/จำนวนหน้า/สี/กระดาษ/หน้าพิมพ์/หมายเหตุ)
     + ประเมินราคา, ขั้น 3 ตรวจสอบสรุป + ข้อมูลผู้รับ/วิธีชำระเงิน + ยืนยัน; ย้อนกลับได้โดยไฟล์และค่าไม่หาย

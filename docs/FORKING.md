@@ -86,7 +86,7 @@ Two files (there is **no** `container.domain.ts`):
 Follow [EXTENDING.md](EXTENDING.md) per entity: schema → migration → entity → repo interface → Drizzle
 repo → register in `container.ts` → use case → action → UI → tests. Reuse billing/notifications/audit/
 auth/rate-limit as-is; rewrite the analytics metrics + customer view (step 3.5) and update the tab-nav
-config in `src/presentation/components/layout/AppTabBar.tsx` + `CustomerTabBar.tsx`.
+config in `src/presentation/components/layout/app-nav.ts` (shared desktop sidebar + mobile tab bar) + `CustomerTabBar.tsx`.
 
 ## 6. Reset migrations + seed
 Domain schema changed, so regenerate: delete `drizzle/*.sql` + the journal, run `npm run db:generate`,

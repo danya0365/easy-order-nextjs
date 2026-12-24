@@ -23,8 +23,9 @@ interface AppHeaderProps {
 /**
  * Back-office header (shop / staff / admin) on top of the shared SiteHeader:
  * brand + notifications bell + skin switcher + account controls.
- * Navigation itself lives in the bottom tab bar (see AppTabBar) on every size.
- * On mobile the role suffix, email, and logout label collapse to save space.
+ * Navigation lives in the desktop sidebar (`AppSidebar`, lg+) and the mobile
+ * bottom tab bar (`AppTabBar`, below lg). On desktop the sidebar already shows
+ * the brand, so this header keeps only the utility actions.
  */
 export function AppHeader({
   brand = BRAND.name,
@@ -37,11 +38,11 @@ export function AppHeader({
   return (
     <SiteHeader
       left={
-        <>
+        <div className="flex min-w-0 items-center gap-2 lg:hidden">
           <Logo className="size-8 shrink-0 rounded-lg" />
           <span className="shrink-0 whitespace-nowrap font-bold text-brand-700">{brand}</span>
           {role && <span className="hidden truncate text-muted sm:inline">· {role}</span>}
-        </>
+        </div>
       }
       actions={
         <>

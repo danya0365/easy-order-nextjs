@@ -62,6 +62,20 @@ components translate via `getTranslations` at zero client cost (per Next's i18n 
   Add yours there (keys are type-checked) — otherwise it throws "missing messages" at runtime.
 - A **server** component may use any namespace freely; don't add server-only ones to the client list.
 
+## Desktop sidebar (back-office app shell)
+Authenticated back-office shells (`/shop`, `/staff`, `/admin`) use a shared responsive app shell:
+- `lg+`: [`AppSidebar`](../src/presentation/components/layout/AppSidebar.tsx) renders the full grouped
+  navigation (sticky `h-screen`, scrolls internally) beside the content column; `AppHeader` hides the
+  brand on desktop (it lives in the sidebar) and keeps only utility actions; `AppTabBar` is hidden.
+- Below `lg`: the same [`AppTabBar`](../src/presentation/components/layout/AppTabBar.tsx) renders the
+  mobile bottom tabs + overflow "more" sheet as before.
+- Both read [`app-nav.ts`](../src/presentation/components/layout/app-nav.ts) — the single source of
+  truth for nav items, ordering, route-match (`matchActiveAppHref`), module/credit/permission gates
+  (`resolveAppNav`) and sidebar groups (`APP_NAV_SECTIONS` / `resolveAppNavSections`). Add a new
+  back-office route there (and `messages/th.json` `layout.nav*` keys), never separately in each nav.
+- Customer storefront (`/s/[slug]/*`) and focus/kiosk/print/rider shells keep their own mobile-first
+  navigation — do not add the sidebar there.
+
 ## Module shell (dedicated nav per module)
 A large module (pilot: PS5 rental at `/shop/rental/*`) can own its navigation instead of sharing
 the shop bottom tab bar:

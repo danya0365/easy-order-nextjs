@@ -6,6 +6,7 @@ import { container } from "@/src/infrastructure/di/container";
 import { requestMemo } from "@/src/infrastructure/request/request-memo";
 import { shopCreditStatus } from "@/src/infrastructure/request/credit";
 import { AppHeader } from "@/src/presentation/components/layout/AppHeader";
+import { AppSidebar } from "@/src/presentation/components/layout/AppSidebar";
 import { AppTabBar } from "@/src/presentation/components/layout/AppTabBar";
 import { AppVersion } from "@/src/presentation/components/layout/AppVersion";
 import { ImpersonationBanner } from "@/src/presentation/components/admin/ImpersonationBanner";
@@ -38,32 +39,45 @@ export default async function ShopLayout({
       return { user, shopId, impersonating, t, status, unread, shop, credit };
     });
 
+  const role = impersonating ? t("roleImpersonating") : t("roleShop");
+  const navOptions = {
+    hideCreditNav: !credit.enabled,
+    showPrint: shop ? isPrintEffective(shop) : false,
+    showRetail: shop ? isRetailEffective(shop) : false,
+    showRental: shop ? isRentalEffective(shop) : false,
+    showLuckyDraw: shop ? isLuckyDrawEffective(shop) : false,
+  };
+
   return (
     <GroupIntlProvider group="shop">
-    <div className="shop-app-frame flex min-h-dvh flex-col">
-      {impersonating && (
-        <ImpersonationBanner shopName={shop?.name ?? "—"} />
-      )}
-      <AppHeader
-        role={impersonating ? t("roleImpersonating") : t("roleShop")}
-        userEmail={user.email}
-        notifications={{ href: "/shop/notifications", unread }}
-        extra={<CreditHeaderBadge status={credit} />}
-      />
-      <CreditLowBanner status={credit} />
-      <PausedBanner status={status} resumable />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-[calc(env(safe-area-inset-bottom)+5rem)]">
-        {children}
-        <AppVersion />
-      </main>
-      <AppTabBar
+    <div className="shop-app-frame flex min-h-dvh flex-col lg:flex-row">
+      <AppSidebar
         nav="shop"
-        hideCreditNav={!credit.enabled}
-        showPrint={shop ? isPrintEffective(shop) : false}
-        showRetail={shop ? isRetailEffective(shop) : false}
-        showRental={shop ? isRentalEffective(shop) : false}
-        showLuckyDraw={shop ? isLuckyDrawEffective(shop) : false}
+        homeHref="/shop"
+        role={role}
+        options={navOptions}
       />
+      <div
+        data-app-content
+        className="flex min-h-dvh min-w-0 flex-1 flex-col"
+      >
+        {impersonating && (
+          <ImpersonationBanner shopName={shop?.name ?? "—"} />
+        )}
+        <AppHeader
+          role={role}
+          userEmail={user.email}
+          notifications={{ href: "/shop/notifications", unread }}
+          extra={<CreditHeaderBadge status={credit} />}
+        />
+        <CreditLowBanner status={credit} />
+        <PausedBanner status={status} resumable />
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-[calc(env(safe-area-inset-bottom)+5rem)] lg:pb-8">
+          {children}
+          <AppVersion />
+        </main>
+        <AppTabBar nav="shop" {...navOptions} />
+      </div>
     </div>
     </GroupIntlProvider>
   );
