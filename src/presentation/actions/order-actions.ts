@@ -173,6 +173,7 @@ export async function placeOrderAction(
       container.menuOptionRepository,
       container.platformSettingsRepository,
       container.customerCreditRepository,
+      container.productRepository,
     ).execute({
       shopId,
       paymentMethod: input.paymentMethod,
@@ -182,6 +183,20 @@ export async function placeOrderAction(
       channel: "kiosk",
       cart: sanitizeCart(input.cart),
     });
+
+    // Retail kiosk sales deduct stock atomically in the order transaction;
+    // alert the owner when a tracked product crossed its low-stock threshold.
+    if (input.cart.some((l) => !!l?.productId)) {
+      try {
+        await new CheckLowStockNotificationsUseCase({
+          products: container.productRepository,
+          rateLimit: container.rateLimitRepository,
+          notificationService: container.notificationService,
+        }).execute(shopId);
+      } catch {
+        /* notification is best-effort — never fail a placed order */
+      }
+    }
 
     // Tell the shop a new order arrived (in-app + LINE/email if configured).
     await container.notificationService.notifyShopOwner(shopId, {

@@ -23,6 +23,10 @@ import {
   createPublicRentalBookingAction,
   joinPublicRentalWaitlistAction,
 } from "@/src/presentation/actions/public-rental-actions";
+import {
+  createKioskRentalBookingAction,
+  joinKioskRentalWaitlistAction,
+} from "@/src/presentation/actions/kiosk-rental-actions";
 import { RENTAL_DEPOSIT_PAYMENT_WINDOW_MINUTES } from "@/src/domain/services/rental-booking";
 import { satangToBaht } from "@/src/presentation/lib/money";
 import { formatDate, formatDateTime, formatTime } from "@/src/presentation/lib/format-date";
@@ -82,6 +86,7 @@ export function PublicRentalBookingForm({
   nowISO,
   requireApproval,
   depositSatang,
+  variant = "public",
 }: {
   slug: string;
   today: string;
@@ -91,6 +96,12 @@ export function PublicRentalBookingForm({
   nowISO: string;
   requireApproval: boolean;
   depositSatang: number;
+  /**
+   * "public" = customer phone at /s/[slug]/rental (slug-scoped actions);
+   * "kiosk" = shared shop device under /kiosk/rental (shop comes from the
+   * server-validated kiosk session, never from client input).
+   */
+  variant?: "public" | "kiosk";
 }) {
   const t = useTranslations("rental");
   const toast = useToast();
@@ -195,7 +206,11 @@ export function PublicRentalBookingForm({
     setWaitlistSuccess(null);
     setStep(1);
     startLoadingDay(() => {
-      router.replace(`/s/${slug}/rental?date=${encodeURIComponent(next)}`, {
+      const base =
+        variant === "kiosk"
+          ? "/kiosk/rental"
+          : `/s/${encodeURIComponent(slug)}/rental`;
+      router.replace(`${base}?date=${encodeURIComponent(next)}`, {
         scroll: false,
       });
     });
@@ -227,8 +242,7 @@ export function PublicRentalBookingForm({
     if (!selectedFree) {
       if (!selectedBusyForWaitlist) return;
       start(async () => {
-        const res = await joinPublicRentalWaitlistAction({
-          slug,
+        const payload = {
           resourceId: selectedResource.id,
           date: initialDay.date,
           time,
@@ -236,7 +250,11 @@ export function PublicRentalBookingForm({
           customerName,
           customerPhone,
           note: note || null,
-        });
+        };
+        const res =
+          variant === "kiosk"
+            ? await joinKioskRentalWaitlistAction(payload)
+            : await joinPublicRentalWaitlistAction({ slug, ...payload });
         if (res.error || !res.waitlist) {
           toast.error(res.error ?? t("errors.invalid_input"));
           return;
@@ -254,8 +272,7 @@ export function PublicRentalBookingForm({
     }
 
     start(async () => {
-      const res = await createPublicRentalBookingAction({
-        slug,
+      const payload = {
         resourceId: selectedResource.id,
         date: initialDay.date,
         time,
@@ -263,7 +280,11 @@ export function PublicRentalBookingForm({
         customerName,
         customerPhone,
         note: note || null,
-      });
+      };
+      const res =
+        variant === "kiosk"
+          ? await createKioskRentalBookingAction(payload)
+          : await createPublicRentalBookingAction({ slug, ...payload });
       if (res.error || !res.booking) {
         toast.error(res.error ?? t("errors.invalid_input"));
         return;

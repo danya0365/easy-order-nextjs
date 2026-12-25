@@ -18,6 +18,11 @@ import {
   previewPrintQuoteAction,
   requestPrintUploadUrlsAction,
 } from "@/src/presentation/actions/print-actions";
+import {
+  createKioskPrintJobAction,
+  previewKioskPrintQuoteAction,
+  requestKioskPrintUploadUrlsAction,
+} from "@/src/presentation/actions/kiosk-print-actions";
 import type { PreviewPrintQuoteResult } from "@/src/application/use-cases/print/PreviewPrintQuoteUseCase";
 import { Button } from "@/src/presentation/components/ui/Button";
 import { Input } from "@/src/presentation/components/ui/Input";
@@ -68,10 +73,21 @@ export function PrintUploadForm({
   slug,
   defaultName,
   defaultPhone,
+  variant = "customer",
+  hasPromptpay = true,
+  tabOption = null,
 }: {
   slug: string;
   defaultName: string;
   defaultPhone: string;
+  /**
+   * "customer" = member's own device at /s/[slug]/print;
+   * "kiosk" = shared shop device at /kiosk/print (the server action resolves
+   * the shop from the kiosk session and gates tab to the bound member).
+   */
+  variant?: "customer" | "kiosk";
+  hasPromptpay?: boolean;
+  tabOption?: { dueLabel: string } | null;
 }) {
   const t = useTranslations("print");
   const toast = useToast();
@@ -89,7 +105,9 @@ export function PrintUploadForm({
   const [sided, setSided] = useState<Sided>("single");
   const [note, setNote] = useState("");
   const [pageCountOverride, setPageCountOverride] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
+    variant === "kiosk" && hasPromptpay ? "promptpay_qr" : "cash",
+  );
   const [quote, setQuote] = useState<PreviewPrintQuoteResult | null>(null);
   const [quoteSpecKey, setQuoteSpecKey] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -152,14 +170,22 @@ export function PrintUploadForm({
 
   async function ensureUploaded(): Promise<UploadedFile[]> {
     if (uploaded) return uploaded;
-    const req = await requestPrintUploadUrlsAction({
-      slug,
-      files: files.map((f) => ({
-        fileName: f.name,
-        contentType: f.type || "application/octet-stream",
-        sizeBytes: f.size,
-      })),
-    });
+    const req = await (variant === "kiosk"
+      ? requestKioskPrintUploadUrlsAction({
+          files: files.map((f) => ({
+            fileName: f.name,
+            contentType: f.type || "application/octet-stream",
+            sizeBytes: f.size,
+          })),
+        })
+      : requestPrintUploadUrlsAction({
+          slug,
+          files: files.map((f) => ({
+            fileName: f.name,
+            contentType: f.type || "application/octet-stream",
+            sizeBytes: f.size,
+          })),
+        }));
     if (req.error || !req.targets) {
       throw new Error(req.error ?? t("errors.invalid_input"));
     }
@@ -211,8 +237,7 @@ export function PrintUploadForm({
     try {
       const uploadedFiles = await ensureUploaded();
       setProgress(t("quoteCalculating"));
-      const res = await previewPrintQuoteAction({
-        slug,
+      const previewInput = {
         files: uploadedFiles.map((f) => ({
           storageKey: f.storageKey,
           contentType: f.contentType,
@@ -224,7 +249,11 @@ export function PrintUploadForm({
         paperSize,
         sided,
         pageCount: override,
-      });
+      };
+      const res =
+        variant === "kiosk"
+          ? await previewKioskPrintQuoteAction(previewInput)
+          : await previewPrintQuoteAction({ slug, ...previewInput });
       if (res.error || !res.result) {
         throw new Error(res.error ?? t("errors.invalid_input"));
       }
@@ -251,8 +280,7 @@ export function PrintUploadForm({
     setPending(true);
     try {
       setProgress(t("creating"));
-      const res = await createPrintJobAction({
-        slug,
+      const createInput = {
         customerName: customerName.trim() || undefined,
         customerPhone: customerPhone.trim() || undefined,
         copies,
@@ -268,7 +296,11 @@ export function PrintUploadForm({
           sizeBytes: f.sizeBytes,
           contentType: f.contentType,
         })),
-      });
+      };
+      const res =
+        variant === "kiosk"
+          ? await createKioskPrintJobAction(createInput)
+          : await createPrintJobAction({ slug, ...createInput });
       if (res.error || !res.code) {
         throw new Error(res.error ?? t("errors.invalid_input"));
       }
@@ -348,12 +380,14 @@ export function PrintUploadForm({
           </div>
         )}
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link
-            href={`/s/${slug}/print/jobs`}
-            className="inline-flex items-center justify-center rounded-full bg-brand-500 px-4 py-2.5 text-sm font-medium text-on-brand transition hover:bg-brand-600"
-          >
-            {t("viewJobs")}
-          </Link>
+          {variant !== "kiosk" && (
+            <Link
+              href={`/s/${slug}/print/jobs`}
+              className="inline-flex items-center justify-center rounded-full bg-brand-500 px-4 py-2.5 text-sm font-medium text-on-brand transition hover:bg-brand-600"
+            >
+              {t("viewJobs")}
+            </Link>
+          )}
           <Button variant="outline" onClick={() => setCreated(null)}>
             <Plus className="size-4" />
             {t("anotherJob")}
@@ -369,12 +403,24 @@ export function PrintUploadForm({
     hint: string;
   }[] = [
     { value: "cash", label: t("paymentCash"), hint: t("paymentCashHint") },
-    {
-      value: "promptpay_qr",
-      label: t("paymentPromptPay"),
-      hint: t("paymentPromptPayHint"),
-    },
-    { value: "tab", label: t("paymentTab"), hint: t("paymentTabHint") },
+    ...(variant !== "kiosk" || hasPromptpay
+      ? [
+          {
+            value: "promptpay_qr" as const,
+            label: t("paymentPromptPay"),
+            hint: t("paymentPromptPayHint"),
+          },
+        ]
+      : []),
+    ...(variant !== "kiosk" || tabOption
+      ? [
+          {
+            value: "tab" as const,
+            label: t("paymentTab"),
+            hint: t("paymentTabHint"),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -764,7 +810,7 @@ export function PrintUploadForm({
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   maxLength={80}
-                  required
+                  required={variant !== "kiosk" || paymentMethod !== "tab"}
                   disabled={pending}
                 />
               </FormField>

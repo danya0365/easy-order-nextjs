@@ -31,7 +31,7 @@ import { isRetailEffective } from "@/src/domain/services/retail";
 export interface CartLine {
   /** Menu item line (menu/kitchen). Exactly one of menuItemId/productId. */
   menuItemId?: string;
-  /** Retail product line (counter only, retail module must be effective). */
+  /** Retail product line (counter or kiosk, retail module must be effective). */
   productId?: string;
   quantity: number;
   /** Chosen option choice ids (only honoured when menu options are effective for the shop). */
@@ -117,7 +117,9 @@ export class PlaceOrderUseCase {
       }
     }
     if (productCart.length > 0) {
-      if (channel !== "counter") {
+      // Retail products are sold at the counter (POS) or on the shop's own
+      // kiosk device — never through the public online channel.
+      if (channel !== "counter" && channel !== "kiosk") {
         throw new Error("สินค้าปลีกขายได้เฉพาะที่เคาน์เตอร์");
       }
       if (!isRetailEffective(shop)) {

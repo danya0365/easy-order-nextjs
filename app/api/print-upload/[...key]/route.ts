@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { container } from "@/src/infrastructure/di/container";
 import { getAllMemberTokens } from "@/src/infrastructure/auth/member";
+import { getKioskShopId } from "@/src/infrastructure/auth/kiosk";
 import { isPrintEffective } from "@/src/domain/services/print-gates";
 import {
   PRINT_KEY_PREFIX,
@@ -40,19 +41,24 @@ export async function PUT(
     return new NextResponse("not found", { status: 404 });
   }
 
-  // Authorize: the caller must hold a member device token for this customer.
-  const tokens = await getAllMemberTokens();
+  // Authorize: the caller must hold a member device token for this customer,
+  // or (for the reserved kiosk owner segment) be this shop's active kiosk device.
   let authorized = false;
-  for (const { token } of tokens) {
-    const device = await container.customerDeviceRepository.findByToken(token);
-    if (
-      device &&
-      device.customer.id === customerId &&
-      device.customer.shopId === shopId &&
-      !device.customer.blockedAt
-    ) {
-      authorized = true;
-      break;
+  if (customerId === "kiosk") {
+    authorized = (await getKioskShopId()) === shopId;
+  } else {
+    const tokens = await getAllMemberTokens();
+    for (const { token } of tokens) {
+      const device = await container.customerDeviceRepository.findByToken(token);
+      if (
+        device &&
+        device.customer.id === customerId &&
+        device.customer.shopId === shopId &&
+        !device.customer.blockedAt
+      ) {
+        authorized = true;
+        break;
+      }
     }
   }
   if (!authorized) return new NextResponse("forbidden", { status: 403 });

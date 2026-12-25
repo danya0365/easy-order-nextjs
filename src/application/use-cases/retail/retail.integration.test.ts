@@ -180,21 +180,32 @@ test("oversell is rejected and rolls back (no order, stock unchanged)", async ()
   assert.equal(await orders().countByShop(shop.id), 0, "failed sale creates no order");
 });
 
-test("product lines are counter-only, require effective module, active product, and same shop", async () => {
+test("product lines are counter/kiosk-only, require effective module, active product, and same shop", async () => {
   const { shop } = await retailShop("retail-guards");
   const other = await retailShop("retail-other");
   const p = await createProduct(shop.id);
   const otherProduct = await createProduct(other.shop.id);
 
+  // Public online ordering may never sell counter/retail stock.
   await assert.rejects(
     placeOrder().execute({
       shopId: shop.id,
-      channel: "kiosk",
+      channel: "online",
       paymentMethod: "cash",
       cart: [{ productId: p.id, quantity: 1 }],
     }),
     /เคาน์เตอร์/,
   );
+
+  // The shop's activated kiosk device CAN sell retail products.
+  const kioskOrder = await placeOrder().execute({
+    shopId: shop.id,
+    channel: "kiosk",
+    paymentMethod: "cash",
+    cart: [{ productId: p.id, quantity: 1 }],
+  });
+  assert.equal(kioskOrder.saleType, "retail");
+  assert.equal(kioskOrder.items[0]?.lineKind, "product");
 
   await assert.rejects(
     placeOrder().execute({

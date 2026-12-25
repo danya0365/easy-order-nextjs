@@ -56,3 +56,28 @@ export function belongsToPrintOwner(
   if (key.includes("..") || key.includes("//")) return false;
   return /^[A-Za-z0-9/_.-]+$/.test(key);
 }
+
+/**
+ * Kiosk-owned uploads use a reserved owner segment instead of a customer id:
+ *   print/<shopId>/kiosk/<batch>/<index>-<safeName>
+ * The shop's kiosk device (validated server-side from its httpOnly session
+ * cookie) may upload/list these keys without first binding a member.
+ */
+export const PRINT_KIOSK_OWNER = "kiosk";
+
+export function printKioskFileKey(input: {
+  shopId: string;
+  batch: string;
+  index: number;
+  fileName: string;
+}): string {
+  return `${PRINT_KEY_PREFIX}${input.shopId}/${PRINT_KIOSK_OWNER}/${input.batch}/${input.index}-${sanitizePrintFileName(input.fileName)}`;
+}
+
+export function belongsToKioskPrintOwner(key: string, shopId: string): boolean {
+  if (!key.startsWith(`${PRINT_KEY_PREFIX}${shopId}/${PRINT_KIOSK_OWNER}/`)) {
+    return false;
+  }
+  if (key.includes("..") || key.includes("//")) return false;
+  return /^[A-Za-z0-9/_.-]+$/.test(key);
+}

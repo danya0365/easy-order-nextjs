@@ -6,6 +6,22 @@
 ## [Unreleased]
 
 ### Added
+- **โหมดคีออสก์: hub เลือกโมดูล + สินค้าปลีก + เช่าเครื่องเกม + พิมพ์เอกสาร + สมาชิก**
+  - `/kiosk` เป็นหน้า hub การ์ดโมดูล (สั่งอาหาร/เครื่องดื่ม, สินค้าปลีก, เช่าเครื่องเกม, พิมพ์เอกสาร, สมาชิก)
+    โดยโมดูล retail / rental / print แสดงตาม effective module ของร้าน (Order/Member แสดงเสมอ); หน้าสั่งอาหารเดิมย้ายไป `/kiosk/order`
+  - **สินค้าปลีก `/kiosk/retail`**: `KioskRetail` ใช้ `ListSellableProductsUseCase` + ตะกร้าเช็คสต็อก,
+    จ่าย PromptPay/cash/ลงบัญชี (แสดงเฉพาะเครื่องที่ผูกสมาชิกที่มีวงเงินใช้ได้) ผ่าน `placeOrderAction`
+    (`PlaceOrderUseCase` อนุญาต product cart สำหรับ channel `kiosk`; แจ้งเตือนสต็อกต่ำหลังขาย)
+  - **เช่าเครื่องเกม `/kiosk/rental`**: ใช้ `PublicRentalBookingForm` แบบ `variant="kiosk"` +
+    `kiosk-rental-actions` (`createKioskRentalBookingAction`, `joinKioskRentalWaitlistAction`) — shop มาจาก kiosk session,
+    rate-limit ต่อ shop+IP, audit/แจ้งเตือนเจ้าของร้าน, ไม่ผูก member cookie บนเครื่องร่วม, เปลี่ยนวันแล้วคงอยู่ใต้ `/kiosk/rental`
+  - **พิมพ์เอกสาร `/kiosk/print`**: `PrintUploadForm` แบบ `variant="kiosk"` + `kiosk-print-actions` +
+    `KioskPrintUseCases` (อัปโหลดใต้ owner segment `kiosk` ที่ authorize ด้วย kiosk session,
+    quote/create คิดราคาจาก DB, PromptPay QR/เงินสด/ลงบัญชีเฉพาะสมาชิกที่ผูกและมีวงเงิน, audit)
+  - **สมาชิก `/kiosk/member` + `/kiosk/member/history`**: แสดงชื่อ/เบอร์ปิดบัง/QR สมาชิก/จำนวนออเดอร์และแต้ม
+    (ไม่แสดงยอดหนี้คงค้างบนจอคีออสก์) + ประวัติการสั่งของสมาชิกที่ผูกกับเครื่อง
+  - `src/presentation/lib/kiosk-server.ts` (`loadKioskTabOption`) ตรวจสิทธิ์ลงบัญชีฝั่ง server;
+    `GROUP_NAMESPACES.kiosk` เพิ่ม `print`, `rental`; เพิ่มคีย์ i18n `kiosk.*` และเทสต์ kiosk print/rental/module/tab gating
 - **E2E QA: QR settle ที่เคาน์เตอร์ (`tests/e2e/qr-collect.spec.ts`)**
   - fixture seed `tests/e2e/seed-qr-fixture.ts` (รันต่อจาก production seed ใน `migrate-e2e.mjs`):
     สร้างร้าน + พนักงาน `credit_collect` / ไม่มีสิทธิ์ + ลูกค้ามียอดค้าง/ยอดศูนย์ ผ่าน use case จริง

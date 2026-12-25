@@ -12,7 +12,7 @@ export const BASE_NAMESPACES = ["common", "error", "layout", "theme"] as const;
 
 export const GROUP_NAMESPACES = {
   auth: ["auth", "admin"],
-  kiosk: ["kiosk", "menuOptions"],
+  kiosk: ["kiosk", "menuOptions", "print", "rental"],
   platform: ["admin", "adminConfig", "adminUsers", "analytics", "auth", "channels", "credit", "leads", "loyalty", "promotions", "reviews"],
   public: ["map", "auth"],
   rider: ["rider"],
