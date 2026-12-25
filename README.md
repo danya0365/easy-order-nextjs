@@ -56,6 +56,8 @@ Deliberate (approved) deviations from the base init SKILL: **Turso instead of Su
 | [docs/TESTING.md](docs/TESTING.md) | Test runner, in-memory DB, helpers, e2e |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Vercel / Turso / R2 / LINE setup + env + cron |
 | [docs/specs/customer-credit-tab.md](docs/specs/customer-credit-tab.md) | Spec + progress: บัญชีเงินเชื่อลูกค้า ("ลงบัญชี") — คู่มือใช้งานที่ [docs/manuals/customer-credit/README.md](docs/manuals/customer-credit/README.md) |
+| [docs/manuals/pos/README.md](docs/manuals/pos/README.md) | คู่มือใช้งาน POS ร้านค้า (ขายหน้าร้าน/รับเงิน/กะ/รายงาน) (+ [ฉบับ HTML พร้อมภาพ](docs/manuals/pos/index.html)) |
+| [docs/manuals/kiosk/README.md](docs/manuals/kiosk/README.md) | คู่มือใช้งานโหมดหน้าร้าน (Kiosk) — hub `/kiosk` (สั่งอาหาร/สินค้าปลีก/เช่า PS5/พิมพ์เอกสาร/สมาชิก) + ตั้ง PIN/เปิดเครื่อง (+ [ฉบับ HTML พร้อมภาพ 23 ภาพ](docs/manuals/kiosk/index.html)) |
 | [docs/manuals/lucky-draw/README.md](docs/manuals/lucky-draw/README.md) | คู่มือใช้งาน Lucky Draw สำหรับ Admin/เจ้าของร้าน/พนักงาน (+ [ฉบับ HTML พร้อมภาพ](docs/manuals/lucky-draw/index.html)) |
 | [docs/manuals/customer-credit/README.md](docs/manuals/customer-credit/README.md) | คู่มือใช้งานบัญชีเงินเชื่อลูกค้า ("ลงบัญชี") สำหรับ Admin/เจ้าของร้าน/พนักงาน (+ [ฉบับ HTML พร้อมภาพ](docs/manuals/customer-credit/index.html)) |
 | [VERSIONING.md](VERSIONING.md) | SemVer + release flow |

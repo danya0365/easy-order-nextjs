@@ -1,0 +1,1154 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>คู่มือใช้งานโหมดหน้าร้าน (Kiosk) — Easy Order v0.27.0</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1f2937;
+    --muted: #6b7280;
+    --paper: #f7f4ef;
+    --card: #ffffff;
+    --line: #e9dfd3;
+    --brand: #ea580c;
+    --brand-dark: #9a3412;
+    --brand-soft: #fff7ed;
+    --brand-line: #fed7aa;
+    --green: #166534;
+    --green-bg: #dcfce7;
+    --red: #991b1b;
+    --red-bg: #fee2e2;
+    --blue: #1d4ed8;
+    --blue-bg: #dbeafe;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", "Sarabun", sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--brand-dark); }
+  .layout {
+    max-width: 1320px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 270px minmax(0, 1fr);
+    gap: 28px;
+    padding: 28px 20px 72px;
+  }
+  /* Sidebar */
+  aside {
+    position: sticky;
+    top: 20px;
+    align-self: start;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px;
+    max-height: calc(100vh - 40px);
+    overflow: auto;
+  }
+  aside .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    color: var(--brand-dark);
+    font-size: 15px;
+  }
+  aside .brand .mark {
+    width: 34px; height: 34px; border-radius: 11px;
+    background: linear-gradient(135deg, #fb923c, #ea580c);
+    display: grid; place-items: center; color: #fff; font-size: 18px;
+  }
+  aside .ver {
+    margin: 6px 0 14px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  aside nav { display: flex; flex-direction: column; gap: 2px; }
+  aside nav a {
+    display: block;
+    padding: 7px 10px;
+    border-radius: 10px;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 14px;
+  }
+  aside nav a:hover { background: var(--brand-soft); color: var(--brand-dark); }
+  aside .side-note {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  main { min-width: 0; }
+  /* Hero */
+  .hero {
+    background: linear-gradient(135deg, #f97316 0%, #ea580c 58%, #c2410c 100%);
+    color: #fff;
+    border-radius: 26px;
+    padding: 34px;
+    box-shadow: 0 16px 38px rgba(234, 88, 12, 0.2);
+    margin-bottom: 24px;
+  }
+  .hero .eyebrow {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    background: rgba(255,255,255,0.18);
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+  }
+  .hero h1 { margin: 0 0 8px; font-size: 32px; line-height: 1.25; }
+  .hero p { margin: 0; max-width: 760px; opacity: 0.95; }
+  .hero .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .hero .chip {
+    background: rgba(255,255,255,0.17);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 13px;
+  }
+  /* Sections */
+  section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 26px 28px;
+    margin-bottom: 22px;
+    scroll-margin-top: 20px;
+  }
+  section > h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 14px;
+    font-size: 23px;
+    line-height: 1.35;
+  }
+  section > h2 .num {
+    flex: 0 0 auto;
+    width: 32px; height: 32px;
+    border-radius: 10px;
+    display: grid; place-items: center;
+    background: var(--brand-soft);
+    border: 1px solid var(--brand-line);
+    color: var(--brand-dark);
+    font-size: 14px;
+    font-weight: 800;
+  }
+  section h3 { margin: 22px 0 8px; font-size: 17px; }
+  section h4 { margin: 16px 0 6px; font-size: 15px; }
+  p { margin: 8px 0; }
+  ul, ol { margin: 8px 0; padding-left: 24px; }
+  li { margin: 4px 0; }
+  strong { color: #111827; }
+  code {
+    background: #f3f1ed;
+    border: 1px solid #e7e1d9;
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 88%;
+    color: #374151;
+  }
+  pre {
+    background: #fffaf4;
+    border: 1px solid var(--brand-line);
+    border-radius: 14px;
+    padding: 14px 16px;
+    overflow: auto;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  pre code { background: transparent; border: 0; padding: 0; }
+  /* Components */
+  .callout {
+    border-radius: 16px;
+    padding: 14px 18px;
+    margin: 16px 0;
+    border: 1px solid var(--line);
+    background: #faf9f6;
+    font-size: 14px;
+  }
+  .callout strong.title { display: block; margin-bottom: 4px; }
+  .callout.warn { background: #fffbeb; border-color: #fde68a; }
+  .callout.danger { background: #fef2f2; border-color: #fecaca; }
+  .callout.info { background: #eff6ff; border-color: #bfdbfe; }
+  .callout.ok { background: #f0fdf4; border-color: #bbf7d0; }
+  .grid { display: grid; gap: 16px; }
+  .grid.two { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .grid.three { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  .tile {
+    background: #fcfbf9;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .tile h4 { margin: 0 0 6px; font-size: 15px; }
+  .tile p { margin: 0; font-size: 14px; color: #4b5563; }
+  .badge {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge.ok { background: var(--green-bg); color: var(--green); }
+  .badge.warn { background: #fef3c7; color: #92400e; }
+  .badge.danger { background: var(--red-bg); color: var(--red); }
+  .badge.info { background: var(--blue-bg); color: var(--blue); }
+  /* Tables */
+  .table-wrap { overflow-x: auto; margin: 14px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    min-width: 560px;
+  }
+  th, td {
+    border: 1px solid var(--line);
+    padding: 9px 12px;
+    vertical-align: top;
+    text-align: left;
+  }
+  th { background: #faf6f0; color: #374151; font-weight: 700; }
+  tbody tr:nth-child(even) td { background: #fdfcfa; }
+  /* Steps */
+  .steps { counter-reset: step; list-style: none; padding-left: 0; }
+  .steps > li {
+    counter-increment: step;
+    position: relative;
+    padding-left: 44px;
+    margin: 12px 0;
+  }
+  .steps > li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0; top: 0;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--brand-soft);
+    border: 1px solid var(--brand-line);
+    color: var(--brand-dark);
+    font-weight: 800;
+    font-size: 13px;
+    display: grid; place-items: center;
+  }
+  /* Screenshots */
+  .shots { display: grid; gap: 20px; }
+  figure {
+    margin: 18px 0;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 14px;
+  }
+  figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid #f0ebe6;
+    border-radius: 12px;
+    background: #fafafa;
+  }
+  figcaption {
+    margin-top: 10px;
+    color: #4b5563;
+    font-size: 14px;
+  }
+  figcaption strong { color: #111827; }
+  .mobile-shot { max-width: 390px; margin-left: auto; margin-right: auto; }
+  /* Quick reference */
+  .kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; margin: 14px 0; }
+  .kpi .item { background: var(--brand-soft); border: 1px solid var(--brand-line); border-radius: 14px; padding: 12px 14px; }
+  .kpi .label { font-size: 12px; color: #9a3412; }
+  .kpi .value { font-size: 20px; font-weight: 800; color: var(--brand-dark); }
+  .md-badge { display: inline-block; background: var(--brand-soft); color: var(--brand-dark); border: 1px solid var(--brand-line); border-radius: 8px; padding: 1px 8px; font-size: 12px; font-weight: 700; }
+  footer { text-align: center; color: #9ca3af; font-size: 12px; margin-top: 22px; }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; padding: 16px 12px 48px; }
+    aside { position: static; max-height: none; }
+    aside nav { flex-direction: row; flex-wrap: wrap; }
+    aside .side-note { display: none; }
+    .hero { padding: 24px; }
+    .hero h1 { font-size: 26px; }
+    section { padding: 20px 18px; }
+  }
+  @media print {
+    body { background: #fff; }
+    .layout { display: block; max-width: none; padding: 0; }
+    aside { display: none; }
+    section, .hero { box-shadow: none; break-inside: avoid; }
+    a { color: inherit; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand"><span class="mark">📱</span> Kiosk Manual</div>
+    <div class="ver">Easy Order v0.27.0 · 25 ธ.ค. 2569</div>
+    <nav>
+      <a href="#overview">ภาพรวม</a>
+      <a href="#roles">บทบาทและสิทธิ์</a>
+      <a href="#setup">เริ่มต้นใช้งาน / ตั้ง PIN</a>
+      <a href="#hub">หน้า hub เลือกบริการ</a>
+      <a href="#order">สั่งอาหาร/เครื่องดื่ม</a>
+      <a href="#retail">สินค้าปลีก</a>
+      <a href="#rental">เช่าเครื่องเกม (PS5)</a>
+      <a href="#print">พิมพ์เอกสาร</a>
+      <a href="#member">สมาชิกและประวัติการสั่ง</a>
+      <a href="#states">ออกโหมด · อุปกรณ์ไม่พร้อม</a>
+      <a href="#rules">กติกา ราคา และ rate-limit</a>
+      <a href="#trouble">แก้ปัญหาเบื้องต้น</a>
+      <a href="#sop">SOP ร้านที่ใช้ Kiosk</a>
+      <a href="#screenshots">ภาพประกอบ 23 ภาพ</a>
+      <a href="#ops">ภาคผนวก Admin/Ops</a>
+      <a href="#links">ลิงก์ที่เกี่ยวข้อง</a>
+    </nav>
+    <div class="side-note">
+      คู่มือนี้ใช้สำหรับ <strong>Platform Admin</strong>, <strong>เจ้าของร้าน</strong> และ <strong>พนักงานหน้าร้าน</strong><br /><br />
+      ฉบับ Markdown: <a href="README.md">README.md</a>
+    </div>
+  </aside>
+
+  <main>
+    <header class="hero">
+      <span class="eyebrow">คู่มือใช้งาน · เอกสารทางการ</span>
+      <h1>โหมดหน้าร้าน (Kiosk) — จุดบริการลูกค้าบนแท็บเล็ต</h1>
+      <p>เปลี่ยนแท็บเล็ต/IPad ที่เคาน์เตอร์ให้เป็น <strong>จุดบริการลูกค้าแบบกดเอง</strong> — ลูกค้า walk-in เลือก
+        <strong>สั่งอาหาร/เครื่องดื่ม · ซื้อสินค้าปลีก · จองเช่าเครื่องเกม (PS5) · พิมพ์เอกสาร · ดูสมาชิก/ประวัติการสั่ง</strong>
+        ได้จาก hub เดียวโดย <strong>ไม่ต้องสมัครบัญชีหรือเข้าสู่ระบบ</strong>; ราคา/สต็อก/ยอดชำระคิดฝั่งเซิร์ฟเวอร์เสมอ
+        และออกจากโหมดต้องใช้ PIN</p>
+      <div class="chips">
+        <span class="chip">Platform Admin</span>
+        <span class="chip">เจ้าของร้าน</span>
+        <span class="chip">พนักงานหน้าร้าน</span>
+        <span class="chip">v0.27.0 (af5ee12) · 2026-12-25</span>
+      </div>
+    </header>
+
+    <section id="overview">
+      <h2><span class="num">01</span> ภาพรวม</h2>
+      <p>โหมดหน้าร้าน (Kiosk) คือโหมดที่แท็บเล็ตที่ร้าน <strong>activate เครื่องไว้แล้ว</strong> ใช้ให้ลูกค้า walk-in กดใช้บริการเอง
+        เปิดมาที่ hub <code>/kiosk</code> แล้วเลือกโมดูลที่ร้านเปิด; ทุกหน้าย่อยอยู่ใต้ <code>/kiosk/*</code>
+        และมีปุ่ม <strong>“กลับเมนูหลัก”</strong> กลับ hub</p>
+
+      <div class="grid two">
+        <div class="tile">
+          <h4>🧭 hub เดียว หลายบริการ</h4>
+          <p><code>/kiosk</code> แสดงการ์ด Order + Member เสมอ; สินค้าปลีก/เช่าเครื่องเกม/พิมพ์เอกสารแสดงเมื่อโมดูลนั้นเปิดใช้งานจริงสองชั้น (Admin allowed + ร้าน enabled)</p>
+        </div>
+        <div class="tile">
+          <h4>🙅 ไม่ต้อง login</h4>
+          <p>ลูกค้าสั่ง/จอง/ส่งงานพิมพ์ได้แบบขาจร; ใส่ชื่อ+เบอร์มือถือเพื่อเก็บประวัติการสั่งก็ได้ (ไม่บังคับ) — ไม่มี customer account/รหัสผ่าน</p>
+        </div>
+        <div class="tile">
+          <h4>🖥️ สั่งอาหารเดิมอยู่ที่ <code>/kiosk/order</code></h4>
+          <p>หน้า ordering เดิมย้ายมาเป็นโมดูลหนึ่งของ kiosk; ทุกเส้นทางอยู่ใต้ <code>/kiosk/*</code> และ <code>proxy.ts</code> ช่วยล็อกเส้นทางหน้าเว็บ</p>
+        </div>
+        <div class="tile">
+          <h4>💵 จ่ายครบทุกวิธี</h4>
+          <p>PromptPay QR (ถ้าร้านตั้งค่าไว้) · เงินสด · <strong>“จ่ายทีหลัง (ลงบัญชี)”</strong> เฉพาะเครื่องที่ผูกสมาชิกที่มีสิทธิ์เงินเชื่อ (ตรวจฝั่งเซิร์ฟเวอร์)</p>
+        </div>
+        <div class="tile">
+          <h4>🔐 ความปลอดภัยจาก kiosk session</h4>
+          <p>shop มาจาก <code>requireKioskShop()</code> เท่านั้น; PIN เก็บ bcrypt; ทุก action สำคัญผ่าน rate-limit + audit; ราคา/สต็อก/ราคาพิมพ์คิดจาก DB</p>
+        </div>
+        <div class="tile">
+          <h4>🚪 ออกจากโหมดต้องใช้ PIN</h4>
+          <p>ไม่มีปุ่มออกฟรี — ต้องกรอก PIN หน้าร้าน 4–6 หลัก; ถ้า cookie ค้าง/หมดอายุ ระบบล้างให้และพาออกไป login</p>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <strong class="title">ข้อจำกัดที่ควรรู้ก่อนใช้งาน (v0.27.0)</strong>
+        ไม่มี payment gateway/ตรวจสลิปอัตโนมัติ (PromptPay พนักงานต้องตรวจและยืนยันเอง) · ไม่มี customer account/รหัสผ่าน ·
+        สั่งของจากนอกร้านไม่ได้ (ออเดอร์เกิดได้เฉพาะเครื่องที่ activate) · <code>proxy.ts</code> ล็อกเฉพาะหน้าในแอป ไม่ได้ล็อก OS/เบราว์เซอร์อื่น
+        (ต้องใช้ Guided Access/kiosk mode/MDM ร่วม) · ภาษาไทยเท่านั้น (<code>th</code>) · ไม่มีปุ่ม unlink สมาชิกบนหน้า kiosk
+      </div>
+
+      <h3>ข้อจำกัดและแนวทางปฏิบัติ</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>เรื่อง</th><th>พฤติกรรมปัจจุบัน</th><th>แนวทางปฏิบัติ</th></tr></thead>
+          <tbody>
+            <tr><td>ชำระ PromptPay</td><td>ไม่มี payment gateway/ตรวจสลิปอัตโนมัติ — ลูกค้าสแกนจ่ายแล้ว <strong>พนักงานต้องตรวจการโอนและยืนยันเอง</strong></td><td>ใช้โหมดมีพนักงาน (ปิด self-service) หรือตรวจยอดในแอปธนาคารก่อนปล่อยของ</td></tr>
+            <tr><td>โหมดบริการตัวเอง + ลงบัญชี</td><td>โหมดบริการตัวเองออกแบบสำหรับจ่ายทันทีและลูกค้ากดยืนยันเอง — ไม่ควรใช้ร่วมกับการขายแบบ “จ่ายทีหลัง”</td><td>ถ้าร้านให้เครดิต/ลงบัญชี ให้ปิดโหมดบริการตัวเอง</td></tr>
+            <tr><td>ล็อกแท็บเล็ต</td><td><code>proxy.ts</code> ล็อกเฉพาะเส้นทางในแอป; ถ้าลูกค้าเปิดเบราว์เซอร์อื่น/ออกไปโดเมนอื่น/ swipe ปิดแอป ระบบไม่ได้กัน</td><td>ใช้ Guided Access (iOS) / kiosk app (Android) / MDM ร่วมด้วย</td></tr>
+            <tr><td>สมาชิกบนเครื่องร่วม</td><td>หน้า <code>/kiosk/member</code> แสดงข้อมูลเฉพาะเมื่อ <strong>เบราว์เซอร์เครื่องนั้น</strong> มี cookie สมาชิก (<code>eo_member_&lt;slug&gt;</code>) ของร้านนี้ที่ยังใช้ได้ — ไม่มีช่องค้นหาสมาชิกด้วยเบอร์</td><td>เครื่องที่ใช้ร่วมกันส่วนใหญ่จะเห็นหน้า “เครื่องนี้ยังไม่ได้ผูกสมาชิก”; การสแกน QR หลังสั่งจะผูกกับ <strong>มือถือลูกค้า</strong> ไม่ใช่เครื่องร้าน</td></tr>
+            <tr><td>ค่าเช่า/พิมพ์</td><td>เป็นการจอง/ส่งงาน ไม่ตัดเงินอัตโนมัติ; งานพิมพ์ยังไม่ชำระต้องให้พนักงานยืนยันรับเงินก่อนเริ่มพิมพ์; การจองแบบมัดจำต้องให้ร้านยืนยันการชำระ</td><td>ติดตามที่ <code>/shop/print</code> และ <code>/shop/rental/bookings</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout info">
+        <strong class="title">สิ่งที่ทำได้แล้วใน v0.27.0</strong>
+        hub เลือกโมดูล · สั่งอาหาร/เครื่องดื่ม (ตัวเลือกเมนู, แต้มโบนัส, หมายเหตุ, ชื่อ+เบอร์, PromptPay/เงินสด/ลงบัญชี, QR ผูกประวัติ) ·
+        สินค้าปลีก (ตัดสต็อก, จำกัดจำนวนตามสต็อก, PromptPay/เงินสด/ลงบัญชี, หน้าผลลัพธ์แบบเดียวกับออเดอร์) ·
+        เช่าเครื่องเกม 3 ขั้นตอน (ตรวจเวลาว่าง/เข้าคิวรอ, นโยบายอนุมัติ/มัดจำ, แจ้งเตือนเจ้าของร้าน) ·
+        พิมพ์เอกสาร 3 ขั้นตอน (อัปโหลดสูงสุด 20 ไฟล์, ประเมินราคาจาก DB, เงินสด/PromptPay/ลงบัญชี, รหัสติดตามงาน) ·
+        สมาชิก/ประวัติการสั่ง (เฉพาะเครื่องที่ผูกสมาชิกแล้ว) · โหมดบริการตัวเอง · PIN ออก · หน้าอุปกรณ์ยังไม่เปิด/โมดูลปิด
+      </div>
+    </section>
+
+    <section id="roles">
+      <h2><span class="num">02</span> บทบาทและสิทธิ์การใช้งาน</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>บทบาท</th><th>ทำอะไรได้</th><th>เข้าที่ไหน</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Platform Admin</strong><br /><code>platform_admin</code></td>
+              <td>เปิด/ปิด <strong>allowed</strong> ของโมดูล <code>retail</code> / <code>rental</code> / <code>print</code> ให้ร้าน; impersonate ร้านเพื่อตั้งค่า/ตรวจสอบได้</td>
+              <td><code>/admin/shops/[shopId]</code></td></tr>
+            <tr><td><strong>เจ้าของร้าน</strong><br /><code>shop_owner</code></td>
+              <td>ตั้ง PIN หน้าร้าน, เปิด/ปิดโหมดบริการตัวเอง, เปิดโหมดหน้าร้านบนเครื่องนี้, เปิด/ปิดโมดูลที่ <code>/shop/settings</code>, ตั้งค่า PromptPay/เมนู/สินค้า/พิมพ์/เช่า/สมาชิก, ดูคิวออเดอร์/งานพิมพ์/การจอง</td>
+              <td><code>/shop/kiosk</code> · <code>/shop/settings</code> · <code>/shop/menu</code> · <code>/shop/products</code> · <code>/shop/print/settings</code> · <code>/shop/rental/resources</code> · <code>/shop/orders</code></td></tr>
+            <tr><td><strong>พนักงานหน้าร้าน</strong><br /><code>branch_staff</code></td>
+              <td>ทำงานหลังร้านตามสิทธิ์ (เช่น รับเงิน/ยืนยันการจอง/งานพิมพ์) — ไม่มีสิทธิ์ตั้ง PIN/เปิดโหมดหน้าร้าน; หน้าร้านใช้แบบเดียวกับลูกค้า (ไม่ต้อง login)</td>
+              <td><code>/staff/...</code> ตามสิทธิ์</td></tr>
+            <tr><td><strong>ลูกค้า walk-in</strong></td>
+              <td>กดใช้บริการบน <code>/kiosk/*</code>: สั่งอาหาร/สินค้า, จองเช่า, ส่งงานพิมพ์, ดูสมาชิก (ถ้าเครื่องผูกไว้) — <strong>ไม่ต้องมีบัญชี</strong></td>
+              <td><code>/kiosk</code> · <code>/kiosk/order</code> · <code>/kiosk/retail</code> · <code>/kiosk/rental</code> · <code>/kiosk/print</code> · <code>/kiosk/member</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>2.1 โมดูลสองชั้น (ต้องเปิดทั้งคู่)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>โมดูล</th><th>เงื่อนไขแสดงบน hub</th><th>ถ้าไม่เปิด</th></tr></thead>
+          <tbody>
+            <tr><td><code>retail</code></td><td><code>retailAllowedByAdmin &amp;&amp; retailEnabled</code> (<code>isRetailEffective</code>)</td><td>ในการ์ดไม่แสดง; เข้า URL ตรงจะเห็น <strong>“ร้านนี้ยังไม่เปิดบริการสินค้าปลีก”</strong></td></tr>
+            <tr><td><code>rental</code></td><td><code>rentalAllowedByAdmin &amp;&amp; rentalEnabled</code> (<code>isRentalEffective</code>)</td><td>ในการ์ดไม่แสดง; เข้า URL ตรงจะเห็น <strong>“ร้านนี้ยังไม่เปิดบริการเช่าเครื่องเกม”</strong></td></tr>
+            <tr><td><code>print</code></td><td><code>printAllowedByAdmin &amp;&amp; printEnabled</code> (<code>isPrintEffective</code>)</td><td>ในการ์ดไม่แสดง; เข้า URL ตรงจะเห็น <strong>“ร้านนี้ยังไม่เปิดบริการพิมพ์เอกสาร”</strong></td></tr>
+            <tr><td>Order / Member</td><td>แสดงเสมอ</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout info">
+        <strong class="title">ความปลอดภัยฝั่งเซิร์ฟเวอร์</strong>
+        ไม่ได้กันแค่การซ่อนการ์ด — action ของ kiosk (<code>placeOrderAction</code>, <code>createKioskRentalBookingAction</code>, <code>joinKioskRentalWaitlistAction</code>, <code>createKioskPrintJobAction</code>)
+        ตรวจ <code>requireKioskShop()</code> + <code>assertShopActive()</code> + โมดูลที่มีผลจริงซ้ำทุกครั้ง; ถ้าไม่ผ่านจะปฏิเสธพร้อมข้อความ
+      </div>
+
+      <h3>2.2 URL ที่เกี่ยวข้อง</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Path</th><th>บทบาท</th><th>หน้าที่</th></tr></thead>
+          <tbody>
+            <tr><td><code>/kiosk</code></td><td>kiosk session</td><td><strong>hub เลือกบริการ</strong> (Order/Member เสมอ + โมดูลที่เปิด)</td></tr>
+            <tr><td><code>/kiosk/order</code></td><td>kiosk session</td><td>สั่งอาหาร/เครื่องดื่ม + ตะกร้า + ชำระ/ผลลัพธ์</td></tr>
+            <tr><td><code>/kiosk/retail</code></td><td>kiosk session</td><td>ซื้อสินค้าปลีก + ตะกร้า + ชำระ/ผลลัพธ์</td></tr>
+            <tr><td><code>/kiosk/rental</code></td><td>kiosk session</td><td>จองเช่าเครื่องเกม 3 ขั้นตอน (เปลี่ยนวันเป็น <code>?date=YYYY-MM-DD</code> อยู่ใต้ <code>/kiosk/rental</code>)</td></tr>
+            <tr><td><code>/kiosk/print</code></td><td>kiosk session</td><td>ส่งงานพิมพ์ 3 ขั้นตอน</td></tr>
+            <tr><td><code>/kiosk/member</code></td><td>kiosk session + member cookie (ถ้ามี)</td><td>การ์ดสมาชิกของเครื่องนี้ / สถานะยังไม่ได้ผูก</td></tr>
+            <tr><td><code>/kiosk/member/history</code></td><td>kiosk session + member cookie</td><td>ประวัติการสั่งล่าสุด (สูงสุด 30 ออเดอร์)</td></tr>
+            <tr><td><code>/shop/kiosk</code></td><td>เจ้าของ/Admin impersonate</td><td>ตั้ง PIN, เปิด/ปิดโหมดบริการตัวเอง, เปิดโหมดหน้าร้านบนเครื่องนี้</td></tr>
+            <tr><td><code>/shop/settings</code></td><td>เจ้าของ/Admin impersonate</td><td>เปิด/ปิดโมดูล <code>print</code> / <code>retail</code> / <code>rental</code> (เห็นเฉพาะที่ Admin อนุญาต)</td></tr>
+            <tr><td><code>/admin/shops/[shopId]</code></td><td>Platform Admin</td><td>เปิด/ปิด allowed ของโมดูลให้ร้าน</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>2.3 ความเป็นส่วนตัวและความปลอดภัยของ kiosk (invariants)</h3>
+      <ol>
+        <li><strong>PIN ไม่เก็บ plaintext:</strong> เก็บเป็น bcrypt บน <code>shops.kioskPinHash</code> (ตั้งผ่าน <code>SetKioskPinUseCase</code>); ต้องตั้ง PIN ก่อนจึงจะเปิดโหมดหน้าร้านได้</li>
+        <li><strong>เปิดเครื่อง = สร้าง session จริง:</strong> เจ้าของที่ login แล้วกดเปิดโหมด → <code>startKioskSession()</code> สร้างแถวใน <code>kiosk_sessions</code> แล้วตั้ง cookie <code>eo_kiosk</code> (httpOnly, อายุ ~12 ชม.)</li>
+        <li><strong>ทุกหน้า/ทุก action ตรวจ session ซ้ำ:</strong> <code>requireKioskShop()</code> / <code>getKioskShopId()</code> ตรวจว่า cookie ตรงกับ row ที่ยังไม่หมดอายุ — cookie ปลอม/หมดอายุใช้ไม่ได้</li>
+        <li><strong>shop มาจาก session เท่านั้น:</strong> action ฝั่ง kiosk ไม่เชื่อ <code>shopId</code>/<code>slug</code> จาก client — ปลอม payload เพื่อสั่งร้านอื่นไม่ได้</li>
+        <li><strong>ราคา/ชื่อ/สต็อกจาก DB:</strong> <code>PlaceOrderUseCase</code> คิดราคาเมนู/สินค้าใหม่จาก DB; งานพิมพ์คิดราคาจากกฎร้านใน DB และผูก quote; การจองตรวจเครื่อง/ช่วงเวลาซ้ำฝั่งเซิร์ฟเวอร์</li>
+        <li><strong>จำกัดความถี่ + audit:</strong> ทุก action สำคัญผ่าน rate-limit และบันทึก audit (<code>order_placed</code>, <code>rental_booking_created</code>, <code>print_job_created</code>, ฯลฯ) โดย actor เป็น <code>null</code> (เครื่องร้าน) + metadata <code>kiosk: true</code></li>
+        <li><strong>ออกจากโหมดต้องใช้ PIN:</strong> <code>exitKioskAction</code> ตรวจ PIN ผ่าน <code>VerifyKioskPinUseCase</code> ก่อน <code>endKioskSession()</code> + ล้าง cookie; ถ้า cookie ค้าง/หมดอายุ ระบบล้างแล้วให้ออกได้ (ไม่วนกลับเข้า <code>/kiosk</code>)</li>
+        <li><strong>ล็อกเส้นทางหน้าเว็บ:</strong> เมื่อมี cookie <code>eo_kiosk</code> ทุก path ที่ไม่ใช่ <code>/kiosk</code> หรือ <code>/kiosk/*</code> จะถูก redirect กลับ <code>/kiosk</code> โดย <code>proxy.ts</code> (API/static ไม่อยู่ใน matcher; การตรวจสิทธิ์จริงยังอยู่ใน server ฝั่ง route/action)</li>
+        <li><strong>ลงบัญชี (<code>tab</code>) เฉพาะสมาชิกที่ผูกกับเครื่องและมีสิทธิ์:</strong> <code>loadKioskTabOption</code> ตรวจ cookie สมาชิกร้านเดียวกัน + บัญชีเงินเชื่อ active + มีเอกสารบัตร/ความยินยอม + ไม่มีบิลเลยกำหนด + วงเงินคงเหลือ &gt; 0; <strong>ไม่เปิดเผยตัวเลือกนี้จากเบอร์ที่พิมพ์เอง</strong> และไม่แสดงยอดหนี้/วงเงินบนจอ</li>
+        <li><strong>หน้า kiosk ไม่มีข้อมูลอ่อนไหว/ปุ่มอันตราย:</strong> ไม่มียอดหนี้เงินเชื่อรวม, ไม่มีปุ่มยกเลิกการผูกสมาชิก (unlink), ไม่มีลิงก์ <code>/s/[slug]</code> ใน flow ของ kiosk, เบอร์สมาชิกแสดงแบบปิดบางส่วน (<code>089***4567</code>), การจองเช่าไม่ผูก member cookie ของเครื่องร่วม</li>
+      </ol>
+    </section>
+
+    <section id="setup">
+      <h2><span class="num">03</span> เริ่มต้นใช้งาน: ตั้ง PIN · เปิดเครื่อง · เตรียมโมดูล (เจ้าของร้าน)</h2>
+
+      <h3>3.1 ตั้ง PIN หน้าร้านและเปิดโหมดหน้าร้านที่ <code>/shop/kiosk</code></h3>
+      <ol class="steps">
+        <li>เข้าสู่ระบบเจ้าของร้าน → ไปที่เมนู <strong>หน้าร้าน</strong> หรือ <strong><code>/shop/kiosk</code></strong> (หัวข้อ <strong>“โหมดหน้าร้าน (Kiosk)”</strong>)</li>
+        <li><strong>โหมดบริการตัวเอง</strong> (แถบ toggle ด้านบน): เปิดถ้าต้องการให้ลูกค้าจ่ายเอง + กดยืนยันเอง + รับของได้เลยโดยไม่มีพนักงานกดยืนยัน (บันทึกทันที; audit <code>shop_self_service_set</code>; ถ้าบันทึกไม่สำเร็จ toggle จะย้อนกลับ)</li>
+        <li><strong>ตั้ง PIN:</strong> ใช้แป้นตัวเลข 4–6 หลัก + ปุ่มลบ → กด <strong>“บันทึก PIN”</strong> → สถานะเปลี่ยนเป็น badge <strong>“ตั้ง PIN แล้ว”</strong> และ toast <strong>“ตั้ง PIN หน้าร้านแล้ว”</strong>
+          <ul><li>ถ้ายังไม่ได้ตั้ง PIN: badge <strong>“ยังไม่ได้ตั้ง PIN”</strong>, ปุ่มเปิดโหมดถูกปิด และขึ้นข้อความ <strong>“ตั้ง PIN หน้าร้านก่อน จึงจะเปิดโหมดหน้าร้านได้”</strong></li></ul>
+        </li>
+        <li><strong>ชื่อเครื่อง (ไม่บังคับ):</strong> เช่น <code>เคาน์เตอร์หน้า</code> (สูงสุด 40 ตัวอักษร) — ใช้เป็นป้ายกำกับ session ของเครื่อง</li>
+        <li>กด <strong>“เปิดโหมดหน้าร้าน”</strong> → ระบบสร้าง <code>kiosk_sessions</code> + ตั้ง cookie <code>eo_kiosk</code> แล้วพาไปที่ <strong><code>/kiosk</code></strong> (hub) ทันที</li>
+        <li>ตรวจสอบว่าเครื่องเปิดใช้ PromptPay QR แล้ว (ใช้ค่า PromptPay ของร้านด้านบนหน้า) และเตรียมข้อมูลโมดูลที่จะใช้</li>
+      </ol>
+
+      <figure>
+        <img src="screenshots/01-owner-kiosk-setup.png" alt="หน้า /shop/kiosk แสดงโหมดบริการตัวเอง PIN keypad และปุ่มเปิดโหมดหน้าร้าน" />
+        <figcaption><strong>ภาพ 01 — <code>/shop/kiosk</code>:</strong> การ์ด “โหมดหน้าร้าน (Kiosk)”, toggle โหมดบริการตัวเอง, PIN keypad + badge “ตั้ง PIN แล้ว”, ช่องชื่อเครื่อง และปุ่ม “เปิดโหมดหน้าร้าน”</figcaption>
+      </figure>
+
+      <h3>3.2 เปิดโมดูลและเตรียมข้อมูลก่อนใช้</h3>
+      <ol class="steps">
+        <li><strong>Platform Admin:</strong> <code>/admin/shops/[shopId]</code> → เปิด allowed ของโมดูลที่ต้องการ (<code>retail</code> สินค้าปลีก, <code>rental</code> ให้เช่า PS5, <code>print</code> พิมพ์เอกสาร)</li>
+        <li><strong>เจ้าของร้าน:</strong> <code>/shop/settings</code> → เปิด toggle ของโมดูลนั้น (เช่น <strong>“เปิดโมดูลขายปลีก”</strong>, <strong>“เปิดบริการพิมพ์เอกสาร”</strong>, เปิดบริการเช่าเครื่องเกม) — ต้องเปิดทั้งสองชั้น</li>
+        <li>เตรียมข้อมูล:
+          <ul>
+            <li><strong>เมนู:</strong> <code>/shop/menu</code> — หมวด/เมนูที่เปิดขาย ราคา ตัวเลือก/ท็อปปิ้ง แต้มโบนัส (ถ้าเปิด loyalty)</li>
+            <li><strong>สินค้าปลีก:</strong> <code>/shop/products</code> — ชื่อ ราคา หน่วย สต็อก (<code>trackStock</code>) และจุดแจ้งเตือนสต็อกต่ำ</li>
+            <li><strong>พิมพ์เอกสาร:</strong> <code>/shop/print/settings</code> — กติกราคาพิมพ์ (ต่อหน้า/ต่อชุด/กระดาษ/สี/สองหน้า/ขั้นต่ำ) และ <code>/shop/print</code> สำหรับดูคิวงาน</li>
+            <li><strong>เช่าเครื่องเกม:</strong> <code>/shop/rental/resources</code> — เครื่อง ราคาต่อชม. เวลาขั้นต่ำ/รอบคิดเงิน; นโยบายการจองล่วงหน้า (ต้องอนุมัติ/มัดจำ) ที่ตั้งค่าของโมดูล; ดูการจองที่ <code>/shop/rental/bookings</code></li>
+            <li><strong>PromptPay QR:</strong> ตั้งค่า PromptPay ของร้าน — ถ้าไม่ตั้ง ตัวเลือก PromptPay จะไม่แสดงและระบบใช้เงินสด (action จะปฏิเสธถ้าถูกเรียกตรง)</li>
+            <li><strong>สมาชิก/เงินเชื่อ:</strong> <code>/shop/customers</code> หรือ <code>/shop/tabs/[customerId]</code> — เปิดบัญชีเงินเชื่อ + แนบเอกสารบัตรประชาชน/ความยินยอม ก่อนให้ตัวเลือก “จ่ายทีหลัง (ลงบัญชี)” ปรากฏ</li>
+          </ul>
+        </li>
+        <li>เปิด <code>/shop/kiosk</code> อีกครั้ง → ตั้ง PIN → เปิดโหมดหน้าร้าน</li>
+      </ol>
+
+      <figure>
+        <img src="screenshots/02-owner-module-settings.png" alt="หน้า /shop/settings แสดง toggle เปิดบริการพิมพ์เอกสาร ขายปลีก และให้เช่า" />
+        <figcaption><strong>ภาพ 02 — <code>/shop/settings</code>:</strong> เปิดโมดูล “บริการพิมพ์เอกสาร”, “ขายปลีก (น้ำ/ขนม)” และ “ให้เช่า (PS5)” — ต้องเปิดทั้งชั้น Admin และชั้นร้าน</figcaption>
+      </figure>
+
+      <h3>3.3 โหมดมีพนักงาน (Staffed) vs โหมดบริการตัวเอง (Self-service)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ขั้นตอน</th><th>แบบมีพนักงาน (ค่าเริ่มต้น)</th><th>แบบบริการตัวเอง</th></tr></thead>
+          <tbody>
+            <tr><td>หลังกด “ยืนยันสั่ง”</td><td>เห็น <strong>คิวที่ {เลข}</strong> + ยอดชำระ + รายการ + QR/ข้อความจ่ายเงินที่เคาน์เตอร์</td><td>เห็นยอดชำระ + รายการ + QR/ข้อความวิธีจ่าย + ปุ่ม <strong>“ชำระเงินแล้ว”</strong></td></tr>
+            <tr><td>การชำระเงิน</td><td>ลูกค้าจ่ายที่เคาน์เตอร์; พนักงานตรวจการโอน/รับเงินสดแล้วยืนยันในคิวออเดอร์</td><td>ลูกค้าจ่ายเองแล้วกด <strong>“ชำระเงินแล้ว”</strong> → <code>selfConfirmOrderAction</code></td></tr>
+            <tr><td>ผลหลังยืนยัน</td><td>ออเดอร์คงสถานะตามคิว (<code>pending</code> → <code>preparing</code> → <code>ready</code> → <code>completed</code> โดยพนักงาน)</td><td>ระบบตั้ง <code>paid</code> + <code>completed</code> ทันที (และออกแต้มถ้าเปิด loyalty)</td></tr>
+            <tr><td>หน้าจอสำเร็จ</td><td>“สั่งเมนูถัดไป / เริ่มใหม่”</td><td><strong>“ชำระเงินเรียบร้อย”</strong> + <strong>“รับของได้เลย”</strong> + คิวที่ + “สั่งเมนูถัดไป / เริ่มใหม่”</td></tr>
+            <tr><td>ข้อควรใช้</td><td>ร้านมีพนักงานหน้าเคาน์เตอร์ / ใช้ PromptPay ที่ต้องมีคนตรวจ / ใช้ลงบัญชี</td><td>ร้านไม่มีคนเฝ้าจอ รับเงินเอง–ตรวจเอง; <strong>ไม่ควรใช้ร่วมกับการลงบัญชี</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout info">
+        <strong class="title">ความปลอดภัยของ self-confirm</strong>
+        <code>selfConfirmOrderAction</code> ตรวจว่าร้านเปิด <code>selfService</code> จริง ณ ตอนนั้น (ถ้าปิดอยู่จะได้ “ร้านนี้ไม่ได้เปิดโหมดบริการตัวเอง”), ตรวจ kiosk session + shop active,
+        ผ่าน rate-limit <code>order_selfpay</code> 60 ครั้ง / 5 นาที ต่อ shop+IP และบันทึก audit — จึงเปิด self-service เฉพาะร้านที่ยอมรับความเสี่ยงนี้
+      </div>
+    </section>
+
+    <section id="hub">
+      <h2><span class="num">04</span> หน้า hub เลือกบริการ (<code>/kiosk</code>)</h2>
+      <ul>
+        <li>หัวเว็บโหมดหน้าร้านแสดง <strong>ชื่อร้าน</strong> + ชื่อแบรนด์ และปุ่ม <strong>“ออก”</strong> (สำหรับพนักงาน/เจ้าของเท่านั้นที่รู้ PIN)</li>
+        <li>หัวข้อ <strong>“เลือกบริการ”</strong> + คำโปรย <strong>“แตะเพื่อใช้งานบริการของ {ชื่อร้าน}”</strong></li>
+        <li>การ์ดบริการ:
+          <ul>
+            <li><strong>สั่งอาหาร/เครื่องดื่ม</strong> — “เลือกเมนู สั่งและชำระเงินที่หน้าเครื่อง” → <code>/kiosk/order</code></li>
+            <li><strong>สินค้าปลีก</strong> — “เลือกซื้อสินค้าพร้อมยอดรวมทันที” → <code>/kiosk/retail</code> (เฉพาะเมื่อ <code>isRetailEffective</code>)</li>
+            <li><strong>เช่าเครื่องเกม (PS5)</strong> — “ตรวจเวลาว่างและจองเครื่องล่วงหน้า” → <code>/kiosk/rental</code> (เฉพาะเมื่อ <code>isRentalEffective</code>)</li>
+            <li><strong>พิมพ์เอกสาร</strong> — “อัปโหลดไฟล์ ประเมินราคา และสั่งพิมพ์” → <code>/kiosk/print</code> (เฉพาะเมื่อ <code>isPrintEffective</code>)</li>
+            <li><strong>สมาชิก / ประวัติการสั่ง</strong> — “ดูข้อมูลสมาชิกของเครื่องนี้และประวัติการสั่ง” → <code>/kiosk/member</code></li>
+          </ul>
+        </li>
+        <li>ทุกหน้าย่อยมีปุ่มย้อนกลับ <strong>“กลับเมนูหลัก”</strong> (หน้า <code>/kiosk</code>); หน้าประวัติสมาชิกใช้ <strong>“กลับหน้าสมาชิก”</strong></li>
+      </ul>
+
+      <figure>
+        <img src="screenshots/03-kiosk-hub.png" alt="หน้า hub /kiosk แสดงการ์ดบริการทั้ง 5" />
+        <figcaption><strong>ภาพ 03 — <code>/kiosk</code>:</strong> hub <strong>“เลือกบริการ”</strong> — สั่งอาหาร/เครื่องดื่ม, สินค้าปลีก, เช่าเครื่องเกม (PS5), พิมพ์เอกสาร, สมาชิก / ประวัติการสั่ง</figcaption>
+      </figure>
+    </section>
+
+    <section id="order">
+      <h2><span class="num">05</span> โมดูลสั่งอาหาร/เครื่องดื่ม (<code>/kiosk/order</code>)</h2>
+
+      <h3>5.1 เลือกเมนูและสร้างตะกร้า</h3>
+      <ol class="steps">
+        <li>หน้า <strong>“เลือกเมนู”</strong> แสดงเมนูเป็นหมวด (เช่น เครื่องดื่ม, เบเกอรี) การ์ดเมนูมีชื่อ คำอธิบาย ราคา และป้าย <strong>“+{n} แต้ม”</strong> ถ้ามีแต้มโบนัส; เมนูที่มีตัวเลือกจะเปิดชีตเลือกตัวเลือก/ท็อปปิ้งก่อนเพิ่ม</li>
+        <li>กด <strong>“เพิ่ม”</strong> → เปลี่ยนเป็นปุ่ม <code>−</code> / จำนวน / <code>+</code> (หรือ <strong>“ในตะกร้า {count}”</strong>)</li>
+        <li>แถบล่างติดจอ <strong>“ตะกร้า {count} รายการ · ฿{amount}”</strong> + ปุ่ม <strong>“ดูตะกร้า”</strong></li>
+        <li>กด <strong>“ดูตะกร้า”</strong> เปิดหน้าต่าง <strong>“ตะกร้าของคุณ”</strong>:
+          <ul>
+            <li>รายการ + จำนวน + ราคา (แก้จำนวน/ลบได้)</li>
+            <li><strong>หมายเหตุถึงร้าน (ไม่บังคับ)</strong> สูงสุด 200 ตัวอักษร</li>
+            <li><strong>ชื่อ + เบอร์ (ไม่บังคับ)</strong> — “ใส่เพื่อเก็บประวัติการสั่ง เปิดดูเองด้วยมือถือได้ภายหลัง”</li>
+            <li><strong>วิธีชำระเงิน:</strong> <strong>พร้อมเพย์ (QR)</strong> (ถ้าร้านตั้ง PromptPay) / <strong>เงินสด</strong>; ถ้าไม่ตั้ง PromptPay แสดง “ร้านนี้รับชำระเฉพาะเงินสด”</li>
+            <li><strong>จ่ายทีหลัง (ลงบัญชี)</strong> — แสดงเฉพาะเมื่อเครื่องผูกสมาชิกที่มีสิทธิ์ และมีข้อความ “ลูกค้าประจำของร้าน — ชำระภายใน {วันที่}”</li>
+            <li>ยอด <strong>“รวมทั้งหมด”</strong> + ปุ่ม <strong>“ยืนยันสั่ง”</strong> (ระหว่างบันทึกเป็น “กำลังสั่ง…”)</li>
+          </ul>
+        </li>
+        <li>ใน <strong>โหมดบริการตัวเอง</strong> ช่องหมายเหตุ + ชื่อ/เบอร์จะถูกซ่อนหลังปุ่ม <strong>“เพิ่มหมายเหตุ / รับประวัติการสั่ง”</strong> เพื่อให้เส้นทางเริ่มต้นสั้นที่สุด (เลือก→จ่าย→ยืนยัน)</li>
+        <li>ถ้าสั่งไม่สำเร็จ ขึ้น toast <strong>“สั่งไม่สำเร็จ ลองอีกครั้ง”</strong> หรือข้อความ error จากเซิร์ฟเวอร์ (เช่น เมนูหมด/ปิดขาย, สต็อกไม่พอ, PromptPay ไม่พร้อม)</li>
+      </ol>
+
+      <figure>
+        <img src="screenshots/04-kiosk-order-menu.png" alt="หน้า /kiosk/order แสดงหมวดเครื่องดื่มและเบเกอรี พร้อมปุ่มเพิ่ม" />
+        <figcaption><strong>ภาพ 04 — <code>/kiosk/order</code>:</strong> เมนูแยกหมวด (เครื่องดื่ม/เบเกอรี) ราคา และปุ่ม “+ เพิ่ม”</figcaption>
+      </figure>
+      <figure>
+        <img src="screenshots/05-kiosk-order-cart.png" alt="หน้าต่างตะกร้าของคุณใน /kiosk/order แสดงรายการ หมายเหตุ ชื่อเบอร์ และวิธีชำระเงิน" />
+        <figcaption><strong>ภาพ 05 — ตะกร้า:</strong> <strong>“ตะกร้าของคุณ”</strong> — อเมริกาโน่ ×2 + ครัวซองต์เนย ×1 = ฿189.00, หมายเหตุ, ชื่อ+เบอร์, วิธีชำระ “พร้อมเพย์ (QR)” / “เงินสด”</figcaption>
+      </figure>
+
+      <h3>5.2 หน้าผลลัพธ์ (แยกตามโหมดและวิธีจ่าย)</h3>
+      <div class="grid two">
+        <div class="tile">
+          <h4>แบบมีพนักงาน (ค่าเริ่มต้น)</h4>
+          <ul>
+            <li><strong>“คิวที่”</strong> + เลขคิวตัวใหญ่ + <strong>“ยอดชำระ ฿{amount}”</strong> + การ์ด <strong>“รายการที่สั่ง”</strong></li>
+            <li>PromptPay QR + ข้อความ <strong>“สแกนเพื่อจ่าย แล้วชำระที่เคาน์เตอร์”</strong></li>
+            <li>เงินสด → <strong>“กรุณาชำระเงินที่เคาน์เตอร์”</strong></li>
+            <li>ลงบัญชี → <strong>“บันทึกเข้าบัญชีแล้ว · ชำระภายใน {วันที่}”</strong></li>
+            <li>ถ้ากรอกชื่อ+เบอร์: การ์ด <strong>“สแกนเพื่อดูประวัติการสั่งของคุณ”</strong> + QR หนึ่งครั้ง (สแกนด้วยมือถือลูกค้า → <code>/s/[slug]/link?code=…</code> → ตั้ง cookie สมาชิกบนมือถือ) — <strong>ไม่ผูกเครื่อง kiosk เป็นสมาชิก</strong></li>
+            <li>ปุ่ม <strong>“สั่งเมนูถัดไป / เริ่มใหม่”</strong>; หน้าผลลัพธ์รีเซ็ตอัตโนมัติ ~60 วินาที (กันลูกค้าคนถัดไปเห็นข้อมูล)</li>
+          </ul>
+        </div>
+        <div class="tile">
+          <h4>แบบบริการตัวเอง</h4>
+          <ul>
+            <li>หลังสั่ง: ยอดชำระ + รายการ + (QR + <strong>“สแกน QR เพื่อจ่าย แล้วกดปุ่ม ‘ชำระเงินแล้ว’”</strong> หรือเงินสด + <strong>“หยอด/จ่ายเงินสด แล้วกดปุ่ม ‘ชำระเงินแล้ว’”</strong>) + ปุ่ม <strong>“ชำระเงินแล้ว”</strong></li>
+            <li>หลังกดยืนยัน: ไอคอนถูก + <strong>“ชำระเงินเรียบร้อย”</strong> + <strong>“รับของได้เลย”</strong> + เลขคิว + QR ผูกประวัติ (ถ้ามี) + <strong>“สั่งเมนูถัดไป / เริ่มใหม่”</strong></li>
+            <li>หน้ารอจ่ายรีเซ็ตอัตโนมัติ ~180 วินาที; หน้าจบรีเซ็ต ~25 วินาที</li>
+            <li><strong>Attract screen:</strong> ถ้าไม่มีรายการในตะกร้าและไม่มีการโต้ตอบ ~60 วินาที จะแสดงหน้าจอเชิญชวน <strong>“แตะเพื่อสั่งอาหาร”</strong> (สีแบรนด์ + ชื่อร้าน) — แตะเพื่อกลับเข้าสู่เมนู</li>
+          </ul>
+        </div>
+      </div>
+
+      <figure>
+        <img src="screenshots/06-kiosk-order-result.png" alt="หน้าผลลัพธ์ออเดอร์ kiosk แสดงคิวที่ 5 ยอดชำระ 189 บาท PromptPay QR และ QR ผูกประวัติ" />
+        <figcaption><strong>ภาพ 06 — ผลลัพธ์แบบมีพนักงาน:</strong> <strong>คิวที่ 5</strong> · ยอดชำระ ฿189.00 + PromptPay QR + QR ผูกประวัติ (“สแกนเพื่อดูประวัติการสั่งของคุณ”)</figcaption>
+      </figure>
+    </section>
+
+    <section id="retail">
+      <h2><span class="num">06</span> โมดูลสินค้าปลีก (<code>/kiosk/retail</code>)</h2>
+
+      <h3>6.1 ไล่สินค้าและเพิ่มลงตะกร้า</h3>
+      <ol class="steps">
+        <li>หน้า <strong>“สินค้าปลีก”</strong> คำโปรย <strong>“แตะเพิ่มสินค้าที่ต้องการ แล้วกดดูตะกร้าเพื่อชำระเงิน”</strong></li>
+        <li>การ์ดสินค้าแสดง รูป (ถ้ามี) ชื่อ SKU ราคา/หน่วย (<code>฿{amount} / {unit}</code>) และจำนวนคงเหลือ <strong>“เหลือ {n} {unit}”</strong> ถ้าติดตามสต็อก</li>
+        <li>กด <strong>“เพิ่ม”</strong> → ปุ่ม <code>−</code> จำนวน <code>+</code>; <strong>เพิ่มเกินสต็อกไม่ได้</strong> (ไม่ติดสต็อกเพิ่มได้ถึง 99); สินค้าหมดแสดง <strong>“สินค้าหมด”</strong> และปุ่มถูกปิด</li>
+        <li>แถบล่าง <strong>“ตะกร้า {count} รายการ · ฿{amount}”</strong> + <strong>“ดูตะกร้า”</strong></li>
+        <li>ตะกร้าใช้รูปแบบเดียวกับออเดอร์: หมายเหตุ / ชื่อ+เบอร์ / วิธีจ่าย (PromptPay, เงินสด, <strong>จ่ายทีหลัง (ลงบัญชี)</strong> เฉพาะสมาชิกที่มีสิทธิ์) / ยอดรวม / <strong>“ยืนยันสั่ง”</strong>; ปุ่มย้อนกลับ <strong>“กลับไปเลือกสินค้า”</strong></li>
+        <li>หลังสั่ง (สำเร็จหรือไม่สำเร็จ) ระบบ refresh ข้อมูลเพื่ออัปเดตสต็อกล่าสุด; หน้าผลลัพธ์ใช้ชุดเดียวกับ <code>/kiosk/order</code> (คิวที่/ยอดชำระ/QR/ลงบัญชี/รับของได้เลย/QR ผูกประวัติ) และมี attract screen + timer เดียวกัน</li>
+        <li>ถ้าไม่มีสินค้าพร้อมขาย → <strong>“ยังไม่มีสินค้าพร้อมขาย”</strong> + “กรุณาติดต่อพนักงานที่เคาน์เตอร์”; ถ้าโมดูลปิด → <strong>“ร้านนี้ยังไม่เปิดบริการสินค้าปลีก”</strong></li>
+      </ol>
+
+      <figure>
+        <img src="screenshots/07-kiosk-retail-products.png" alt="หน้า /kiosk/retail แสดงการ์ดสินค้าปลีก ราคา หน่วย สต็อก และแถบตะกร้า" />
+        <figcaption><strong>ภาพ 07 — <code>/kiosk/retail</code>:</strong> การ์ดสินค้าปลีก (ราคา/หน่วย, “เหลือ …”), ปุ่ม +/− และแถบตะกร้า 3 รายการ · ฿75.00</figcaption>
+      </figure>
+      <figure>
+        <img src="screenshots/08-kiosk-retail-cart.png" alt="ตะกร้าสินค้าปลีกใน /kiosk/retail เลือกวิธีจ่ายทีหลังลงบัญชี" />
+        <figcaption><strong>ภาพ 08 — ตะกร้าสินค้าปลีก:</strong> คุกกี้ ×1 + น้ำดื่ม ×2 = ฿75.00, เลือก <strong>“จ่ายทีหลัง (ลงบัญชี)”</strong> (เฉพาะเครื่องที่ผูกสมาชิก + มีสิทธิ์) พร้อมข้อความ “ลูกค้าประจำของร้าน — ชำระภายใน 1 ม.ค. 2570”</figcaption>
+      </figure>
+      <figure>
+        <img src="screenshots/08b-kiosk-retail-result.png" alt="ผลลัพธ์สินค้าปลีกแบบลงบัญชี คิวที่ 6 ยอดชำระ 75 บาท" />
+        <figcaption><strong>ภาพ 08b — ผลลัพธ์สินค้าปลีกแบบลงบัญชี:</strong> <strong>คิวที่ 6</strong> · ยอดชำระ ฿75.00 · “บันทึกเข้าบัญชีแล้ว · ชำระภายใน 1 ม.ค. 2570”</figcaption>
+      </figure>
+
+      <div class="callout info">
+        <strong class="title">กติกาเพิ่มเติม</strong>
+        สินค้าปลีกต้องมีโมดูล <code>retail</code> effective; <code>PlaceOrderUseCase</code> ตรวจสินค้าเป็นของร้าน + เปิดขาย + สต็อกพอในธุรกรรมเดียวกับออเดอร์;
+        ถ้าสต็อกไม่พอ/ปิดขายจะปฏิเสธทั้งออเดอร์; หลังขายสำเร็จจะแจ้งเตือนสต็อกต่ำถ้าแตะจุดแจ้งเตือน
+      </div>
+    </section>
+
+    <section id="rental">
+      <h2><span class="num">07</span> โมดูลเช่าเครื่องเกม (<code>/kiosk/rental</code>)</h2>
+      <p>ใช้ฟอร์ม <code>PublicRentalBookingForm</code> แบบ <code>variant="kiosk"</code> — 3 ขั้นตอน:
+        <strong>“1. เลือกเครื่องและเวลา” → “2. ตรวจสอบการจอง” → “3. ข้อมูลผู้จอง”</strong></p>
+
+      <h3>7.1 ขั้นที่ 1 — เลือกเครื่องและเวลา</h3>
+      <ul>
+        <li>หัวข้อ <strong>“จองเช่าเครื่องเกม”</strong> + <strong>“เลือกเครื่อง วันเวลา และกรอกข้อมูลเพื่อจอง”</strong></li>
+        <li><strong>เลือกวันที่</strong> (ได้ล่วงหน้าไม่เกิน 30 วัน; เปลี่ยนวันแล้วยังอยู่ที่ <code>/kiosk/rental?date=…</code>), แสดง <strong>“ตารางเครื่องว่าง”</strong> ของวันนั้น</li>
+        <li>การ์ดเครื่อง: ชื่อรุ่น ราคา/ชม. และป้าย <strong>“ว่างทั้งวัน”</strong> (ไม่มีรายการทับทั้งวัน) หรือ <strong>“ไม่ว่าง”</strong> (มีช่วงถูกจอง/ใช้งาน) — เลือกได้ครั้งละ 1 เครื่อง; เมื่อเลือกแล้วสรุปช่วงที่ถูกจอง เช่น <code>14:00–15:00 ถูกจอง · 18:00–19:00 ถูกจอง</code> และ <code>ช่วงเวลาที่เลือก: ว่าง</code></li>
+        <li><strong>ระยะเวลา:</strong> 30–480 นาที (ขั้น 30 นาที) — ค่าเช่าประมาณการแสดงตามราคาเครื่อง</li>
+        <li><strong>ช่องเวลา:</strong> เริ่มทุก 30 นาที (00:00–23:30); ช่องว่างกดเลือกได้ / ช่องไม่ว่างเป็นสีเทาแต่ <strong>กดเลือกเพื่อเข้าคิวรอได้</strong> — มีข้อความ <strong>“ช่องที่ถูกจองแล้วเลือกได้เพื่อเข้าคิวรอ”</strong>; แสดงจำนวน <strong>“ว่าง {count} ช่วง”</strong></li>
+        <li>ปุ่ม <strong>“ถัดไป”</strong> (ต้องเลือกเครื่อง + เวลาที่ไม่ชนกัน หรือเลือกช่วงไม่ว่างเพื่อเข้าคิวรอ)</li>
+      </ul>
+
+      <figure>
+        <img src="screenshots/09-kiosk-rental-step1.png" alt="หน้า /kiosk/rental ขั้นที่ 1 เลือกวันที่ เครื่อง PS5 และช่องเวลา" />
+        <figcaption><strong>ภาพ 09 — ขั้นที่ 1:</strong> วันที่ 26/12/2026, PS5 เครื่อง 1 (฿100.00/ชม., ป้าย “ไม่ว่าง” เพราะมีช่วง 14:00–15:00 และ 18:00–19:00 ถูกจอง — แต่ช่วง 15:00 ว่าง), ระยะเวลา 60 นาที, “ว่าง 42 ช่วง”</figcaption>
+      </figure>
+
+      <h3>7.2 ขั้นที่ 2 — ตรวจสอบการจอง</h3>
+      <ul>
+        <li>การ์ด <strong>“สรุปการจอง”</strong>: ชื่อเครื่อง · วันที่ (พ.ศ.) · ช่วงเวลา · ระยะเวลา · ค่าเช่าประมาณการ + <strong>“ชำระเงินที่ร้าน”</strong></li>
+        <li>ข้อความกำกับ <strong>“จองล่วงหน้าได้ไม่เกิน 30 วัน · ระยะเวลา 30–480 นาที · กรุณามาถึงก่อนเวลาและชำระเงินที่ร้าน”</strong></li>
+        <li>ปุ่ม <strong>“ย้อนกลับ”</strong> / <strong>“ถัดไป”</strong></li>
+        <li>ถ้าเลือกช่วงที่ไม่ว่าง จะแสดง <strong>“ช่วงเวลานี้ไม่ว่าง — เข้าคิวรอ”</strong> + <strong>“ฝากชื่อและเบอร์ไว้ ร้านจะติดต่อกลับเมื่อช่วงเวลานี้ว่าง”</strong></li>
+      </ul>
+
+      <figure>
+        <img src="screenshots/10-kiosk-rental-step2.png" alt="หน้า /kiosk/rental ขั้นที่ 2 แสดงสรุปการจอง PS5 เครื่อง 1 วันที่ 26 ธันวาคม 15:00 ถึง 16:00" />
+        <figcaption><strong>ภาพ 10 — ขั้นที่ 2:</strong> <strong>สรุปการจอง</strong> PS5 เครื่อง 1 · 26 ธ.ค. 2569 · 15:00–16:00 · 60 นาที · ค่าเช่าประมาณ ฿100.00 · ชำระเงินที่ร้าน</figcaption>
+      </figure>
+
+      <h3>7.3 ขั้นที่ 3 — ข้อมูลผู้จอง</h3>
+      <ul>
+        <li>กรอก <strong>ชื่อลูกค้า</strong> + <strong>เบอร์โทร</strong> (ตรวจรูปแบบเบอร์ไทย) + <strong>บันทึก (ไม่บังคับ)</strong> สูงสุด 300 ตัวอักษร</li>
+        <li>ปุ่ม <strong>“ย้อนกลับ”</strong> / <strong>“ยืนยันการจอง”</strong> (หรือ <strong>“เข้าคิวรอ”</strong> เมื่อเลือกช่วงไม่ว่าง)</li>
+        <li>ระบบตรวจสิทธิ์/โมดูล/ช่วงเวลาซ้ำฝั่งเซิร์ฟเวอร์; เบอร์ถูก normalize และค้นหาหรือสร้างลูกค้าของร้าน (<code>linkCustomer: true</code>) — แต่ <strong>ไม่ผูก member cookie กับเครื่อง kiosk</strong> (<code>memberLinked: false</code>)</li>
+        <li>แจ้งเตือนเจ้าของร้านทันที (หัวเรื่องมีคำต่อท้าย <strong>“(ตู้หน้าร้าน)”</strong> เช่น <code>มีการจองใหม่ (ตู้หน้าร้าน)…</code> / <code>มีคิวจองรอใหม่ (ตู้หน้าร้าน)…</code>) + audit <code>rental_booking_created</code> / <code>rental_waitlist_joined</code> (<code>metadata.kiosk = true</code>)</li>
+      </ul>
+
+      <figure>
+        <img src="screenshots/11-kiosk-rental-step3.png" alt="หน้า /kiosk/rental ขั้นที่ 3 กรอกชื่อ เบอร์โทร และบันทึก" />
+        <figcaption><strong>ภาพ 11 — ขั้นที่ 3:</strong> ข้อมูลผู้จอง (ชื่อ, เบอร์โทร, บันทึก) + ปุ่ม “ยืนยันการจอง”</figcaption>
+      </figure>
+
+      <h3>7.4 หน้าผลลัพธ์ (แยกตามสถานะ)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>กรณี</th><th>ข้อความบนหน้าจอ</th><th>หมายเหตุ</th></tr></thead>
+          <tbody>
+            <tr><td>จองได้ทันที (ไม่อนุมัติ/ไม่มัดจำ)</td><td><strong>“จองสำเร็จ!”</strong> + <code>{เครื่อง} วันที่ {date} เวลา {time} · ชำระเงินที่ร้าน</code> + ปุ่ม <strong>“จองอีกครั้ง”</strong></td><td>ภาพ 12</td></tr>
+            <tr><td>รอร้านอนุมัติ</td><td><strong>“ส่งคำขอจองแล้ว”</strong> + <code>… · รอการยืนยันจากร้าน</code></td><td>ร้านต้องยืนยันที่ <code>/shop/rental/bookings</code></td></tr>
+            <tr><td>มีมัดจำ (ยังไม่ชำระ)</td><td><strong>“จองแล้ว — รอชำระมัดจำ”</strong> + <code>ชำระมัดจำ ฿{amount} ภายใน {time}</code> + PromptPay QR (ถ้าร้านตั้ง PromptPay)</td><td>ลูกค้าต้องชำระมัดจำภายใน 60 นาที (สแกน PromptPay QR หรือจ่ายที่ร้าน); ร้านตรวจแล้วกดยืนยันรับมัดจำ</td></tr>
+            <tr><td>เข้าคิวรอ (ช่วงไม่ว่าง)</td><td><strong>“เข้าคิวรอแล้ว”</strong> + <code>{เครื่อง} วันที่ {date} เวลา {time} · รอการติดต่อจากร้าน</code></td><td>ร้านติดต่อกลับเมื่อช่วงเวลาว่าง/แปลงเป็นการจอง</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure>
+        <img src="screenshots/12-kiosk-rental-success.png" alt="หน้าจอจองสำเร็จ จองสำเร็จ PS5 เครื่อง 1 วันที่ 26 ธันวาคม เวลา 15:00 ถึง 16:00" />
+        <figcaption><strong>ภาพ 12 — จองสำเร็จ:</strong> <strong>“จองสำเร็จ!”</strong> + PS5 เครื่อง 1 · 26 ธ.ค. 2569 · 15:00–16:00 · ชำระเงินที่ร้าน + ปุ่ม “จองอีกครั้ง”</figcaption>
+      </figure>
+
+      <div class="callout warn">
+        <strong class="title">Rate-limit &amp; กรณีโมดูลปิด</strong>
+        จอง 10 ครั้ง / 10 นาที (<code>kiosk_rental_booking:{shopId}:{ip}</code>) และคิวรอ 10 ครั้ง / 10 นาที (<code>kiosk_rental_waitlist:{shopId}:{ip}</code>) — ใช้ key แยกกัน;
+        เกินแล้วได้ <code>ทำรายการบ่อยเกินไป กรุณารอสักครู่</code><br />
+        ถ้าโมดูลปิด หน้าแสดง <strong>“ร้านนี้ยังไม่เปิดบริการเช่าเครื่องเกม”</strong> + “กรุณาติดต่อพนักงานที่เคาน์เตอร์” + ปุ่มกลับเมนูหลัก
+      </div>
+    </section>
+
+    <section id="print">
+      <h2><span class="num">08</span> โมดูลพิมพ์เอกสาร (<code>/kiosk/print</code>)</h2>
+      <p>ใช้ <code>PrintUploadForm</code> แบบ <code>variant="kiosk"</code> — 3 ขั้นตอน:
+        <strong>“1. อัปโหลดไฟล์” → “2. ตั้งค่าการพิมพ์” → “3. ยืนยันงานพิมพ์”</strong></p>
+
+      <h3>8.1 ขั้นที่ 1 — อัปโหลดไฟล์</h3>
+      <ul>
+        <li>หัวข้อ <strong>“พิมพ์เอกสาร”</strong> + <strong>“อัปโหลดไฟล์ เลือกการพิมพ์ และชำระเงิน”</strong></li>
+        <li>ปุ่ม/พื้นที่ <strong>“เลือกไฟล์”</strong> — รองรับ PDF, รูปภาพ, Word, Excel, PowerPoint · <strong>สูงสุด 20 ไฟล์ ไฟล์ละไม่เกิน 50 MB</strong></li>
+        <li>หลังเลือกแสดงรายการไฟล์ + ขนาด + ปุ่มลบ (<strong>“ลบ”</strong>); แสดง <strong>“เลือกแล้ว {count} ไฟล์”</strong></li>
+        <li>ปุ่ม <strong>“ถัดไป”</strong> (ต้องมีอย่างน้อย 1 ไฟล์)</li>
+      </ul>
+
+      <figure>
+        <img src="screenshots/13-kiosk-print-step1.png" alt="หน้า /kiosk/print ขั้นที่ 1 อัปโหลดไฟล์สองไฟล์" />
+        <figcaption><strong>ภาพ 13 — ขั้นที่ 1:</strong> <strong>อัปโหลดไฟล์</strong> — เลือกแล้ว 2 ไฟล์ (<code>ใบเสนอราคา-สมชาย.pdf</code>, <code>หน้าปก.png</code>) และข้อความ “สูงสุด 20 ไฟล์ ไฟล์ละไม่เกิน 50 MB”</figcaption>
+      </figure>
+
+      <h3>8.2 ขั้นที่ 2 — ตั้งค่าการพิมพ์และประเมินราคา</h3>
+      <ul>
+        <li><strong>จำนวนชุด</strong> (1–999) และ <strong>จำนวนหน้าต่อชุด</strong> (ระบบนับจาก PDF/รูปภาพอัตโนมัติ — แก้ไขได้ถ้าอ่านไม่ได้; สูงสุด <code>PRINT_MAX_PAGES</code> = 1,000 หน้า)</li>
+        <li><strong>สี:</strong> ขาว-ดำ / สี · <strong>ขนาดกระดาษ:</strong> A4 / A3 / A5 / letter · <strong>หน้าพิมพ์:</strong> หน้าเดียว / สองหน้า</li>
+        <li><strong>หมายเหตุ (ไม่บังคับ)</strong> เช่น “เย็บเล่ม, พิมพ์เฉพาะหน้า 1-5”</li>
+        <li>การ์ด <strong>“ตรวจสอบราคา”</strong>: กด <strong>“ประเมินราคา”</strong> → ระบบเรียก <code>previewKioskPrintQuoteAction</code> คิดราคาจากกฎราคาใน DB (ค่าพิมพ์/หน้าราคา, ส่วนลดสองหน้า, ราคาขั้นต่ำ, ค่ากระดาษ); แสดงจำนวนหน้า หน่วยคิดเงิน และ <strong>“ราคารวม”</strong></li>
+        <li>ถ้าแก้ค่าใดหลังประเมิน ราคาจะกลายเป็น stale: <strong>“ข้อมูลเปลี่ยนแล้ว — กดประเมินราคาใหม่ก่อนไปขั้นถัดไป”</strong> (ปุ่มถัดไปจะรอให้ประเมินใหม่)</li>
+        <li>ปุ่ม <strong>“ย้อนกลับ”</strong> / <strong>“ถัดไป”</strong></li>
+      </ul>
+
+      <figure>
+        <img src="screenshots/14-kiosk-print-step2.png" alt="หน้า /kiosk/print ขั้นที่ 2 ตั้งค่าการพิมพ์ 2 ชุด ขาวดำ A4 หน้าเดียว และประเมินราคา 10 บาท" />
+        <figcaption><strong>ภาพ 14 — ขั้นที่ 2:</strong> ตั้งค่าการพิมพ์ (2 ชุด, ขาว-ดำ, A4, หน้าเดียว) + <strong>ตรวจสอบราคา</strong> 5 หน้า · 10 หน่วยคิดเงิน × 1.00 บาท = <strong>฿10.00</strong></figcaption>
+      </figure>
+
+      <h3>8.3 ขั้นที่ 3 — ยืนยันงานพิมพ์</h3>
+      <ul>
+        <li>การ์ด <strong>“สรุปรายการพิมพ์”</strong>: <strong>“ไฟล์แนบ {count} ไฟล์”</strong>, <code>{copies} ชุด · {สี} · {กระดาษ} · {หน้าเดียว/สองหน้า}</code> + <strong>“ราคารวม”</strong></li>
+        <li><strong>ชื่อผู้รับ</strong> (ต้องกรอกเมื่อจ่ายเงินสด/PromptPay; ถ้าเลือก “ลงบัญชี (สมาชิก)” ไม่ต้องกรอกและระบบใช้ชื่อจากบัญชีสมาชิกแทน) + <strong>เบอร์โทร (ไม่บังคับ)</strong></li>
+        <li><strong>วิธีชำระเงิน:</strong>
+          <ul>
+            <li><strong>เงินสดที่เคาน์เตอร์</strong> — “สร้างงานแล้วชำระเงินสดที่ร้าน พนักงานจะยืนยันรับเงินก่อนเริ่มพิมพ์”</li>
+            <li><strong>PromptPay QR</strong> (ถ้าร้านตั้ง PromptPay) — “สแกน QR เพื่อชำระเงิน พนักงานจะยืนยันยอดก่อนเริ่มพิมพ์”</li>
+            <li><strong>ลงบัญชี (สมาชิก)</strong> — “คิดเงินเข้าบัญชีเครดิตของสมาชิก (ต้องมีบัญชีที่ใช้งานได้)” — แสดงเฉพาะเมื่อเครื่องผูกสมาชิกที่มีสิทธิ์ (ตรวจจาก cookie สมาชิก + วงเงิน + ไม่มีบิลเลยกำหนด + บัตร/consent ครบ); ถ้าไม่ผ่านจะไม่แสดงตัวเลือกนี้</li>
+          </ul>
+        </li>
+        <li>ปุ่ม <strong>“ย้อนกลับ”</strong> / <strong>“ยืนยันสร้างงานพิมพ์”</strong> — ระบบอัปโหลดไฟล์ไปยังพื้นที่เก็บใต้เส้นทาง <code>print/{shopId}/kiosk/…</code> (เจ้าของคือ segment <code>kiosk</code>) แล้วสร้างงานพิมพ์ + ล็อกราคาจาก quote</li>
+        <li>ถ้าเลือก <strong>ลงบัญชี</strong>: ระบบบันทึกงานเป็น <code>paid</code> (<code>paymentMethod = tab</code>) + ตัด charge เข้าบัญชีเงินเชื่อ + audit <code>print_job_created</code> และ <code>print_job_paid</code>; ถ้าเลือกเงินสด/PromptPay: งานเป็น <strong>unpaid</strong> จนกว่าพนักงานจะยืนยันรับเงิน</li>
+      </ul>
+
+      <figure>
+        <img src="screenshots/15-kiosk-print-step3.png" alt="หน้า /kiosk/print ขั้นที่ 3 สรุปรายการพิมพ์ ชื่อผู้รับ และวิธีชำระเงิน" />
+        <figcaption><strong>ภาพ 15 — ขั้นที่ 3:</strong> <strong>สรุปรายการพิมพ์</strong> 2 ไฟล์ · 2 ชุด · ขาว-ดำ · A4 · หน้าเดียว · ฿10.00 + ชื่อ/เบอร์ผู้รับ + วิธีชำระเงินสด / PromptPay QR / ลงบัญชี (สมาชิก)</figcaption>
+      </figure>
+
+      <h3>8.4 หน้าผลลัพธ์งานพิมพ์</h3>
+      <ul>
+        <li>หัวข้อ <strong>“ส่งงานพิมพ์แล้ว”</strong> + toast เดียวกัน</li>
+        <li><strong>ชำระแล้ว (เช่น ลงบัญชี):</strong> <code>รหัสติดตาม {code} — ร้านจะเริ่มพิมพ์หลังจากตรวจไฟล์</code></li>
+        <li><strong>ยังไม่ชำระ:</strong> <code>รหัสติดตาม {code} — ยอดชำระ {price} บาท กรุณาชำระเงินเพื่อให้ร้านเริ่มพิมพ์</code> + บรรทัด <strong>“ราคา: {price} บาท · ยังไม่ชำระ”</strong> + (ถ้าเลือก PromptPay) การ์ด <strong>“ชำระเงินผ่าน PromptPay”</strong> พร้อม QR + <strong>“สแกน QR นี้เพื่อชำระ {price} บาท แล้วแจ้งพนักงานเพื่อยืนยันรับเงิน”</strong> (ปุ่มซ่อน/แสดง QR)</li>
+        <li>ปุ่ม <strong>“ส่งงานใหม่”</strong> (เริ่มขั้นตอนใหม่); ในโหมด kiosk จะ <strong>ไม่แสดงลิงก์ไปหน้าประวัติงาน <code>/s/[slug]/print</code></strong> (กันการออกนอก <code>/kiosk</code>)</li>
+        <li>งานพิมพ์ทุกงานไปโผล่ที่ <code>/shop/print</code> ให้พนักงานตรวจไฟล์ เปลี่ยนสถานะ และยืนยันรับเงินก่อนเริ่มพิมพ์ (ดูคู่มือ POS)</li>
+      </ul>
+
+      <figure>
+        <img src="screenshots/16-kiosk-print-success.png" alt="หน้าผลลัพธ์งานพิมพ์ ส่งงานพิมพ์แล้ว รหัสติดตาม RQBDWJ ยอดชำระ 10 บาท และ PromptPay QR" />
+        <figcaption><strong>ภาพ 16 — ผลลัพธ์งานพิมพ์:</strong> <strong>“ส่งงานพิมพ์แล้ว”</strong> · รหัสติดตาม RQBDWJ · ยอดชำระ ฿10.00 · ยังไม่ชำระ + PromptPay QR + ปุ่ม “ส่งงานใหม่”</figcaption>
+      </figure>
+
+      <div class="callout warn">
+        <strong class="title">Rate-limit ของพิมพ์</strong>
+        ขอ upload URL 60 / 10 นาที · ประเมินราคา 90 / 10 นาที · สร้างงาน 20 / ชั่วโมง — ต่อ <code>{shopId}:{ip}</code>
+        (key <code>kiosk_print_upload</code>, <code>kiosk_print_quote</code>, <code>kiosk_print_job</code>)<br />
+        ถ้าโมดูลปิด หน้าแสดง <strong>“ร้านนี้ยังไม่เปิดบริการพิมพ์เอกสาร”</strong> + “กรุณาติดต่อพนักงานที่เคาน์เตอร์” + ปุ่มกลับเมนูหลัก
+      </div>
+    </section>
+
+    <section id="member">
+      <h2><span class="num">09</span> โมดูลสมาชิกและประวัติการสั่ง (<code>/kiosk/member</code> · <code>/kiosk/member/history</code>)</h2>
+
+      <h3>9.1 เงื่อนไขการแสดงข้อมูลสมาชิกบนเครื่อง</h3>
+      <ul>
+        <li>ระบบอ่าน member cookie ของร้านนั้น (<code>eo_member_&lt;slug&gt;</code>) จาก <strong>เบราว์เซอร์ของเครื่อง</strong> → หา device token → ตรวจว่าเป็นลูกค้าของ <strong>ร้านเดียวกับ kiosk session</strong> และไม่ถูกบล็อก (<code>blockedAt</code> ว่าง)</li>
+        <li>ถ้าไม่มี/ไม่ตรง/ถูกบล็อก → แสดงสถานะ <strong>ยังไม่ได้ผูกสมาชิก</strong> (ไม่เผยข้อมูลใด ๆ)</li>
+        <li><strong>ไม่มีช่องกรอกเบอร์เพื่อค้นหาหรือผูกสมาชิกบนหน้า kiosk</strong> — การสแกน QR ผูกประวัติหลังสั่งทำบน <strong>มือถือลูกค้า</strong>; เครื่องที่ใช้ร่วมกันจะยังไม่ผูกเว้นแต่เคยผูกไว้ในเบราว์เซอร์นั้น</li>
+      </ul>
+
+      <h3>9.2 หน้าการ์ดสมาชิก (เมื่อผูกแล้ว)</h3>
+      <ul>
+        <li>หัวข้อ <strong>“สมาชิกของร้าน”</strong> + <strong>“ข้อมูลสมาชิกที่ผูกกับเครื่องนี้”</strong></li>
+        <li>การ์ด: ป้าย <strong>“สมาชิก”</strong>, ชื่อ (ถ้าไม่มีใช้คำว่า “สมาชิก”), <strong>เบอร์แบบปิดบางส่วน</strong> (<code>089***4567</code>)</li>
+        <li>แผง <strong>“QR สมาชิก”</strong>: QR จากรหัสสมาชิก (<code>publicCode</code>) + <strong>“แสดง QR นี้ให้พนักงานที่เคาน์เตอร์เมื่อต้องการให้สแกน”</strong></li>
+        <li>สถิติ: <strong>“สมาชิกตั้งแต่”</strong> (วันที่), <strong>“จำนวนออเดอร์”</strong>, และ <strong>“แต้มสะสม”</strong> (แสดงเมื่อโมดูลแต้มสะสมเปิดใช้ — ถ้าไม่เปิดมี 2 ช่อง)</li>
+        <li>ปุ่ม <strong>“ดูประวัติการสั่ง”</strong> → <code>/kiosk/member/history</code></li>
+        <li><strong>ไม่แสดงยอดหนี้/วงเงินเงินเชื่อ และไม่มีปุ่มยกเลิกการผูก/unlink บนหน้า kiosk</strong> — ถ้าลูกค้าต้องการยกเลิกการผูกเครื่อง ให้ทำผ่านหน้าลูกค้าบนมือถือ/พนักงานที่ได้รับอนุญาต</li>
+      </ul>
+
+      <figure>
+        <img src="screenshots/17-kiosk-member-card.png" alt="หน้า /kiosk/member แสดงการ์ดสมาชิก ณัฐชา ใจดี เบอร์ปิดบางส่วน QR สมาชิก และจำนวนออเดอร์" />
+        <figcaption><strong>ภาพ 17 — การ์ดสมาชิก:</strong> ชื่อ ณัฐชา ใจดี, เบอร์ <code>089***4567</code>, <strong>QR สมาชิก</strong>, สมาชิกตั้งแต่ 25 ธ.ค. 2569, จำนวนออเดอร์ 3 + ปุ่ม “ดูประวัติการสั่ง” (ไม่มีหนี้/วงเงินหรือปุ่ม unlink)</figcaption>
+      </figure>
+
+      <h3>9.3 หน้าประวัติการสั่ง</h3>
+      <ul>
+        <li>หัวข้อ <strong>“ประวัติการสั่ง”</strong> + <strong>“ออเดอร์ของ {ชื่อ} ที่ร้านนี้”</strong> + ปุ่มย้อนกลับ <strong>“กลับหน้าสมาชิก”</strong></li>
+        <li>ดึงออเดอร์ของสมาชิกสูงสุด <strong>30 รายการล่าสุด</strong> ผ่าน <code>GetCustomerOrderHistoryUseCase</code> (กรองด้วย slug/ร้าน + device token)</li>
+        <li>แต่ละการ์ด: <strong>“ออเดอร์ #{เลข}”</strong>, วันเวลา, badge สถานะ (<code>รอดำเนินการ</code> / <code>กำลังเตรียม</code> / <code>พร้อมรับ</code> / <code>เสร็จสิ้น</code> / <code>ยกเลิก</code>), รายการ 3 รายการแรก + <code>+N</code> ถ้ามีมากกว่า, ยอดรวม</li>
+        <li>ถ้าไม่มีออเดอร์ → <strong>“ยังไม่มีประวัติการสั่ง”</strong> + “เมื่อสั่งซื้อแล้ว ประวัติจะแสดงที่นี่”</li>
+        <li>ถ้าเครื่องไม่ได้ผูกสมาชิก → แสดง <strong>“เครื่องนี้ยังไม่ได้ผูกสมาชิก”</strong> + คำอธิบาย (เหมือนหน้า member)</li>
+      </ul>
+
+      <figure>
+        <img src="screenshots/18-kiosk-member-history.png" alt="หน้า /kiosk/member/history แสดงประวัติออเดอร์ #3 #2 #1 ของสมาชิก" />
+        <figcaption><strong>ภาพ 18 — ประวัติการสั่ง:</strong> ออเดอร์ #3 (รอดำเนินการ, 25 ธ.ค. 2569 10:01, ชาเขียวลาเต้ ×1, ฿80.00), #2 (พร้อมรับ, ลาเต้ ×2, ฿150.00), #1 (เสร็จสิ้น, อเมริกาโน่ ×1 + ครัวซองต์เนย ×1, ฿124.00)</figcaption>
+      </figure>
+
+      <h3>9.4 หน้ายังไม่ได้ผูกสมาชิก</h3>
+      <ul>
+        <li>การ์ดเส้นประ + ไอคอนผู้ใช้ + <strong>“เครื่องนี้ยังไม่ได้ผูกสมาชิก”</strong></li>
+        <li>คำอธิบาย: <strong>“การผูกสมาชิกไม่บังคับ — ใส่ชื่อและเบอร์มือถือตอนสั่งซื้อ แล้วสแกน QR เพื่อเปิดดูประวัติการสั่งได้ภายหลัง”</strong></li>
+        <li>ปุ่ม <strong>“ไปสั่งอาหาร/สินค้า”</strong> → <code>/kiosk/order</code></li>
+      </ul>
+
+      <figure>
+        <img src="screenshots/19-kiosk-member-unbound.png" alt="หน้า /kiosk/member เมื่อยังไม่ได้ผูกสมาชิก แสดงข้อความเครื่องนี้ยังไม่ได้ผูกสมาชิก" />
+        <figcaption><strong>ภาพ 19 — ยังไม่ได้ผูกสมาชิก:</strong> <strong>“เครื่องนี้ยังไม่ได้ผูกสมาชิก”</strong> + คำอธิบาย + ปุ่ม “ไปสั่งอาหาร/สินค้า”</figcaption>
+      </figure>
+    </section>
+
+    <section id="states">
+      <h2><span class="num">10</span> ออกจากโหมด · อุปกรณ์ไม่พร้อม · โมดูลปิด</h2>
+
+      <h3>10.1 ออกจากโหมดหน้าร้าน (ต้องใช้ PIN)</h3>
+      <ol class="steps">
+        <li>กดปุ่ม <strong>“ออก”</strong> มุมขวาบน → หน้าต่าง <strong>“ออกจากโหมดหน้าร้าน”</strong> + <strong>“กรอก PIN หน้าร้านเพื่อออกจากโหมดนี้”</strong></li>
+        <li>กรอก PIN 4–6 หลักด้วยแป้นตัวเลข → กด <strong>“ออกจากโหมด”</strong> (หรือ <strong>“ยกเลิก”</strong> เพื่อปิด)</li>
+        <li>สำเร็จ → <code>endKioskSession()</code> revoke row + ล้าง cookie <code>eo_kiosk</code> + audit <code>kiosk_exited</code> + redirect ไป <strong><code>/login</code></strong></li>
+        <li>PIN ผิด → ข้อความ <strong>“PIN ไม่ถูกต้อง”</strong> (ไม่ปิดโหมด)</li>
+        <li>ถ้า cookie <code>eo_kiosk</code> ค้างอยู่แต่ row หมดอายุ/ถูกลบ → <code>exitKioskAction</code> จะล้าง cookie ให้แล้วพาออกไป <code>/login</code> (กันอาการวนกลับ <code>/kiosk</code>)</li>
+      </ol>
+
+      <figure>
+        <img src="screenshots/20-kiosk-exit-pin.png" alt="หน้าต่างออกจากโหมดหน้าร้าน พร้อมแป้นกรอก PIN และปุ่มยกเลิก/ออกจากโหมด" />
+        <figcaption><strong>ภาพ 20 — ออกจากโหมด:</strong> หน้าต่าง <strong>“ออกจากโหมดหน้าร้าน”</strong> — กรอก PIN 4–6 หลัก + “ยกเลิก” / “ออกจากโหมด”</figcaption>
+      </figure>
+
+      <h3>10.2 อุปกรณ์ยังไม่ได้เปิดโหมดหน้าร้าน</h3>
+      <ul>
+        <li>เข้าหน้า <code>/kiosk/*</code> โดยไม่มี/หมดอายุ kiosk session → แสดง <strong>“อุปกรณ์นี้ยังไม่ได้เปิดโหมดหน้าร้าน”</strong> + <strong>“เจ้าของร้านต้องเข้าสู่ระบบและเปิดโหมดหน้าร้านบนเครื่องนี้ก่อน”</strong> + ปุ่ม <strong>“เข้าสู่ระบบเจ้าของร้าน”</strong></li>
+        <li>ปุ่มนี้จะ <code>endKioskSession()</code> (ล้าง cookie ที่ค้าง) แล้ว redirect <code>/login</code> เพื่อให้เจ้าของเข้าสู่ระบบและเปิดโหมดใหม่ที่ <code>/shop/kiosk</code></li>
+      </ul>
+
+      <figure>
+        <img src="screenshots/21-kiosk-inactive.png" alt="หน้าอุปกรณ์ยังไม่ได้เปิดโหมดหน้าร้าน แสดงข้อความและปุ่มเข้าสู่ระบบเจ้าของร้าน" />
+        <figcaption><strong>ภาพ 21 — อุปกรณ์ยังไม่พร้อม:</strong> <strong>“อุปกรณ์นี้ยังไม่ได้เปิดโหมดหน้าร้าน”</strong> + คำอธิบาย + ปุ่ม “เข้าสู่ระบบเจ้าของร้าน”</figcaption>
+      </figure>
+
+      <h3>10.3 โมดูลถูกปิด/ไม่พบร้าน</h3>
+      <ul>
+        <li>เข้า URL โมดูลที่ไม่ได้เปิดใช้งาน (แม้การ์ดไม่แสดง) → หน้าโมดูลแสดง <strong>“ร้านนี้ยังไม่เปิดบริการ…”</strong> ตามโมดูล + <strong>“กรุณาติดต่อพนักงานที่เคาน์เตอร์”</strong> + ปุ่ม <strong>“กลับเมนูหลัก”</strong> (Order/Member แสดงเสมอ)</li>
+        <li>ถ้าไม่พบร้านของ session (ข้อมูลถูกลบ/ไม่ถูกต้อง) → <strong>“ไม่พบบริการของร้านนี้”</strong> + คำอธิบายเดิม + ปุ่มกลับเมนูหลัก</li>
+      </ul>
+
+      <figure>
+        <img src="screenshots/22-kiosk-module-disabled.png" alt="หน้า /kiosk/retail เมื่อโมดูลปิด แสดงข้อความร้านนี้ยังไม่เปิดบริการสินค้าปลีก" />
+        <figcaption><strong>ภาพ 22 — โมดูลปิด (ตัวอย่าง <code>/kiosk/retail</code>):</strong> <strong>“ร้านนี้ยังไม่เปิดบริการสินค้าปลีก”</strong> + “กรุณาติดต่อพนักงานที่เคาน์เตอร์” + ลิงก์กลับเมนูหลัก</figcaption>
+      </figure>
+
+      <h3>10.4 ตารางสถานะ/ข้อความที่พบบ่อย</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>สถานะ/ข้อความ</th><th>ความหมาย</th><th>สิ่งที่ทำ</th></tr></thead>
+          <tbody>
+            <tr><td>“ตั้ง PIN หน้าร้านก่อน จึงจะเปิดโหมดหน้าร้านได้”</td><td>ยังไม่ตั้ง PIN</td><td>ตั้ง PIN 4–6 หลักที่ <code>/shop/kiosk</code> → บันทึก PIN</td></tr>
+            <tr><td>“อุปกรณ์นี้ยังไม่ได้เปิดโหมดหน้าร้าน”</td><td>ไม่มี kiosk session ที่ใช้ได้</td><td>เจ้าของ login → <code>/shop/kiosk</code> → เปิดโหมดหน้าร้าน</td></tr>
+            <tr><td>“PIN ไม่ถูกต้อง”</td><td>PIN ออกไม่ตรงกับ <code>shops.kioskPinHash</code></td><td>ลองใหม่; ถ้าลืม PIN ให้เจ้าของ login แล้วตั้ง PIN ใหม่ที่ <code>/shop/kiosk</code> (ต้องออกจากโหมดก่อน)</td></tr>
+            <tr><td>“ร้านนี้ยังไม่เปิดบริการสินค้าปลีก / เช่าเครื่องเกม / พิมพ์เอกสาร”</td><td>โมดูลไม่ได้เปิดทั้งสองชั้น หรือถูกปิดระหว่างใช้งาน</td><td>เปิด allowed ที่ <code>/admin/shops/[shopId]</code> + เปิดที่ <code>/shop/settings</code></td></tr>
+            <tr><td>“เครื่องนี้ยังไม่ได้ผูกสมาชิก”</td><td>เบราว์เซอร์เครื่องไม่มี member cookie ที่ใช้ได้ของร้านนี้</td><td>ใช้งานต่อได้ (ไม่บังคับ); ถ้าต้องการดูข้อมูลสมาชิก ให้ทำตามขั้นตอนผูกสมาชิกบนอุปกรณ์</td></tr>
+            <tr><td>“ยังไม่มีสินค้าพร้อมขาย” / “ยังไม่มีเมนูพร้อมขาย”</td><td>ไม่มีเมนู/สินค้าที่เปิดขาย</td><td>ตรวจ <code>/shop/menu</code> หรือ <code>/shop/products</code> ว่ามีรายการ active</td></tr>
+            <tr><td>“สั่งไม่สำเร็จ ลองอีกครั้ง” / “ทำรายการบ่อยเกินไป”</td><td>error ชั่วคราว / โดน rate-limit</td><td>รอสักครู่แล้วลองใหม่; ถ้าซ้ำให้ตรวจ audit/แจ้งแอดมิน</td></tr>
+            <tr><td>“ช่วงเวลานี้ไม่ว่าง — เข้าคิวรอ”</td><td>ช่วงที่เลือกมีการจอง/ใช้งานทับ</td><td>เลือกเวลาอื่น หรือกรอกชื่อ+เบอร์เพื่อเข้าคิวรอ</td></tr>
+            <tr><td>“ข้อมูลเปลี่ยนแล้ว — กดประเมินราคาใหม่…”</td><td>แก้ค่าพิมพ์หลังประเมินราคา</td><td>กด “ประเมินราคา” ใหม่ก่อนไปขั้นถัดไป</td></tr>
+            <tr><td>“ต้องชำระเงินก่อนเริ่มพิมพ์” (ฝั่งร้าน)</td><td>งานพิมพ์ยัง unpaid</td><td>ให้ลูกค้าจ่ายที่เคาน์เตอร์/PromptPay แล้วพนักงานยืนยันรับเงินที่ <code>/shop/print</code></td></tr>
+            <tr><td>“ร้านนี้ไม่ได้เปิดโหมดบริการตัวเอง”</td><td>เรียก <code>selfConfirmOrderAction</code> ขณะร้านปิด self-service</td><td>เปิดโหมดบริการตัวเองที่ <code>/shop/kiosk</code> หรือให้พนักงานยืนยันตามคิว</td></tr>
+            <tr><td>หน้าเว็บอื่นเด้งกลับ <code>/kiosk</code></td><td>อยู่ในโหมด kiosk (มี cookie <code>eo_kiosk</code>) และ <code>proxy.ts</code> ล็อก path นอก <code>/kiosk/*</code></td><td>เป็นพฤติกรรมที่ถูกต้อง; ออกจากโหมดด้วย PIN ก่อน</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="rules">
+      <h2><span class="num">11</span> กติกา ราคา และข้อจำกัดเชิงระบบ (อ้างอิง)</h2>
+
+      <h3>11.1 ราคา/สต็อก/สถานะออเดอร์</h3>
+      <ul>
+        <li>เงินเก็บเป็น <strong>สตางค์ (integer)</strong>; ราคา/ชื่อเมนู/สินค้าคิดจาก DB ใน <code>PlaceOrderUseCase</code> — payload จาก client มีเพียง id/ตัวเลือก/จำนวน/วิธีจ่าย/หมายเหตุ/ชื่อเบอร์</li>
+        <li>ออเดอร์ kiosk มี <code>channel = "kiosk"</code>, <code>performedBy = null</code>, <code>fulfillmentType = "pickup"</code>; <code>saleType</code> ตามรายการ (<code>food</code> / <code>retail</code>)</li>
+        <li>สินค้าปลีกตรวจ <strong>ของร้าน + เปิดขาย + สต็อกพอ</strong> และตัดสต็อกในธุรกรรมเดียวกับออเดอร์; สินค้าที่ <code>trackStock</code> จำกัดจำนวนตามสต็อก, ไม่ติดสต็อกสูงสุด 99 ชิ้น</li>
+        <li><code>tab</code> (ลงบัญชี) → ออเดอร์ <code>payment_method = tab</code>, <code>payment_status = unpaid</code>, ตั้ง <code>dueAt</code> + ledger <code>charge</code>; <strong>ไม่บันทึกเงินรับ</strong> — เก็บเงินทีหลังผ่านหน้าบัญชีเงินเชื่อ (FIFO)</li>
+        <li>โหมดบริการตัวเอง (<code>selfConfirmOrderAction</code>) → <code>markPaid</code> + <code>status = completed</code> + ออกแต้มสะสม (soft-fail ไม่บล็อก) + revalidate <code>/shop/orders</code>; ต้องร้าน <code>selfService = true</code></li>
+        <li>หน้าผลลัพธ์ใช้สูตรเวลา: attract 60 วินาที (เมื่อตะกร้าว่าง/ไม่มีหน้าต่างค้าง) · result แบบมีพนักงาน 60 วินาที · หน้าจอ Self-service รอจ่าย 180 วินาที · จบแล้ว 25 วินาที</li>
+      </ul>
+
+      <h3>11.2 เงื่อนไขการให้ตัวเลือก “จ่ายทีหลัง (ลงบัญชี)”</h3>
+      <p><code>loadKioskTabOption(shopSlug, shopId)</code> ต้องผ่านทุกข้อ:</p>
+      <ol>
+        <li>มี member cookie ของร้านนี้ และ token resolve เป็น <code>customer_device</code> ของลูกค้าร้านนั้นที่ไม่ถูกบล็อก</li>
+        <li>ลูกค้ามีบัญชีเงินเชื่อ (<code>credit account</code>) สถานะ <strong>active</strong></li>
+        <li>มีเอกสารบัตรประชาชน + ความยินยอม (ตามกติกาบัญชีเงินเชื่อ)</li>
+        <li>ไม่มีบิลค้างที่ <strong>เลยกำหนดชำระ</strong> (<code>overdue</code>)</li>
+        <li><strong>วงเงินคงเหลือ &gt; 0</strong> (ไม่ได้ตรวจเจาะจงยอดออเดอร์ที่ยังไม่เกิดขึ้น — เซิร์ฟเวอร์จะตรวจซ้ำตอนสร้างออเดอร์/งานพิมพ์)</li>
+      </ol>
+      <p>ค่าที่คืนให้ UI มีเพียง <code>dueLabel</code> (วันที่ครบกำหนดไว้แสดง) — <strong>ไม่ส่งยอดหนี้/วงเงินลงหน้า kiosk</strong>; ถ้าไม่ผ่านข้อใด ตัวเลือกจะถูกซ่อน (<code>null</code>) และ action ฝั่งเซิร์ฟเวอร์จะปฏิเสธ (<code>tab_denied</code>)</p>
+
+      <h3>11.3 กติกาการเช่า (kiosk)</h3>
+      <ul>
+        <li>จองล่วงหน้าได้ไม่เกิน <strong>30 วัน</strong>, ระยะเวลา <strong>30–480 นาที</strong>, ช่องเริ่มทุก <strong>30 นาที</strong>; คิดราคาประมาณการตามราคา/ชม. + เวลาขั้นต่ำ/รอบคิดเงินของเครื่อง</li>
+        <li>ตรวจช่วงเวลาซ้ำกับ busy intervals ฝั่งเซิร์ฟเวอร์; ถ้าชนจะปฏิเสธหรือต้องเข้าคิวรอ</li>
+        <li>ใช้ <code>applyShopBookingPolicy: true</code> — นโยบายร้านอาจกำหนดให้ <strong>รออนุมัติ</strong> และ/หรือ <strong>มัดจำ</strong> (ชำระผ่าน PromptPay ภายใน 60 นาที); ร้านยืนยัน/ปฏิเสธ/รับมัดจำที่ <code>/shop/rental/bookings</code></li>
+        <li>kiosk action ไม่ผูก member cookie (<code>memberLinked: false</code>) แม้จะสร้าง/เชื่อมลูกค้าด้วยเบอร์ (<code>linkCustomer: true</code>)</li>
+      </ul>
+
+      <h3>11.4 กติกาการพิมพ์ (kiosk)</h3>
+      <ul>
+        <li>อัปโหลดสูงสุด <strong>20 ไฟล์</strong>, ไฟล์ละไม่เกิน <strong>50 MB</strong>; ชนิดที่รองรับ PDF/รูปภาพ/Word/Excel/PowerPoint (ตรวจตาม media rules ของระบบ)</li>
+        <li>ราคาคิดฝั่งเซิร์ฟเวอร์จาก <code>print_pricing_rules</code> ของร้าน (ต่อหน้า/ต่อชุด, สี/ขาวดำ, กระดาษ, หน้าเดียว/สองหน้า, ส่วนลดสองหน้า, ขั้นต่ำ, จำนวนหน้า; สูงสุด 1,000 หน้า) — quote ต้องไม่ stale ก่อนสร้างงาน</li>
+        <li>งานพิมพ์สร้างด้วย <code>quoteLockedAt</code> ทันที; เงินสด/PromptPay = <strong>unpaid</strong> รอพนักงานยืนยัน; ลงบัญชี = <strong>paid</strong> + charge เข้าบัญชีสมาชิก (ใช้ชื่อ/เบอร์จาก cookie สมาชิกเท่านั้น ไม่ใช้ชื่อ/เบอร์ที่พิมพ์ในฟอร์ม)</li>
+        <li>รับชำระ/ยืนยันงานที่ <code>/shop/print</code> (หรือหน้าฝั่งพนักงานตามสิทธิ์) ก่อนเริ่มพิมพ์</li>
+      </ul>
+
+      <h3>11.5 ตาราง action / rate-limit / audit</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Action</th><th>หน้าที่</th><th>Rate-limit (ต่อ shop+IP)</th><th>Audit</th></tr></thead>
+          <tbody>
+            <tr><td><code>setKioskPinAction</code></td><td>ตั้ง/เปลี่ยน PIN (เจ้าของ)</td><td>—</td><td><code>kiosk_pin_set</code></td></tr>
+            <tr><td><code>setSelfServiceAction</code></td><td>เปิด/ปิดโหมดบริการตัวเอง (เจ้าของ)</td><td>—</td><td><code>shop_self_service_set</code></td></tr>
+            <tr><td><code>activateKioskAction</code></td><td>เปิดโหมดบนเครื่อง + redirect <code>/kiosk</code></td><td>—</td><td><code>kiosk_activated</code></td></tr>
+            <tr><td><code>exitKioskAction</code></td><td>ตรวจ PIN + ปิด session + redirect <code>/login</code></td><td>—</td><td><code>kiosk_exited</code></td></tr>
+            <tr><td><code>placeOrderAction</code></td><td>สั่งเมนู/สินค้าปลีกจาก kiosk</td><td>30 / 5 นาที (<code>order_place:</code>)</td><td><code>order_placed</code> (+ แจ้งเตือนสต็อกต่ำ)</td></tr>
+            <tr><td><code>selfConfirmOrderAction</code></td><td>ลูกค้ากดยืนยันจ่ายเอง (เฉพาะ self-service)</td><td>60 / 5 นาที (<code>order_selfpay:</code>)</td><td>(อัปเดตสถานะออเดอร์)</td></tr>
+            <tr><td><code>createKioskRentalBookingAction</code></td><td>จองเช่าล่วงหน้า</td><td>10 / 10 นาที (<code>kiosk_rental_booking:</code>)</td><td><code>rental_booking_created</code> (<code>kiosk: true</code>)</td></tr>
+            <tr><td><code>joinKioskRentalWaitlistAction</code></td><td>เข้าคิวรอช่วงไม่ว่าง</td><td>10 / 10 นาที (<code>kiosk_rental_waitlist:</code>)</td><td><code>rental_waitlist_joined</code> (<code>kiosk: true</code>)</td></tr>
+            <tr><td><code>requestKioskPrintUploadUrlsAction</code></td><td>ขอ URL อัปโหลดไฟล์</td><td>60 / 10 นาที (<code>kiosk_print_upload:</code>)</td><td>—</td></tr>
+            <tr><td><code>previewKioskPrintQuoteAction</code></td><td>ประเมินราคาพิมพ์</td><td>90 / 10 นาที (<code>kiosk_print_quote:</code>)</td><td>—</td></tr>
+            <tr><td><code>createKioskPrintJobAction</code></td><td>สร้างงานพิมพ์ + คิดเงิน</td><td>20 / ชั่วโมง (<code>kiosk_print_job:</code>)</td><td><code>print_job_created</code> (+ <code>print_job_paid</code> เมื่อ <code>tab</code>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout info">
+        <strong class="title">หลักการตรวจสิทธิ์ร่วมของทุก action</strong>
+        ทุก action kiosk ตรวจ <code>requireKioskShop()</code> + <code>assertShopActive()</code> ก่อนทำงาน; <code>placeOrderAction</code> ตรวจ PromptPay target ถ้าเลือก QR;
+        <code>createKioskPrintJobAction</code> ตรวจ <code>tab</code> จาก cookie สมาชิกเท่านั้น; การแจ้งเตือน/audit ใช้ <code>actorUserId = null</code> (เครื่องร้าน) และไม่เก็บข้อมูลบัตร/เลขบัญชี
+      </div>
+    </section>
+
+    <section id="trouble">
+      <h2><span class="num">12</span> แก้ปัญหาเบื้องต้น (Troubleshooting / FAQ)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>อาการ</th><th>สาเหตุที่พบบ่อย</th><th>วิธีแก้</th></tr></thead>
+          <tbody>
+            <tr><td>เปิด <code>/shop/kiosk</code> แล้วปุ่ม “เปิดโหมดหน้าร้าน” กดไม่ได้</td><td>ยังไม่ได้ตั้ง PIN</td><td>กรอก PIN 4–6 หลัก → “บันทึก PIN” → badge เปลี่ยนเป็น “ตั้ง PIN แล้ว”</td></tr>
+            <tr><td>กดเปิดโหมดแล้วเด้งกลับ <code>/shop/kiosk</code> หรือ login</td><td>session เจ้าของหมดอายุ/ไม่ใช่เจ้าของร้าน</td><td>login ใหม่ด้วยบัญชีเจ้าของร้าน (หรือ Admin impersonate)</td></tr>
+            <tr><td>ลูกค้าเห็น “อุปกรณ์นี้ยังไม่ได้เปิดโหมดหน้าร้าน”</td><td>ยังไม่ activate / session หมดอายุ ~12 ชม. / row ถูกลบ</td><td>เจ้าของ login → <code>/shop/kiosk</code> → “เปิดโหมดหน้าร้าน” (ปุ่ม “เข้าสู่ระบบเจ้าของร้าน” จะล้าง cookie ค้างให้)</td></tr>
+            <tr><td>ออกโหมดไม่ได้ / ขึ้น “PIN ไม่ถูกต้อง”</td><td>PIN ผิด/จำไม่ได้</td><td>ลองใหม่; ถ้าลืม PIN ให้เจ้าของเข้าสู่ระบบที่ <code>/shop/kiosk</code> แล้วตั้ง PIN ใหม่ (PIN เก็บเป็น bcrypt ไม่สามารถดูย้อนหลังได้)</td></tr>
+            <tr><td>พิมพ์ URL อื่นในเครื่อง kiosk แล้วเด้งกลับ <code>/kiosk</code></td><td>เป็นการล็อกของ <code>proxy.ts</code> เมื่อมี cookie <code>eo_kiosk</code></td><td>ออกจากโหมดด้วย PIN ก่อนแก้ค่าอื่น</td></tr>
+            <tr><td>ลูกค้าหลุดไปแอปอื่น/เบราว์เซอร์อื่นได้</td><td><code>proxy.ts</code> ล็อกเฉพาะเส้นทางในแอป</td><td>เปิด Guided Access (iOS) / kiosk app (Android) / MDM เพิ่ม</td></tr>
+            <tr><td>ไม่เห็นการ์ด “สินค้าปลีก” / “เช่าเครื่องเกม” / “พิมพ์เอกสาร”</td><td>โมดูลไม่ได้เปิดครบสองชั้น</td><td>Admin เปิด allowed → เจ้าของเปิดที่ <code>/shop/settings</code> → รีเฟรช hub</td></tr>
+            <tr><td>เข้า URL โมดูลตรงแล้วขึ้น “ร้านนี้ยังไม่เปิดบริการ…”</td><td>เหมือนข้างบน (หรือปิดไปหลังเปิดหน้า)</td><td>เปิดโมดูลทั้งสองชั้น; ตรวจว่าเป็นร้านของ session นี้</td></tr>
+            <tr><td>ไม่มีปุ่ม PromptPay ในตะกร้า/หน้าพิมพ์</td><td>ร้านยังไม่ได้ตั้งค่า PromptPay</td><td>ตั้ง PromptPay ของร้าน หรือใช้เงินสด (ห้ามคาดหวัง QR)</td></tr>
+            <tr><td>ไม่มีปุ่ม “จ่ายทีหลัง (ลงบัญชี)”</td><td>เครื่องไม่ได้ผูกสมาชิก หรือสมาชิกไม่มีสิทธิ์ (บัญชีไม่ active / ไม่มีบัตร+consent / มียอดเลยกำหนด / วงเงินเหลือ 0)</td><td>ตรวจเงื่อนไขที่ <code>/shop/tabs/[customerId]</code>; เก็บเงินสด/PromptPay แทน</td></tr>
+            <tr><td>หน้า member ขึ้น “เครื่องนี้ยังไม่ได้ผูกสมาชิก” ตลอด</td><td>เครื่องร่วมไม่มี member cookie; การสแกน QR หลังสั่งผูกกับมือถือลูกค้า ไม่ใช่เครื่องร้าน</td><td>ปกติของเครื่องร่วม; ใช้หน้าสมาชิกบนมือถือลูกค้าหรือให้พนักงานสแกน QR สมาชิกที่หน้า member เมื่อเครื่องผูกแล้ว</td></tr>
+            <tr><td>ลูกค้าบอกว่ากด “ชำระเงินแล้ว” ไม่ได้ / error</td><td>ร้านไม่ได้เปิดโหมดบริการตัวเอง หรือเกิน rate-limit</td><td>เปิดที่ <code>/shop/kiosk</code> หรือใช้โหมดมีพนักงาน; รอแล้วลองใหม่</td></tr>
+            <tr><td>ออเดอร์ค้าง unpaid ในโหมดมีพนักงาน</td><td>ลูกค้ายังไม่จ่าย/พนักงานยังไม่กดยืนยัน</td><td>ไปที่ <code>/shop/orders</code> ตรวจการโอน/เงินสด แล้วยืนยันรับชำระ</td></tr>
+            <tr><td>งานพิมพ์ค้าง “ยังไม่ชำระ” และยังไม่เริ่มพิมพ์</td><td>ต้องมีพนักงานยืนยันรับเงินก่อน</td><td>ตรวจเงินที่ <code>/shop/print</code> → ยืนยันรับเงิน (เงินสด/PromptPay)</td></tr>
+            <tr><td>จองเช่าแล้วขึ้น “รอการยืนยันจากร้าน” / “รอชำระมัดจำ”</td><td>ร้านตั้งนโยบายต้องอนุมัติ/เก็บมัดจำ</td><td>เจ้าของไปที่ <code>/shop/rental/bookings</code> เพื่อยืนยัน/ตรวจมัดจำ</td></tr>
+            <tr><td>จองเวลาไม่ได้ ขึ้น “ช่วงเวลานี้ถูกจองแล้ว/ไม่ว่าง”</td><td>มีการจอง/ใช้งานทับ</td><td>เลือกเวลาอื่น หรือกดเลือกช่องเทาเพื่อเข้าคิวรอ</td></tr>
+            <tr><td>สั่งแล้วขึ้น “สั่งไม่สำเร็จ ลองอีกครั้ง”</td><td>เน็ตหลุด/เมนูถูกปิด/สต็อกเปลี่ยน/rate-limit</td><td>ตรวจ <code>/shop/menu</code>, <code>/shop/products</code>, <code>/shop/orders</code>; รอสักครู่แล้วลองใหม่</td></tr>
+            <tr><td>อยากรีเซ็ตเครื่องก่อนส่งมอบลูกค้า</td><td>ยังมีตะกร้า/หน้าผลลัพธ์ค้างอยู่</td><td>รอ timer รีเซ็ต หรือกด “เริ่มใหม่/กลับเมนูหลัก”; หน้าผลลัพธ์จะล้างอัตโนมัติ</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="sop">
+      <h2><span class="num">13</span> SOP สำหรับร้านที่ใช้โหมดหน้าร้าน (v0.27.0)</h2>
+      <div class="callout ok">
+        <strong class="title">สรุป</strong>
+        เจ้าของตั้ง PIN + เปิดเครื่อง + เตรียมโมดูล; พนักงานดูแลการยืนยันเงิน/คิว/งานพิมพ์/การจอง; ลูกค้าใช้ <code>/kiosk</code> ได้เองโดยไม่ต้อง login
+      </div>
+      <ol class="steps">
+        <li><strong>ก่อนเปิดร้าน (เจ้าของ):</strong>
+          <ul>
+            <li>ตรวจว่า <code>/shop/settings</code> เปิดโมดูลที่ต้องการครบ (และ Admin เปิด allowed) + ตั้ง PromptPay + ตรวจเมนู/สินค้า/สต็อก/กฎราคาพิมพ์/เครื่องเช่า</li>
+            <li>ถ้าร้านมีพนักงานคุมเคาน์เตอร์ → <strong>ปิด</strong> โหมดบริการตัวเอง; ถ้าเป็นร้านไม่มีคนเฝ้าจอและรับเงินเอง → เปิดโหมดบริการตัวเอง (และไม่ใช้ลงบัญชีร่วม)</li>
+            <li>เปิด <code>/shop/kiosk</code> → ตรวจ badge “ตั้ง PIN แล้ว” → ใส่ชื่อเครื่อง (เช่น <code>เคาน์เตอร์หน้า</code>) → <strong>“เปิดโหมดหน้าร้าน”</strong> → ตรวจว่าเด้งเข้า <code>/kiosk</code></li>
+            <li>เปิด Guided Access / kiosk mode ของแท็บเล็ต + ต่อปลั๊ก + ตั้งเวลาปิดหน้าจอให้เหมาะสม</li>
+          </ul>
+        </li>
+        <li><strong>เปิดเครื่องให้ลูกค้าใช้ (พนักงาน):</strong>
+          <ul>
+            <li>วางแท็บเล็ตที่เคาน์เตอร์ในโหมด <code>/kiosk</code> (ถ้าเครื่องหลุด/ปิดเบราว์เซอร์ ให้เจ้าของ login แล้วเปิดใหม่ที่ <code>/shop/kiosk</code>)</li>
+            <li>ตรวจว่าหน้า hub แสดงการ์ดบริการครบตามที่ตกลง (Order/Member เสมอ + โมดูลที่เปิด)</li>
+          </ul>
+        </li>
+        <li><strong>ระหว่างใช้งาน (พนักงาน):</strong>
+          <ul>
+            <li><strong>โหมดมีพนักงาน:</strong> เฝ้าคิวออเดอร์ <code>/shop/orders</code> — ตรวจ PromptPay/เงินสดแล้วยืนยันรับชำระ + เลื่อนสถานะคิว; อย่าปล่อยออเดอร์ค้าง unpaid</li>
+            <li><strong>โหมดบริการตัวเอง:</strong> ตรวจเป็นระยะว่าลูกค้ากด “ชำระเงินแล้ว” ถูกต้อง; ถ้าเห็นความผิดปกติให้ปิด self-service ที่ <code>/shop/kiosk</code> ทันที</li>
+            <li><strong>สินค้าปลีก:</strong> ตรวจสต็อกที่ <code>/shop/products</code>; ตั้งจุดแจ้งเตือนสต็อกต่ำ</li>
+            <li><strong>พิมพ์เอกสาร:</strong> ตรวจไฟล์/ราคาที่ <code>/shop/print</code> → ยืนยันรับเงินก่อนเริ่มพิมพ์ → อัปเดตสถานะงาน</li>
+            <li><strong>เช่าเครื่องเกม:</strong> ตรวจการจอง/มัดจำ/คิวรอที่ <code>/shop/rental/bookings</code> → ติดต่อลูกค้าเมื่อคิวว่าง</li>
+            <li><strong>ลงบัญชี:</strong> ดูยอดค้าง/เก็บเงินที่ <code>/shop/tabs/[customerId]</code> (ดูคู่มือบัญชีเงินเชื่อ)</li>
+          </ul>
+        </li>
+        <li><strong>ปิดร้าน / ส่งมอบเครื่อง:</strong>
+          <ul>
+            <li>กด <strong>“ออก”</strong> → กรอก PIN → ระบบกลับ <code>/login</code>; ตรวจว่าไม่มีข้อมูลลูกค้าคนก่อนค้างบนจอ (timer ล้างให้แล้ว)</li>
+            <li>เปลี่ยน PIN เป็นระยะหรือเมื่อพนักงานลาออก (ตั้งค่าใหม่ที่ <code>/shop/kiosk</code>); ตรวจ audit <code>kiosk_*</code> เมื่อมีข้อสงสัย</li>
+          </ul>
+        </li>
+        <li><strong>ข้อห้าม:</strong>
+          <ul>
+            <li>ห้ามใช้ PIN ร่วมกันหลายคน/เขียน PIN ติดเครื่อง; ห้ามให้ PIN กับลูกค้า</li>
+            <li>ห้ามเปิดโหมดบริการตัวเองคู่กับ “จ่ายทีหลัง (ลงบัญชี)”</li>
+            <li>ห้ามยืนยัน PromptPay/เงินสดโดยไม่ตรวจการโอน/เงินจริง</li>
+            <li>ห้ามปิดเครื่อง/รีเซ็ตฐานข้อมูลเพื่อแก้ปัญหาเอง — ให้ตรวจ audit/แจ้ง Admin</li>
+          </ul>
+        </li>
+      </ol>
+    </section>
+
+    <section id="screenshots">
+      <h2><span class="num">14</span> ภาพประกอบขั้นตอนการใช้งาน (23 ภาพ)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>ภาพ</th><th>คำอธิบาย</th></tr></thead>
+          <tbody>
+            <tr><td>01</td><td><a href="screenshots/01-owner-kiosk-setup.png">01-owner-kiosk-setup.png</a></td><td><code>/shop/kiosk</code>: <strong>โหมดหน้าร้าน (Kiosk)</strong> — toggle โหมดบริการตัวเอง, PIN keypad + badge “ตั้ง PIN แล้ว”, ชื่อเครื่อง + ปุ่ม “เปิดโหมดหน้าร้าน”</td></tr>
+            <tr><td>02</td><td><a href="screenshots/02-owner-module-settings.png">02-owner-module-settings.png</a></td><td><code>/shop/settings</code>: เปิดบริการพิมพ์เอกสาร/ขายปลีก/ให้เช่า (ต้องเปิดทั้งสองชั้นร่วมกับ Admin)</td></tr>
+            <tr><td>03</td><td><a href="screenshots/03-kiosk-hub.png">03-kiosk-hub.png</a></td><td><code>/kiosk</code>: hub <strong>“เลือกบริการ”</strong> — การ์ด Order, สินค้าปลีก, เช่าเครื่องเกม (PS5), พิมพ์เอกสาร, สมาชิก / ประวัติการสั่ง</td></tr>
+            <tr><td>04</td><td><a href="screenshots/04-kiosk-order-menu.png">04-kiosk-order-menu.png</a></td><td><code>/kiosk/order</code>: เมนูแยกหมวด (เครื่องดื่ม/เบเกอรี) ราคา และปุ่ม “เพิ่ม”</td></tr>
+            <tr><td>05</td><td><a href="screenshots/05-kiosk-order-cart.png">05-kiosk-order-cart.png</a></td><td><code>/kiosk/order</code>: หน้าต่าง <strong>“ตะกร้าของคุณ”</strong> — รายการ, หมายเหตุ, ชื่อ+เบอร์, วิธีชำระ (พร้อมเพย์ QR/เงินสด), ยอดรวม ฿189.00</td></tr>
+            <tr><td>06</td><td><a href="screenshots/06-kiosk-order-result.png">06-kiosk-order-result.png</a></td><td>ผลลัพธ์แบบมีพนักงาน: <strong>คิวที่ 5</strong> · ยอดชำระ ฿189.00 + PromptPay QR + QR ผูกประวัติ (“สแกนเพื่อดูประวัติการสั่งของคุณ”)</td></tr>
+            <tr><td>07</td><td><a href="screenshots/07-kiosk-retail-products.png">07-kiosk-retail-products.png</a></td><td><code>/kiosk/retail</code>: การ์ดสินค้าปลีก (ราคา/หน่วย, “เหลือ …”), ปุ่ม +/− และแถบตะกร้า 3 รายการ · ฿75.00</td></tr>
+            <tr><td>08</td><td><a href="screenshots/08-kiosk-retail-cart.png">08-kiosk-retail-cart.png</a></td><td><code>/kiosk/retail</code>: ตะกร้าเลือก <strong>“จ่ายทีหลัง (ลงบัญชี)”</strong> (เฉพาะเครื่องที่ผูกสมาชิก + มีสิทธิ์) — ยอด ฿75.00</td></tr>
+            <tr><td>08b</td><td><a href="screenshots/08b-kiosk-retail-result.png">08b-kiosk-retail-result.png</a></td><td>ผลลัพธ์สินค้าปลีกแบบลงบัญชี: <strong>คิวที่ 6</strong> · ฿75.00 · “บันทึกเข้าบัญชีแล้ว · ชำระภายใน 1 ม.ค. 2570”</td></tr>
+            <tr><td>09</td><td><a href="screenshots/09-kiosk-rental-step1.png">09-kiosk-rental-step1.png</a></td><td><code>/kiosk/rental</code> ขั้นที่ 1: เลือกวันที่ 26 ธ.ค. 2569, เครื่อง PS5 เครื่อง 1, ระยะเวลา 60 นาที, ช่องเวลา 15:00 (ช่องไม่ว่างกดเข้าคิวรอได้)</td></tr>
+            <tr><td>10</td><td><a href="screenshots/10-kiosk-rental-step2.png">10-kiosk-rental-step2.png</a></td><td><code>/kiosk/rental</code> ขั้นที่ 2: <strong>สรุปการจอง</strong> PS5 เครื่อง 1 · 26 ธ.ค. 2569 · 15:00–16:00 · ฿100.00</td></tr>
+            <tr><td>11</td><td><a href="screenshots/11-kiosk-rental-step3.png">11-kiosk-rental-step3.png</a></td><td><code>/kiosk/rental</code> ขั้นที่ 3: ข้อมูลผู้จอง (ชื่อ, เบอร์โทร, บันทึก) + ปุ่ม “ยืนยันการจอง”</td></tr>
+            <tr><td>12</td><td><a href="screenshots/12-kiosk-rental-success.png">12-kiosk-rental-success.png</a></td><td>ผลลัพธ์การจอง: <strong>“จองสำเร็จ!”</strong> + PS5 เครื่อง 1 · 26 ธ.ค. 2569 · 15:00–16:00 · ชำระเงินที่ร้าน</td></tr>
+            <tr><td>13</td><td><a href="screenshots/13-kiosk-print-step1.png">13-kiosk-print-step1.png</a></td><td><code>/kiosk/print</code> ขั้นที่ 1: <strong>อัปโหลดไฟล์</strong> — เลือกแล้ว 2 ไฟล์ (<code>ใบเสนอราคา-สมชาย.pdf</code>, <code>หน้าปก.png</code>)</td></tr>
+            <tr><td>14</td><td><a href="screenshots/14-kiosk-print-step2.png">14-kiosk-print-step2.png</a></td><td><code>/kiosk/print</code> ขั้นที่ 2: ตั้งค่าการพิมพ์ (2 ชุด, ขาว-ดำ, A4, หน้าเดียว) + <strong>ตรวจสอบราคา</strong> ฿10.00</td></tr>
+            <tr><td>15</td><td><a href="screenshots/15-kiosk-print-step3.png">15-kiosk-print-step3.png</a></td><td><code>/kiosk/print</code> ขั้นที่ 3: <strong>สรุปรายการพิมพ์</strong> + ชื่อ/เบอร์ผู้รับ + วิธีชำระ (เงินสด/PromptPay QR/ลงบัญชีสมาชิก)</td></tr>
+            <tr><td>16</td><td><a href="screenshots/16-kiosk-print-success.png">16-kiosk-print-success.png</a></td><td>ผลลัพธ์งานพิมพ์: <strong>“ส่งงานพิมพ์แล้ว”</strong> รหัสติดตาม RQBDWJ · ยอดชำระ ฿10.00 · ยังไม่ชำระ + PromptPay QR + “ส่งงานใหม่”</td></tr>
+            <tr><td>17</td><td><a href="screenshots/17-kiosk-member-card.png">17-kiosk-member-card.png</a></td><td><code>/kiosk/member</code> (ผูกแล้ว): ชื่อสมาชิก, เบอร์ปิดบางส่วน, <strong>QR สมาชิก</strong>, สมาชิกตั้งแต่ 25 ธ.ค. 2569, จำนวนออเดอร์ 3, ปุ่ม “ดูประวัติการสั่ง”</td></tr>
+            <tr><td>18</td><td><a href="screenshots/18-kiosk-member-history.png">18-kiosk-member-history.png</a></td><td><code>/kiosk/member/history</code>: ประวัติการสั่งล่าสุด — ออเดอร์ #3 (รอดำเนินการ), #2 (พร้อมรับ), #1 (เสร็จสิ้น) พร้อมรายการและยอด</td></tr>
+            <tr><td>19</td><td><a href="screenshots/19-kiosk-member-unbound.png">19-kiosk-member-unbound.png</a></td><td><code>/kiosk/member</code> (ยังไม่ผูก): <strong>“เครื่องนี้ยังไม่ได้ผูกสมาชิก”</strong> + คำอธิบาย + ปุ่ม “ไปสั่งอาหาร/สินค้า”</td></tr>
+            <tr><td>20</td><td><a href="screenshots/20-kiosk-exit-pin.png">20-kiosk-exit-pin.png</a></td><td>หน้าต่าง <strong>“ออกจากโหมดหน้าร้าน”</strong> — กรอก PIN 4–6 หลัก + “ยกเลิก” / “ออกจากโหมด”</td></tr>
+            <tr><td>21</td><td><a href="screenshots/21-kiosk-inactive.png">21-kiosk-inactive.png</a></td><td>หน้าอุปกรณ์ยังไม่ได้เปิดโหมด: <strong>“อุปกรณ์นี้ยังไม่ได้เปิดโหมดหน้าร้าน”</strong> + ปุ่ม “เข้าสู่ระบบเจ้าของร้าน”</td></tr>
+            <tr><td>22</td><td><a href="screenshots/22-kiosk-module-disabled.png">22-kiosk-module-disabled.png</a></td><td>ตัวอย่างโมดูลปิด (<code>/kiosk/retail</code>): <strong>“ร้านนี้ยังไม่เปิดบริการสินค้าปลีก”</strong> + “กรุณาติดต่อพนักงานที่เคาน์เตอร์”</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size:13px;color:var(--muted)">ภาพหน้าจอถ่ายจากร้านตัวอย่าง <strong>Easy Cafe &amp; Print</strong> (slug <code>kiosk-demo</code>) บนเครื่องพัฒนา — เจ้าของ <code>owner@kiosk-demo.test</code> (PIN ตัวอย่าง <code>2468</code>) เปิดโมดูลครบ และมีข้อมูลสาธิต (เมนู/สินค้าปลีก/งานพิมพ์/เครื่องเช่า PS5/สมาชิกที่มีบัญชีเงินเชื่อ) — ชื่อ/เบอร์/เลข QR เป็นข้อมูลทดสอบ · ภาพทั้งหมดถูกแสดงประกอบในหัวข้อที่เกี่ยวข้องด้านบน</p>
+    </section>
+
+    <section id="ops">
+      <h2><span class="num">15</span> ภาคผนวกสำหรับ Admin / Technical Ops</h2>
+      <ul>
+        <li><strong>Actions (server actions):</strong>
+          <ul>
+            <li><a href="../../../src/presentation/actions/kiosk-actions.ts"><code>src/presentation/actions/kiosk-actions.ts</code></a> — <code>setSelfServiceAction</code>, <code>setKioskPinAction</code>, <code>activateKioskAction</code>, <code>exitKioskAction</code></li>
+            <li><a href="../../../src/presentation/actions/order-actions.ts"><code>src/presentation/actions/order-actions.ts</code></a> — <code>placeOrderAction</code> (channel kiosk; ตรวจร้านจาก session, ราคา/สต็อกจาก DB, PromptPay target, rate-limit <code>order_place</code>), <code>selfConfirmOrderAction</code> (self-service)</li>
+            <li><a href="../../../src/presentation/actions/kiosk-rental-actions.ts"><code>src/presentation/actions/kiosk-rental-actions.ts</code></a> — <code>createKioskRentalBookingAction</code>, <code>joinKioskRentalWaitlistAction</code></li>
+            <li><a href="../../../src/presentation/actions/kiosk-print-actions.ts"><code>src/presentation/actions/kiosk-print-actions.ts</code></a> — <code>requestKioskPrintUploadUrlsAction</code>, <code>previewKioskPrintQuoteAction</code>, <code>createKioskPrintJobAction</code></li>
+          </ul>
+        </li>
+        <li><strong>Auth / lockdown:</strong> <a href="../../../src/infrastructure/auth/kiosk.ts"><code>src/infrastructure/auth/kiosk.ts</code></a> (<code>requireKioskShop</code>, <code>getKioskShopId</code>, <code>startKioskSession</code>, <code>endKioskSession</code>), cookie <code>eo_kiosk</code> httpOnly อายุ ~12 ชม.; <a href="../../../proxy.ts"><code>proxy.ts</code></a> ล็อก path นอก <code>/kiosk/*</code> (ยกเว้น <code>/api</code>, <code>_next/static</code>, รูป/ไอคอน ฯลฯ) — เป็นเพียง optimistic check, การตรวจจริงอยู่ใน action/route</li>
+        <li><strong>Use cases:</strong> <code>SetKioskPinUseCase</code>, <code>VerifyKioskPinUseCase</code>; <code>PlaceOrderUseCase</code>, <code>SelfServeCompleteOrderUseCase</code>; <code>CreateKioskPrintJobUseCase</code>, <code>PreviewKioskPrintQuoteUseCase</code>, <code>RequestKioskPrintUploadUrlsUseCase</code>, <code>MarkPrintJobPaidUseCase</code>; <code>CreateRentalBookingUseCase</code>, <code>JoinRentalWaitlistUseCase</code>; <code>GetMemberCardUseCase</code>, <code>GetCustomerOrderHistoryUseCase</code>; <code>GenerateBindCodeUseCase</code>, <code>ClaimBindCodeUseCase</code></li>
+        <li><strong>Database / migrations (ที่เกี่ยวข้อง):</strong> <code>kiosk_sessions</code>, <code>shops.kiosk_pin_hash</code>, <code>shops.self_service</code>, <code>customers</code>, <code>customer_devices</code>, <code>bind_codes</code>, <code>orders</code>/<code>order_items</code> (<code>channel</code>, <code>payment_method</code>, <code>sale_type</code>, <code>line_kind</code>), <code>products</code>/<code>inventory_movements</code>, <code>print_jobs</code>/<code>print_files</code>/<code>print_pricing_rules</code>, <code>rental_resources</code>/<code>rental_bookings</code>/<code>rental_waitlist</code>, <code>credit_accounts</code>/<code>credit_ledger</code> — ดู migration ล่าสุดใน <code>drizzle/</code> (ก่อน deploy ใช้ขั้นตอนใน <a href="../../DEPLOYMENT.md">docs/DEPLOYMENT.md</a>)</li>
+        <li><strong>Audit actions:</strong> <code>kiosk_pin_set</code>, <code>kiosk_activated</code>, <code>kiosk_exited</code>, <code>shop_self_service_set</code>, <code>order_placed</code>, <code>rental_booking_created</code>, <code>rental_waitlist_joined</code>, <code>print_job_created</code>, <code>print_job_paid</code> — kiosk actor เป็น <code>null</code> (เครื่องร้าน) พร้อม metadata <code>kiosk: true</code>; การตั้ง PIN/เปิด-ปิด self-service บันทึก actor เป็นเจ้าของ/Admin</li>
+        <li><strong>Rate limits:</strong> <code>order_place</code> 30/5 นาที · <code>order_selfpay</code> 60/5 นาที · <code>kiosk_rental_booking</code> 10/10 นาที · <code>kiosk_rental_waitlist</code> 10/10 นาที · <code>kiosk_print_upload</code> 60/10 นาที · <code>kiosk_print_quote</code> 90/10 นาที · <code>kiosk_print_job</code> 20/ชั่วโมง — ต่อ <code>{shopId}:{ip}</code>; เกินแล้วคืนข้อความ rate-limited (Rental/Print คืน <code>errors.rate_limited</code>; Order คืนข้อความไทย)</li>
+        <li><strong>i18n:</strong> namespace <code>kiosk</code> (client allowlist ของ group <code>kiosk</code> = <code>["kiosk", "menuOptions", "print", "rental"]</code> ใน <a href="../../../src/i18n/client-namespaces.ts"><code>src/i18n/client-namespaces.ts</code></a>); หน้า server ใช้ <code>getTranslations("kiosk"|"print"|"rental")</code>; สตริงทั้งหมดอยู่ใน <code>messages/th.json</code></li>
+        <li><strong>UI components:</strong> <a href="../../../src/presentation/components/kiosk/"><code>src/presentation/components/kiosk/</code></a> — <code>KioskOrdering</code>, <code>KioskRetail</code>, <code>KioskExitButton</code>, <code>KioskNotActive</code>, <code>KioskBackLink</code>, <code>KioskPinPad</code>, <code>AttractScreen</code>; <code>KioskControl</code> (<code>src/presentation/components/kiosk/KioskControl.tsx</code>); <code>PrintUploadForm</code> (<code>src/presentation/components/print-jobs/PrintUploadForm.tsx</code>, <code>variant="kiosk"</code>); <code>PublicRentalBookingForm</code> (<code>src/presentation/components/rental/PublicRentalBookingForm.tsx</code>, <code>variant="kiosk"</code>); หน้า route ใน <code>app/(kiosk)/kiosk/**</code> และ <code>app/(shop)/shop/kiosk/page.tsx</code></li>
+        <li><strong>Server helper:</strong> <a href="../../../src/presentation/lib/kiosk-server.ts"><code>src/presentation/lib/kiosk-server.ts</code></a> — <code>loadKioskTabOption(shopSlug, shopId)</code> ตรวจ member cookie + credit account + consent + overdue + วงเงินคงเหลือ แล้วคืนเฉพาะ <code>{ dueLabel } | null</code></li>
+        <li><strong>Tests:</strong>
+          <ul>
+            <li><code>src/presentation/actions/kiosk-actions.integration.test.ts</code> — ตั้ง PIN (ต้อง login/เจ้าของ), เปิดโหมดสร้าง session + redirect <code>/kiosk</code>, ออกต้องใช้ PIN, session หมดอายุ/เพิกถอน, stale cookie</li>
+            <li><code>src/presentation/actions/kiosk-modules.integration.test.ts</code> — kiosk action ปฏิเสธเมื่อไม่มี session; rental derive shop จาก session + gate โมดูล + ไม่ผูก member cookie; print resolve shop จาก session + upload key ใต้ <code>print/{shopId}/kiosk/</code> + gate <code>tab</code> เฉพาะสมาชิกที่ผูก; <code>loadKioskTabOption</code> คืน null ให้คนนอก/ไม่มีเครดิต/ไม่มี consent/มีบิลเลยกำหนด/วงเงิน 0</li>
+            <li><code>src/presentation/actions/order-actions.integration.test.ts</code> — kiosk order ราคาจาก DB + shop จาก session, ไม่มี session ถูกปฏิเสธ, item ข้ามร้านถูกปฏิเสธ, <code>selfConfirmOrderAction</code> เฉพาะร้าน self-service</li>
+            <li><code>src/application/use-cases/print/kiosk-print.integration.test.ts</code> — upload/quote/job ของ kiosk, ราคาจาก DB, ปฏิเสธ key ข้ามร้าน, gate <code>tab</code>, บันทึก paid + ledger</li>
+            <li><code>src/application/use-cases/retail/retail.integration.test.ts</code> — product lines รองรับ <code>channel: "kiosk"</code>, ตรวจ effective module + active product + สต็อก</li>
+            <li><code>src/application/use-cases/order/order.integration.test.ts</code> — kiosk menu ซ่อน inactive/ไม่พร้อมขาย, <code>performedBy = null</code> สำหรับ kiosk, self-service complete</li>
+            <li><code>src/infrastructure/repositories/drizzle/tenant-isolation.integration.test.ts</code> — tenant isolation ของ kiosk sessions/related data</li>
+          </ul>
+        </li>
+        <li><strong>Security checklist สำหรับ reviewer:</strong> อย่าเชื่อ <code>shopId</code>/ราคา/ยอด/ชื่อสินค้าจาก client · kiosk action ต้องเรียก <code>requireKioskShop()</code> + <code>assertShopActive()</code> + module gate · <code>tab</code> ต้องมาจาก member cookie เท่านั้นและ re-check ตอนสร้างรายการ · ผลลัพธ์ห้ามแสดงยอดหนี้/วงเงิน · อย่าเพิ่ม unlink/phone lookup ในหน้า kiosk · งานพิมพ์ kiosk ต้องอยู่ใต้ <code>print/{shopId}/kiosk/</code> · rental ห้ามผูก member cookie · ตัวจับเวลารีเซ็ตหน้าผลลัพธ์ต้องคงอยู่</li>
+      </ul>
+      <div class="callout ok">
+        <strong class="title">ฉบับ Markdown สำหรับ repo / ค้นหา</strong>
+        เนื้อหาเดียวกันอยู่ใน <a href="README.md">README.md</a> — รูปทั้งหมดอยู่ในโฟลเดอร์ <a href="screenshots/"><code>screenshots/</code></a>
+      </div>
+    </section>
+
+    <section id="links">
+      <h2><span class="num">16</span> ลิงก์ที่เกี่ยวข้อง</h2>
+      <ul>
+        <li>คู่มือ POS ร้านค้า (ขายหน้าร้าน/รับเงิน/คิว/พิมพ์/เช่า): <a href="../pos/README.md">docs/manuals/pos/README.md</a></li>
+        <li>คู่มือบัญชีเงินเชื่อลูกค้า (“ลงบัญชี”): <a href="../customer-credit/README.md">docs/manuals/customer-credit/README.md</a></li>
+        <li>คู่มือ Lucky Draw: <a href="../lucky-draw/README.md">docs/manuals/lucky-draw/README.md</a></li>
+        <li>เอกสาร deploy / cron / migration: <a href="../../DEPLOYMENT.md">docs/DEPLOYMENT.md</a></li>
+        <li>บันทึกการเปลี่ยนแปลง: <a href="../../../CHANGELOG.md">CHANGELOG.md</a></li>
+      </ul>
+      <p style="font-size:13px;color:var(--muted)">เอกสารนี้อ้างอิงจากโค้ดจริง v0.27.0 ใน <code>app/(kiosk)/kiosk/**</code>, <code>app/(shop)/shop/kiosk/page.tsx</code>, <code>src/presentation/actions/kiosk-*.ts</code>, <code>src/presentation/actions/order-actions.ts</code>, <code>src/presentation/components/kiosk/</code>, <code>src/presentation/components/print-jobs/PrintUploadForm.tsx</code>, <code>src/presentation/components/rental/PublicRentalBookingForm.tsx</code>, <code>src/presentation/lib/kiosk-server.ts</code>, <code>src/infrastructure/auth/kiosk.ts</code>, <code>proxy.ts</code>, <code>messages/th.json</code> และการทดสอบ UI จริงบนร้านตัวอย่าง Easy Cafe &amp; Print (slug <code>kiosk-demo</code>)</p>
+    </section>
+
+    <footer>Easy Order — Kiosk Manual · v0.27.0 (af5ee12) · 25 ธันวาคม 2569 · ภาพประกอบ 23 ภาพจากร้านตัวอย่าง <code>kiosk-demo</code></footer>
+  </main>
+</div>
+</body>
+</html>

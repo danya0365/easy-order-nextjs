@@ -372,7 +372,7 @@
       <div class="callout warn">
         <strong class="title">ยังไม่ทำในเวอร์ชัน v0.24.0 (Non-goals)</strong>
         payment gateway / ตรวจสลิปอัตโนมัติ · บาร์โค้ดสแกนเนอร์ · เครื่องพิมพ์ใบเสร็จ ESC/POS (พิมพ์ผ่านเบราว์เซอร์/PDF) ·
-        ขายสินค้าปลีกผ่าน kiosk · ชำระหนี้เงินเชื่อเดิมรวมกับสินค้าใหม่ในบิลเดียว · เปิด POS แบบออฟไลน์ ·
+        ชำระหนี้เงินเชื่อเดิมรวมกับสินค้าใหม่ในบิลเดียว · เปิด POS แบบออฟไลน์ ·
         คืนสต็อก/คืนสิทธิ์งานพิมพ์/ค่าเช่าอัตโนมัติเมื่อคืนเงิน
       </div>
 
@@ -882,7 +882,7 @@ total = 0:      ไม่มี payments; บิลถือว่าชำร�
         <li><strong>คืนเงินไม่คืนสต็อก/ไม่ย้อนงานพิมพ์หรือค่าเช่า/ไม่หักแต้ม</strong></li>
         <li><strong>ไม่มีการตรวจสลิป/ตัดเงินอัตโนมัติ</strong> — PromptPay QR เป็นการบันทึกหลังพนักงานตรวจสอบเอง</li>
         <li><strong>พิมพ์ใบเสร็จผ่านเบราว์เซอร์เท่านั้น</strong> — ยังไม่มี ESC/POS หรือหน้าจอลูกค้า (customer display)</li>
-        <li><strong>ยังไม่มีการขายปลีกผ่าน kiosk และบาร์โค้ดสแกนเนอร์</strong> (อยู่ในแผน Phase 5 ที่ยังไม่ทำ)</li>
+        <li><strong>ขายสินค้าปลีก/พิมพ์/เช่าผ่าน kiosk:</strong> มีแล้วตั้งแต่ v0.27.0 (hub <code>/kiosk</code> — ดูคู่มือ <a href="../kiosk/README.md">docs/manuals/kiosk/README.md</a>); <strong>บาร์โค้ดสแกนเนอร์ยังไม่ทำ</strong></li>
       </ul>
 
       <h3>8.6 ลงบัญชีที่ POS กับหนี้เดิม</h3>
@@ -951,7 +951,7 @@ total = 0:      ไม่มี payments; บิลถือว่าชำร�
         <li><strong>ข้อห้าม:</strong> ห้ามแก้ไขฐานข้อมูล/ยอดเงินเอง, ห้ามใช้บัญชีคนอื่นขาย, ห้ามให้รหัสผ่าน/สิทธิ์กับผู้อื่น, ห้ามปิดกะทิ้งไว้โดยมีบิลค้าง, ห้ามยืนยัน PromptPay โดยไม่ตรวจการโอนจริง</li>
         <li><strong>กรณีผิดพลาด/สงสัย:</strong> แจ้งเจ้าของร้านหรือ Platform Admin เพื่อตรวจสอบ audit log (action <code>pos_*</code>, <code>shift_*</code>, <code>staff_permissions_updated</code>)</li>
       </ol>
-      <p style="font-size:13px;color:var(--muted)">เป้าหมายอนาคต: barcode scanner, เครื่องพิมพ์ใบเสร็จ ESC/POS, kiosk ขายสินค้าปลีก (ยังไม่ทำใน v0.24.0)</p>
+      <p style="font-size:13px;color:var(--muted)">เป้าหมายอนาคต: barcode scanner, เครื่องพิมพ์ใบเสร็จ ESC/POS (kiosk หลายโมดูลทำแล้วใน v0.27.0 — ดู <a href="../kiosk/README.md">docs/manuals/kiosk/README.md</a>)</p>
     </section>
 
     <section id="screenshots">
